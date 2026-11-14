@@ -266,16 +266,26 @@ function drawBorderEdges(cx, cy, faction, edges) {
   });
 }
 
+// Selected tile: soft fill + corner brackets (distinct from realm border lines)
 function drawSelection(cx, cy) {
   diamondPath(cx, cy);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
   ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = '#ffffff';
-  ctx.shadowColor = 'rgba(255,255,255,0.8)';
-  ctx.shadowBlur = 8;
-  ctx.stroke();
-  ctx.shadowBlur = 0;
+  const w = TILE_W / 2 + 2, h = TILE_H / 2 + 1, k = 0.32;
+  const corners = [[cx, cy - h], [cx + w, cy], [cx, cy + h], [cx - w, cy]];
+  ctx.lineCap = 'round';
+  [[6, 'rgba(0,0,0,0.45)'], [3, '#ffffff']].forEach(([lw, col]) => {
+    ctx.beginPath();
+    corners.forEach((c, i) => {
+      const prev = corners[(i + 3) % 4], next = corners[(i + 1) % 4];
+      ctx.moveTo(c[0] + (prev[0] - c[0]) * k, c[1] + (prev[1] - c[1]) * k);
+      ctx.lineTo(c[0], c[1]);
+      ctx.lineTo(c[0] + (next[0] - c[0]) * k, c[1] + (next[1] - c[1]) * k);
+    });
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = col;
+    ctx.stroke();
+  });
 }
 
 function drawMoveTarget(cx, cy) {

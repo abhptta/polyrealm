@@ -11,6 +11,11 @@ html = html.replace(/<link rel="stylesheet" href="([^"]+)" \/>/g, (_, href) =>
   `<style>\n${fs.readFileSync(path.join(web, href), 'utf8')}</style>`);
 html = html.replace(/<script src="([^"]+)"><\/script>/g, (_, src) =>
   `<script>\n${fs.readFileSync(path.join(web, src), 'utf8')}</script>`);
+// Images become data URIs and the PWA manifest link is dropped, so the
+// single file has no relative references left to break.
+html = html.replace(/(src|href)="([^"]+\.png)"/g, (_, attr, file) =>
+  `${attr}="data:image/png;base64,${fs.readFileSync(path.join(web, file)).toString('base64')}"`);
+html = html.replace(/\s*<link rel="manifest"[^>]*>/, '');
 
 if (/DEV_MODE:\s*true/.test(html)) {
   console.error('Refusing to build: DEV_MODE is true in web/js/config.js (players must not get dev tools).');

@@ -30,18 +30,22 @@ After you change the game (anything in `web/`), run `npx cap sync ios` again and
 web/                 the game (plain HTML/CSS/JS, no build step)
   index.html
   css/style.css
-  js/config.js       factions, units, terrain, APP_CONFIG (feedback link, DEV_MODE)
+  js/config.js       factions (realm colours), units, terrain, APP_CONFIG (feedback link, DEV_MODE)
+  js/icons.js        custom SVG icon set, shared by the HTML and the canvas
   js/state.js        game state + setup screen cards
   js/map.js          map generation and spawns
   js/game.js         units, cities, combat, harvesting, selection panel
   js/ai.js           end turn, AI opponents, victory/defeat
   js/render.js       2.5D isometric renderer
+  js/anim.js         move/attack/capture/turn animations (off with reduced motion)
   js/input.js        tap / drag / pinch / wheel
   js/save.js         auto-save + continue (localStorage)
   js/main.js         screens and app start
 ios/                 Xcode project made by Capacitor (don't edit ios/App/App/public — it's copied from web/)
 tests/smoke.js       headless test on iPhone + iPad screen sizes
-tools/               single-file build
+tests/design-shots.js  before/after design screenshots -> tests/screenshots/design/
+design/icon.svg      app icon artwork (tools/make-icons.js renders all icon + splash sizes)
+tools/               single-file build, icon generator
 docs/GAME_CONCEPT.md design source of truth
 reference/           the original single-file game and review screenshots
 REVIEW.md  PLAN.md  AGENTS.md  CLAUDE.md  STEPS_TO_IPHONE.md
@@ -56,5 +60,5 @@ It plays both maps on an iPhone (390×844) and iPad landscape (1366×1024) scree
 
 ## Settings
 `web/js/config.js` → `APP_CONFIG`:
-- `FEEDBACK_URL` — where **💬 Feedback** goes. Put your email in: `mailto:you@example.com?subject=PolyRealm%20feedback`.
+- `FEEDBACK_URL` — where the **Feedback** button goes. Put your email in: `mailto:you@example.com?subject=PolyRealm%20feedback`.
 - `DEV_MODE` — developer tools (reveal map, +gold). Keep `false` for anything friends play.

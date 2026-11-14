@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1e2a4a"/>
+      <stop offset="1" stop-color="#090c16"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.58" r="0.5">
+      <stop offset="0" stop-color="#3b82f6" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#3b82f6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="grass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a9dc7f"/>
+      <stop offset="1" stop-color="#7fbf5a"/>
+    </linearGradient>
+    <linearGradient id="snowpeak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b7bfcc"/>
+      <stop offset="1" stop-color="#8b93a1"/>
+    </linearGradient>
+  </defs>
+  <g id="background"><rect width="1024" height="1024" fill="url(#bg)"/><rect width="1024" height="1024" fill="url(#glow)"/></g>
+  <g id="art">
+    <!-- island block -->
+    <path d="M512 380 L852 550 L512 720 L172 550 Z" fill="url(#grass)"/>
+    <path d="M172 550 L512 720 L512 820 L172 650 Z" fill="#5f9a43"/>
+    <path d="M852 550 L512 720 L512 820 L852 650 Z" fill="#477a31"/>
+    <path d="M172 650 L512 820 L512 860 L172 690 Z" fill="#7a5a3a"/>
+    <path d="M852 650 L512 820 L512 860 L852 690 Z" fill="#5c4229"/>
+    <!-- water corner -->
+    <path d="M682 465 L852 550 L767 592 L597 507 Z" fill="#3a8acb"/>
+    <path d="M700 500 q20 -12 40 0 M735 535 q20 -12 40 0" stroke="#bae6fd" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.7"/>
+    <!-- mountain -->
+    <path d="M360 250 L250 585 L360 610 Z" fill="#a3abb8"/>
+    <path d="M360 250 L470 585 L360 610 Z" fill="#5b6371"/>
+    <path d="M360 250 L322 365 L344 352 L360 380 L378 352 L398 365 Z" fill="#f8fafc"/>
+    <circle cx="318" cy="540" r="16" fill="#f59e0b"/><circle cx="312" cy="534" r="6" fill="#fef3c7"/>
+    <circle cx="392" cy="560" r="13" fill="#f59e0b"/><circle cx="387" cy="555" r="5" fill="#fef3c7"/>
+    <!-- trees -->
+    <g>
+      <path d="M262 600 L232 650 L262 650 Z" fill="#3f8f45"/><path d="M262 600 L292 650 L262 650 Z" fill="#2e6e35"/>
+      <path d="M262 575 L240 615 L262 615 Z" fill="#4ea154"/><path d="M262 575 L284 615 L262 615 Z" fill="#367b3d"/>
+      <path d="M440 650 L410 700 L440 700 Z" fill="#3f8f45"/><path d="M440 650 L470 700 L440 700 Z" fill="#2e6e35"/>
+      <path d="M440 625 L418 665 L440 665 Z" fill="#4ea154"/><path d="M440 625 L462 665 L440 665 Z" fill="#367b3d"/>
+    </g>
+    <!-- castle -->
+    <path d="M520 560 L640 620 L760 560 L640 500 Z" fill="#000" opacity="0.18"/>
+    <path d="M540 470 L640 520 L640 610 L540 560 Z" fill="#e2e8f0"/>
+    <path d="M740 470 L640 520 L640 610 L740 560 Z" fill="#94a3b8"/>
+    <rect x="590" y="330" width="50" height="200" fill="#f1f5f9"/>
+    <rect x="640" y="330" width="50" height="200" fill="#a8b4c6"/>
+    <path d="M582 330 h24 v-26 h-24z M620 330 h24 v-26 h-24z M658 330 h24 v-26 h-24z" fill="#f1f5f9"/>
+    <path d="M625 440 h30 v70 h-30z" fill="#1e293b"/>
+    <path d="M640 304 V200" stroke="#1f2937" stroke-width="8" stroke-linecap="round"/>
+    <path d="M640 204 L720 226 L640 250 Z" fill="#2563eb"/>
+  </g>
+</svg>
