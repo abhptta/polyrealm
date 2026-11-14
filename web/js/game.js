@@ -23,6 +23,12 @@ function spawnUnit(ownerId, typeKey, x, y) {
   });
 }
 
+// Mordor bonus: aggressive military output (Warriors and Knights cost 1 less)
+function unitCost(playerId, typeKey) {
+  const cheap = state.players[playerId].faction.id === 'mordor' && (typeKey === 'warrior' || typeKey === 'knight');
+  return UNIT_TYPES[typeKey].cost - (cheap ? 1 : 0);
+}
+
 function getUnitAt(x, y) {
   return state.units.find(u => u.x === x && u.y === y);
 }
@@ -205,6 +211,8 @@ function attackTile(attacker, tx, ty) {
 
   const defTile = state.map[ty][tx];
   let terrainBonus = defTile.terrain === TERRAIN.MOUNTAIN ? 1.5 : (defTile.terrain === TERRAIN.FOREST ? 1.25 : 1.0);
+  // Elves bonus: woodland guardians defend forests as well as mountains
+  if (defTile.terrain === TERRAIN.FOREST && state.players[defender.owner].faction.id === 'elves') terrainBonus = 1.5;
   const defCity = getCityAt(tx, ty);
   // Gondor bonus: fortified cities
   if (defCity && defCity.owner === defender.owner && state.players[defender.owner].faction.id === 'gondor') {
@@ -302,13 +310,14 @@ function renderSelectionPanel() {
     if (city.owner === 0) {
       ['warrior', 'archer', 'rider', 'knight'].forEach(typeKey => {
         const spec = UNIT_TYPES[typeKey];
-        addButton(`${spec.icon} ${spec.name} (${spec.cost}💰)`, () => {
-          state.players[0].gold -= spec.cost;
+        const cost = unitCost(0, typeKey);
+        addButton(`${spec.icon} ${spec.name} (${cost}💰)`, () => {
+          state.players[0].gold -= cost;
           spawnUnit(0, typeKey, city.x, city.y);
           state.selectedUnit = getUnitAt(city.x, city.y);
           computeUnitActions(state.selectedUnit);
           showToast(`Trained ${spec.name}!`);
-        }, { disabled: state.players[0].gold < spec.cost });
+        }, { disabled: state.players[0].gold < cost });
       });
     }
   } else {
@@ -316,28 +325,45 @@ function renderSelectionPanel() {
     titleEl.textContent = `${terrainLabel}${t.hasGold ? ' (Gold Ore ✨)' : ''}${t.hasVillage ? ' (Village 🏘️)' : ''}`;
     descEl.textContent = t.hasGold
       ? 'Rich gold vein! Mine for +4 Gold & +2 City Pop.'
-      : (t.terrain === TERRAIN.FOREST ? 'Dense woodland. Harvest for +1 City Pop.' : (t.hasVillage ? 'Move a unit here, then found a city next turn.' : 'Open realm territory.'));
+      : (t.terrain === TERRAIN.FOREST ? 'Dense woodland. Harvest for +1 City Pop.'
+        : (t.hasVillage ? 'Move a unit here, then found a city next turn.'
+          : (t.farm ? 'Farmland feeding your city.' : (t.terrain === TERRAIN.PLAINS ? 'Open plains. Build a Farm for +1 City Pop.' : 'Open realm territory.'))));
 
-    // Harvest Gold Ore or Forest inside player's borders
-    if (t.owner === 0 && (t.hasGold || t.terrain === TERRAIN.FOREST)) {
-      const cost = t.hasGold ? 2 : 1;
-      addButton(t.hasGold ? `⛏️ Mine Gold (${cost}💰)` : `🪓 Harvest Timber (${cost}💰)`, () => {
-        state.players[0].gold -= cost;
-        const nearestCity = state.cities.filter(c => c.owner === 0)
-          .sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0];
-        if (t.hasGold) {
-          t.hasGold = false;
-          state.players[0].gold += (state.players[0].faction.id === 'dwarves' ? 5 : 4);
-          if (nearestCity) addCityPop(nearestCity, 2);
-          showToast('Gold Ore mined!');
-        } else {
-          t.terrain = TERRAIN.PLAINS;
-          if (nearestCity) addCityPop(nearestCity, 1);
-          showToast('Timber harvested!');
-        }
-      }, { gold: true, disabled: state.players[0].gold < cost });
+    // Harvest Gold Ore, Forest or a Plains Farm inside your borders
+    const h = harvestOption(t);
+    if (t.owner === 0 && h) {
+      addButton(`${h.label} (${h.cost}💰)`, () => { harvestTile(0, t); showToast(h.done); },
+        { gold: true, disabled: state.players[0].gold < h.cost });
     }
   }
+}
+
+// What can be harvested on a tile (null if nothing). Shared by player and AI.
+function harvestOption(t) {
+  if (getCityAt(t.x, t.y) || t.hasVillage) return null;
+  if (t.hasGold) return { cost: 2, pop: 2, label: '⛏️ Mine Gold', done: 'Gold Ore mined!' };
+  if (t.terrain === TERRAIN.FOREST) return { cost: 1, pop: 1, label: '🪓 Harvest Timber', done: 'Timber harvested!' };
+  if (t.terrain === TERRAIN.PLAINS && !t.farm) return { cost: 2, pop: 1, label: '🌾 Build Farm', done: 'Farm built!' };
+  return null;
+}
+
+function harvestTile(playerId, t) {
+  const h = harvestOption(t);
+  const player = state.players[playerId];
+  if (!h || player.gold < h.cost) return false;
+  player.gold -= h.cost;
+  if (t.hasGold) {
+    t.hasGold = false;
+    player.gold += (player.faction.id === 'dwarves' ? 5 : 4);
+  } else if (t.terrain === TERRAIN.FOREST) {
+    t.terrain = TERRAIN.PLAINS;
+  } else {
+    t.farm = true;
+  }
+  const nearestCity = state.cities.filter(c => c.owner === playerId)
+    .sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0];
+  if (nearestCity) addCityPop(nearestCity, h.pop);
+  return true;
 }
 
 function addCityPop(city, amount) {
@@ -346,6 +372,6 @@ function addCityPop(city, amount) {
     city.pop -= city.maxPop;
     city.level += 1;
     city.maxPop += 1;
-    showToast(`${city.name} upgraded to Level ${city.level}!`);
+    if (city.owner === 0) showToast(`${city.name} upgraded to Level ${city.level}!`);
   }
 }

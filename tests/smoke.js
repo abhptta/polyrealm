@@ -9,7 +9,7 @@ const CHROME = process.env.CHROME_PATH || [
   '/usr/bin/google-chrome',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 ].find(p => fs.existsSync(p));
-const URL = 'file://' + path.resolve(__dirname, '../web/index.html');
+const URL = 'file://' + path.resolve(process.env.POLYREALM_FILE || path.join(__dirname, '../web/index.html'));
 const SHOTS = path.resolve(__dirname, 'screenshots');
 
 const DEVICES = [
@@ -74,6 +74,21 @@ async function run(browser, device, map) {
   check(await page.evaluate(() => state.units.filter(u => u.owner === 0).length === 2), 'training a Warrior adds a unit');
   await shot('3-trained');
 
+  // Build a farm on our own plains through the panel
+  const farmTile = await page.evaluate(() => {
+    state.players[0].gold = Math.max(state.players[0].gold, 2);
+    const t = state.map.flat().find(t => t.owner === 0 && t.terrain === 'plains' && !t.farm && !getCityAt(t.x, t.y) && !getUnitAt(t.x, t.y));
+    state.selectedUnit = null; // a tap on a blue tile would move the selected unit instead
+    if (t) selectTile(t.x, t.y);
+    return t && { x: t.x, y: t.y };
+  });
+  if (farmTile) {
+    const pop0 = await page.evaluate(() => state.cities[0].pop + state.cities[0].level * 100);
+    await page.locator('#sel-actions .act-btn', { hasText: 'Farm' }).tap();
+    const after = await page.evaluate(t => ({ farm: state.map[t.y][t.x].farm, pop: state.cities[0].pop + state.cities[0].level * 100 }), farmTile);
+    check(after.farm && after.pop > pop0, 'Build Farm button farms the tile and grows the city');
+  }
+
   // No path through water
   check(await page.evaluate(() => state.units.every(u => getReachableTiles(u).every(t => state.map[t.y][t.x].terrain !== 'water' && !getUnitAt(t.x, t.y)))), 'reachable tiles never include water or occupied tiles');
 
@@ -122,6 +137,7 @@ async function run(browser, device, map) {
     aiCap: state.players.filter(p => p.id !== 0 && p.alive).reduce((sum, p) => sum + 2 + 2 * state.cities.filter(c => c.owner === p.id).length, 0),
     territoryOk: state.cities.every(c => state.map[c.y][c.x].owner === c.owner)
   }));
+  check(await page.evaluate(() => state.map.flat().some(t => t.farm && t.owner !== 0) || state.cities.some(c => c.owner !== 0 && (c.level > 1 || c.pop > 0))), 'AI harvests resources to grow its cities');
   check(mid.territoryOk, 'every city tile belongs to its city owner');
   check(mid.aiUnits <= mid.aiCap + 3, `AI army stays capped (${mid.aiUnits} units, cap ${mid.aiCap}, ${mid.aiCities} AI cities)`);
   await shot('4-midgame');

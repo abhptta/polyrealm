@@ -50,13 +50,23 @@ function runAITurn(pid) {
     if (unitBudget <= 0 || getUnitAt(city.x, city.y)) return;
     const roll = Math.random();
     const choice = player.gold >= 5 && roll < 0.4 ? 'knight' : (roll < 0.6 ? 'warrior' : (roll < 0.8 ? 'archer' : 'rider'));
-    const spec = UNIT_TYPES[choice];
-    if (player.gold >= spec.cost) {
-      player.gold -= spec.cost;
+    const cost = unitCost(pid, choice);
+    if (player.gold >= cost) {
+      player.gold -= cost;
       spawnUnit(pid, choice, city.x, city.y);
       unitBudget--;
     }
   });
+
+  // Spend spare gold growing cities: best harvest in our territory (gold ore first)
+  if (player.gold >= 6) {
+    let best = null;
+    state.map.forEach(row => row.forEach(t => {
+      const h = t.owner === pid && harvestOption(t);
+      if (h && (!best || h.pop > best.h.pop)) best = { t, h };
+    }));
+    if (best) harvestTile(pid, best.t);
+  }
 
   state.units.filter(u => u.owner === pid).forEach(unit => {
     if (!state.units.includes(unit) || state.gameOver) return; // died earlier this turn

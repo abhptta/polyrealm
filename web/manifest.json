@@ -1,0 +1,9 @@
+{
+  "name": "PolyRealm 2.5D",
+  "short_name": "PolyRealm",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "background_color": "#050507",
+  "theme_color": "#050507",
+  "icons": [{ "src": "icon.png", "sizes": "1024x1024", "type": "image/png" }]
+}

@@ -8,7 +8,7 @@ const FACTIONS = [
     color: '#e5e7eb',
     accent: '#3b82f6',
     startUnit: 'warrior',
-    bonus: 'Starts with fortified capital & sturdy infantry',
+    bonus: 'Fortified cities (+50% defence) & sturdy infantry (+1 DEF)',
     prefersMountains: false
   },
   {
@@ -26,7 +26,7 @@ const FACTIONS = [
     color: '#34d399',
     accent: '#06b6d4',
     startUnit: 'archer',
-    bonus: 'Starts with long-range Sylvan Archer',
+    bonus: 'Long-range Sylvan Archer; +50% defence in forests',
     prefersMountains: false
   },
   {
@@ -44,7 +44,7 @@ const FACTIONS = [
     color: '#ef4444',
     accent: '#7f1d1d',
     startUnit: 'warrior',
-    bonus: 'Strictly landlocked spawns (never near sea)',
+    bonus: 'Landlocked spawns; Warriors & Knights cost 1 less',
     prefersMountains: true
   },
   {

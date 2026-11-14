@@ -193,6 +193,8 @@ function drawFrame() {
         drawMountainPeak(pos.x, pos.y + yOff, tile.hasGold);
       } else if (tile.hasVillage) {
         drawVillage(pos.x, pos.y + yOff);
+      } else if (tile.farm) {
+        drawFarm(pos.x, pos.y + yOff);
       }
 
       const city = cityAt.get(key(x, y));
@@ -271,6 +273,18 @@ function drawMountainPeak(x, y, hasGold) {
     ctx.arc(x - 1, y + 1, 2.6, 0, Math.PI * 2);
     ctx.fill();
     ctx.shadowBlur = 0;
+  }
+}
+
+function drawFarm(x, y) {
+  // Golden crop rows following the tile's isometric axis
+  ctx.strokeStyle = '#facc15';
+  ctx.lineWidth = 2;
+  for (let i = -2; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.moveTo(x - 12 + i * 5, y - 4 + i * 2.5 - 2);
+    ctx.lineTo(x + 2 + i * 5, y + 3 + i * 2.5 - 2);
+    ctx.stroke();
   }
 }
 
