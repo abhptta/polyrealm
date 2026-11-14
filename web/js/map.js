@@ -1,0 +1,241 @@
+// ==========================================
+// 3. MAP GENERATOR (CUSTOM LORE RULES)
+// ==========================================
+function pseudoNoise(x, y, seed) {
+  const n = Math.sin(x * 12.9898 + y * 78.233 + seed * 37.719) * 43758.5453;
+  return n - Math.floor(n);
+}
+
+function smoothNoise(x, y, seed) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const fx = x - ix, fy = y - iy;
+  const a = pseudoNoise(ix, iy, seed);
+  const b = pseudoNoise(ix + 1, iy, seed);
+  const c = pseudoNoise(ix, iy + 1, seed);
+  const d = pseudoNoise(ix + 1, iy + 1, seed);
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+  return a * (1 - ux) * (1 - uy) + b * ux * (1 - uy) + c * (1 - ux) * uy + d * ux * uy;
+}
+
+function initGame() {
+  const isSWMountains = selectedMapMode === 'sw_mountains';
+  // Rule: First pre-made map is ALWAYS 30x30
+  const N = isSWMountains ? 30 : 24;
+  state.gridSize = N;
+  state.map = [];
+  state.units = [];
+  state.cities = [];
+  state.turn = 1;
+  state.selectedTile = null;
+  state.selectedUnit = null;
+  state.validMoves = [];
+  state.validAttacks = [];
+
+  const seed = Math.random() * 1000;
+
+  // Build Active Factions (Player + 3 AI opponents)
+  const playerFaction = FACTIONS.find(f => f.id === selectedFactionId);
+  const otherFactions = FACTIONS.filter(f => f.id !== selectedFactionId);
+  // Ensure Dwarves or Mordor are present on Southwest Mountains for mountain rivalry
+  let aiPool = [...otherFactions].sort(() => Math.random() - 0.5).slice(0, 3);
+  if (isSWMountains && !aiPool.some(f => f.id === 'dwarves' || f.id === 'mordor')) {
+    aiPool[0] = FACTIONS.find(f => f.id === (selectedFactionId === 'mordor' ? 'dwarves' : 'mordor'));
+  }
+
+  const activeFactions = [playerFaction, ...aiPool];
+  state.players = activeFactions.map((f, idx) => ({
+    id: idx,
+    faction: f,
+    isHuman: idx === 0,
+    gold: f.id === 'azure' ? 8 : 5,
+    alive: true
+  }));
+
+  // Generate Terrain Grid with REDUCED SEA LEVEL
+  for (let y = 0; y < N; y++) {
+    const row = [];
+    for (let x = 0; x < N; x++) {
+      const elev = smoothNoise(x * 0.16, y * 0.16, seed) * 0.7 + smoothNoise(x * 0.35, y * 0.35, seed + 5) * 0.3;
+      let terrain = TERRAIN.PLAINS;
+      let hasGold = false;
+      let hasVillage = false;
+
+      if (isSWMountains) {
+        // Southwest quadrant (low x, high y in isometric screen space -> x < N*0.52 && y > N*0.45)
+        const inSWZone = (x < N * 0.55 && y > N * 0.42);
+        if (inSWZone && elev > 0.36) {
+          terrain = TERRAIN.MOUNTAIN;
+          // Rule: 50% of the time there is gold in the southwest mountains
+          hasGold = Math.random() < 0.50;
+        } else if (elev < 0.14) {
+          // Very low sea threshold -> minimal sea
+          terrain = TERRAIN.WATER;
+        } else if (elev > 0.76) {
+          terrain = TERRAIN.MOUNTAIN;
+          hasGold = Math.random() < 0.50;
+        } else if (elev > 0.56) {
+          terrain = TERRAIN.FOREST;
+        } else {
+          terrain = TERRAIN.PLAINS;
+        }
+      } else {
+        // Continental map with reduced sea (< 0.15 instead of 0.32)
+        if (elev < 0.15) {
+          terrain = TERRAIN.WATER;
+        } else if (elev > 0.72) {
+          terrain = TERRAIN.MOUNTAIN;
+          hasGold = Math.random() < 0.35;
+        } else if (elev > 0.54) {
+          terrain = TERRAIN.FOREST;
+        } else {
+          terrain = TERRAIN.PLAINS;
+        }
+      }
+
+      row.push({
+        x, y,
+        terrain,
+        hasGold,
+        hasVillage,
+        owner: null,
+        explored: false
+      });
+    }
+    state.map.push(row);
+  }
+
+  // Spawn Capitals according to Faction & Terrain Rules
+  const usedCoords = [];
+  state.players.forEach((p, idx) => {
+    const spawn = findSpawnTile(p.faction, N, isSWMountains, usedCoords);
+    usedCoords.push(spawn);
+
+    const tile = state.map[spawn.y][spawn.x];
+    tile.terrain = p.faction.id === 'mordor' ? TERRAIN.ASHLAND : TERRAIN.PLAINS;
+    tile.hasGold = false;
+    tile.owner = p.id;
+
+    // Rule: When a person (or AI) chooses Mordor, there is NEVER a sea near it
+    if (p.faction.id === 'mordor') {
+      enforceLandlockedMordor(spawn.x, spawn.y, N);
+    }
+
+    // Create Capital City
+    state.cities.push({
+      id: 'city_' + idx,
+      name: p.faction.name + ' Capital',
+      x: spawn.x,
+      y: spawn.y,
+      owner: p.id,
+      level: 1,
+      pop: 0,
+      maxPop: 2,
+      isCapital: true
+    });
+
+    // Claim 3x3 territory around capital
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const nx = spawn.x + dx, ny = spawn.y + dy;
+        if (inBounds(nx, ny)) {
+          state.map[ny][nx].owner = p.id;
+          if (p.isHuman) state.map[ny][nx].explored = true;
+        }
+      }
+    }
+
+    // Spawn Starting Vanguard Unit
+    spawnUnit(p.id, p.faction.startUnit, spawn.x, spawn.y);
+  });
+
+  // Scatter Neutral Villages on Land
+  for (let y = 2; y < N - 2; y++) {
+    for (let x = 2; x < N - 2; x++) {
+      const t = state.map[y][x];
+      if (t.terrain !== TERRAIN.WATER && t.terrain !== TERRAIN.MOUNTAIN && t.owner === null) {
+        const farFromCities = state.cities.every(c => Math.hypot(c.x - x, c.y - y) >= 4);
+        if (farFromCities && Math.random() < 0.045) {
+          t.hasVillage = true;
+          t.terrain = TERRAIN.PLAINS;
+        }
+      }
+    }
+  }
+
+  revealFog(0);
+  centerCameraOnCapital();
+  updateHUD();
+  showToast(`${playerFaction.name} enters the realm!`);
+}
+
+function findSpawnTile(faction, N, isSWMountains, usedCoords) {
+  const isMountainFaction = (faction.id === 'mordor' || faction.id === 'dwarves');
+  let best = { x: Math.floor(N / 2), y: Math.floor(N / 2) };
+  let bestScore = -9999;
+
+  for (let attempt = 0; attempt < 300; attempt++) {
+    const x = 2 + Math.floor(Math.random() * (N - 4));
+    const y = 2 + Math.floor(Math.random() * (N - 4));
+    const tile = state.map[y][x];
+
+    if (tile.terrain === TERRAIN.WATER) continue;
+
+    // Rule: In Southwest Mountains map, mountain terrain ONLY spawns Mordor and Dwarves
+    const nearMountains = countAdjacentTerrain(x, y, TERRAIN.MOUNTAIN, 2) >= 2;
+    if (isSWMountains) {
+      if (!isMountainFaction && (tile.terrain === TERRAIN.MOUNTAIN || nearMountains)) {
+        continue; // Non-mountain factions forbidden from spawning in mountain terrain
+      }
+    }
+
+    // Minimum spacing between capitals
+    const minDist = usedCoords.reduce((min, c) => Math.min(min, Math.hypot(c.x - x, c.y - y)), 999);
+    if (minDist < Math.floor(N * 0.35)) continue;
+
+    let score = minDist * 2;
+    if (isMountainFaction && nearMountains) score += 40;
+    if (faction.id === 'mordor') {
+      const waterCount = countAdjacentTerrain(x, y, TERRAIN.WATER, 4);
+      score -= waterCount * 50; // Strongly avoid sea
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      best = { x, y };
+    }
+  }
+  return best;
+}
+
+// Guarantees zero water tiles anywhere near Mordor's domain
+function enforceLandlockedMordor(cx, cy, N) {
+  const radius = 6;
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      const nx = cx + dx, ny = cy + dy;
+      if (inBounds(nx, ny)) {
+        const tile = state.map[ny][nx];
+        if (tile.terrain === TERRAIN.WATER) {
+          tile.terrain = (Math.abs(dx) + Math.abs(dy) > 4) ? TERRAIN.MOUNTAIN : TERRAIN.ASHLAND;
+        }
+      }
+    }
+  }
+}
+
+function countAdjacentTerrain(x, y, terrainType, r) {
+  let count = 0;
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      if (inBounds(x + dx, y + dy) && state.map[y + dy][x + dx].terrain === terrainType) {
+        count++;
+      }
+    }
+  }
+  return count;
+}
+
+function inBounds(x, y) {
+  return x >= 0 && y >= 0 && x < state.gridSize && y < state.gridSize;
+}

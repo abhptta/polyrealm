@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PolyRealm 2.5D</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: #050507;
+      color: #f3f4f6;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* App Card Launcher Screen */
+    #launcher-screen {
+      position: fixed;
+      inset: 0;
+      background: #000000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+      transition: opacity 0.3s ease;
+    }
+
+    .app-card {
+      width: 100%;
+      max-width: 440px;
+      background: #141518;
+      border-radius: 28px;
+      padding: 28px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .app-card-header {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .app-icon-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: 2px solid #d1d5db;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #f3f4f6;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -1px;
+      flex-shrink: 0;
+    }
+
+    .app-title {
+      font-size: 26px;
+      font-weight: 600;
+      color: #f3f4f6;
+      letter-spacing: -0.3px;
+    }
+
+    .app-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-left: 60px;
+    }
+
+    .app-timestamp {
+      font-size: 17px;
+      color: #9ca3af;
+      font-weight: 400;
+    }
+
+    .open-btn {
+      background: #1e40af;
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 30px;
+      font-size: 17px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.1s ease;
+    }
+
+    .open-btn:hover {
+      background: #2563eb;
+    }
+
+    .open-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Setup Screen */
+    #setup-screen {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 15, 0.94);
+      backdrop-filter: blur(12px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 90;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .setup-container {
+      width: 100%;
+      max-width: 680px;
+      background: #14171f;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 24px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    }
+
+    .setup-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #9ca3af;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .faction-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+
+    .faction-card {
+      background: #1c202b;
+      border: 2px solid transparent;
+      border-radius: 14px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .faction-card:hover {
+      background: #232836;
+    }
+
+    .faction-card.selected {
+      border-color: #3b82f6;
+      background: rgba(59, 130, 246, 0.14);
+    }
+
+    .faction-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .faction-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    .faction-desc {
+      font-size: 12px;
+      color: #9ca3af;
+      line-height: 1.35;
+    }
+
+    .map-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .map-card {
+      background: #1c202b;
+      border: 2px solid transparent;
+      border-radius: 14px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .map-card.selected {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .map-title {
+      font-weight: 700;
+      font-size: 14px;
+      color: #f9fafb;
+      margin-bottom: 4px;
+    }
+
+    .map-sub {
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    .start-game-btn {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+      transition: transform 0.1s ease;
+    }
+
+    .start-game-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* In-Game Minimalist HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px;
+      z-index: 50;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill-group {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .stat-pill {
+      background: rgba(17, 20, 28, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      background: rgba(17, 20, 28, 0.9);
+      color: #f3f4f6;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .hud-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .selection-panel {
+      pointer-events: auto;
+      background: rgba(17, 20, 28, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 14px 16px;
+      min-width: 240px;
+      max-width: 340px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .sel-meta {
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .act-btn {
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .act-btn:disabled {
+      background: #374151;
+      color: #9ca3af;
+      cursor: not-allowed;
+    }
+
+    .act-btn.gold {
+      background: #d97706;
+    }
+
+    .end-turn-btn {
+      pointer-events: auto;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 24px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(16, 185, 129, 0.35);
+    }
+
+    .toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(17, 24, 39, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #f9fafb;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 80;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Launcher Card Screen -->
+  <div id="launcher-screen">
+    <div class="app-card">
+      <div class="app-card-header">
+        <div class="app-icon-badge">&lt;&gt;</div>
+        <div class="app-title">PolyRealm 2.5D</div>
+      </div>
+      <div class="app-card-footer">
+        <div class="app-timestamp">14 Nov, 14:18</div>
+        <button class="open-btn" id="btn-open-launcher">Open</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Faction & Map Selection Modal -->
+  <div id="setup-screen">
+    <div class="setup-container">
+      <div class="setup-title">
+        <span>Campaign Setup</span>
+        <span style="font-size: 12px; color: #9ca3af; font-weight: 500;">PolyRealm 2.5D</span>
+      </div>
+
+      <div>
+        <div class="section-label">1. Select Your Realm</div>
+        <div class="faction-grid" id="faction-grid"></div>
+      </div>
+
+      <div>
+        <div class="section-label">2. Select World Map</div>
+        <div class="map-grid" id="map-grid">
+          <div class="map-card selected" data-map="sw_mountains">
+            <div class="map-title">🏔️ Southwest Mountains (30×30)</div>
+            <div class="map-sub">Pre-made 30×30 realm. 50% mountain gold ore. Only Mordor &amp; Dwarves spawn in mountains.</div>
+          </div>
+          <div class="map-card" data-map="continental">
+            <div class="map-title">🌍 Continental Pangaea (24×24)</div>
+            <div class="map-sub">Low sea level, vast connected continents, landlocked Mordor spawns.</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="start-game-btn" id="btn-start-battle">Launch Campaign</button>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="stat-pill-group">
+        <div class="stat-pill" id="hud-faction">👑 Gondor</div>
+        <div class="stat-pill">💰 <span id="hud-gold">10</span> (+<span id="hud-income">2</span>)</div>
+        <div class="stat-pill">⏳ Turn <span id="hud-turn">1</span></div>
+        <div class="stat-pill">🏰 Cities <span id="hud-cities">1</span></div>
+      </div>
+      <div class="stat-pill-group">
+        <button class="hud-btn" id="btn-center">🎯 Capital</button>
+        <button class="hud-btn" id="btn-menu">⚙️ Setup</button>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="selection-panel" id="selection-panel">
+        <div class="sel-header">
+          <span id="sel-title">Tile Info</span>
+          <span id="sel-coords" style="font-size:11px; color:#9ca3af;">(0,0)</span>
+        </div>
+        <div class="sel-meta" id="sel-desc">Select a unit or city to issue orders.</div>
+        <div class="action-row" id="sel-actions"></div>
+      </div>
+      <button class="end-turn-btn" id="btn-end-turn">End Turn ➔</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <canvas id="gameCanvas"></canvas>
+
+  <script>
+    // ==========================================
+    // 1. FACTIONS & GAME CONFIGURATION
+    // ==========================================
+    const FACTIONS = [
+      {
+        id: 'gondor',
+        name: 'Gondor',
+        color: '#e5e7eb',
+        accent: '#3b82f6',
+        startUnit: 'warrior',
+        bonus: 'Starts with fortified capital & sturdy infantry',
+        prefersMountains: false
+      },
+      {
+        id: 'rohan',
+        name: 'Rohan',
+        color: '#10b981',
+        accent: '#f59e0b',
+        startUnit: 'rider',
+        bonus: 'Starts with fast Cavalry Rider vanguard',
+        prefersMountains: false
+      },
+      {
+        id: 'elves',
+        name: 'Elves',
+        color: '#34d399',
+        accent: '#06b6d4',
+        startUnit: 'archer',
+        bonus: 'Starts with long-range Sylvan Archer',
+        prefersMountains: false
+      },
+      {
+        id: 'dwarves',
+        name: 'Dwarves',
+        color: '#f59e0b',
+        accent: '#b45309',
+        startUnit: 'warrior',
+        bonus: 'Mountain lords (+1 extra gold from Gold Ore peaks)',
+        prefersMountains: true
+      },
+      {
+        id: 'mordor',
+        name: 'Mordor',
+        color: '#ef4444',
+        accent: '#7f1d1d',
+        startUnit: 'warrior',
+        bonus: 'Strictly landlocked spawns (never near sea)',
+        prefersMountains: true
+      },
+      {
+        id: 'azure',
+        name: 'Azure Imperium',
+        color: '#6366f1',
+        accent: '#8b5cf6',
+        startUnit: 'archer',
+        bonus: '+3 starting Gold treasury for rapid expansion',
+        prefersMountains: false
+      }
+    ];
+
+    const UNIT_TYPES = {
+      warrior: { name: 'Warrior', cost: 2, hp: 10, maxHp: 10, atk: 2, def: 2, move: 1, range: 1, icon: '⚔️' },
+      archer:  { name: 'Archer',  cost: 3, hp: 8,  maxHp: 8,  atk: 2, def: 1, move: 1, range: 2, icon: '🏹' },
+      rider:   { name: 'Rider',   cost: 3, hp: 10, maxHp: 10, atk: 2, def: 1, move: 2, range: 1, icon: '🐎' },
+      knight:  { name: 'Knight',  cost: 5, hp: 15, maxHp: 15, atk: 4, def: 3, move: 2, range: 1, icon: '🛡️' }
+    };
+
+    const TERRAIN = {
+      WATER: 'water',
+      PLAINS: 'plains',
+      FOREST: 'forest',
+      MOUNTAIN: 'mountain',
+      ASHLAND: 'ashland'
+    };
+
+    // ==========================================
+    // 2. STATE & UI INITIALIZATION
+    // ==========================================
+    let selectedFactionId = 'gondor';
+    let selectedMapMode = 'sw_mountains';
+
+    let state = {
+      gridSize: 30,
+      map: [],
+      units: [],
+      cities: [],
+      players: [],
+      turn: 1,
+      selectedTile: null,
+      selectedUnit: null,
+      validMoves: [],
+      validAttacks: [],
+      camera: { x: 0, y: 0, zoom: 1 },
+      isDragging: false,
+      dragStart: { x: 0, y: 0 },
+      dragMoved: false
+    };
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.opacity = '1';
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => { el.style.opacity = '0'; }, 2400);
+    }
+
+    // Build Faction Cards
+    const factionGrid = document.getElementById('faction-grid');
+    FACTIONS.forEach(f => {
+      const card = document.createElement('div');
+      card.className = 'faction-card' + (f.id === selectedFactionId ? ' selected' : '');
+      card.innerHTML = `
+        <div class="faction-header">
+          <span class="faction-dot" style="background:${f.color}; box-shadow:0 0 8px ${f.color};"></span>
+          <span>${f.name}</span>
+        </div>
+        <div class="faction-desc">${f.bonus}</div>
+      `;
+      card.onclick = () => {
+        selectedFactionId = f.id;
+        document.querySelectorAll('.faction-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+      };
+      factionGrid.appendChild(card);
+    });
+
+    // Map Selector
+    document.querySelectorAll('.map-card').forEach(card => {
+      card.onclick = () => {
+        selectedMapMode = card.dataset.map;
+        document.querySelectorAll('.map-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+      };
+    });
+
+    // Launcher -> Setup
+    document.getElementById('btn-open-launcher').onclick = () => {
+      document.getElementById('launcher-screen').style.opacity = '0';
+      setTimeout(() => {
+        document.getElementById('launcher-screen').style.display = 'none';
+        document.getElementById('setup-screen').style.display = 'flex';
+      }, 280);
+    };
+
+    document.getElementById('btn-menu').onclick = () => {
+      document.getElementById('setup-screen').style.display = 'flex';
+    };
+
+    document.getElementById('btn-start-battle').onclick = () => {
+      document.getElementById('setup-screen').style.display = 'none';
+      document.getElementById('hud').style.display = 'flex';
+      initGame();
+    };
+
+    // ==========================================
+    // 3. MAP GENERATOR (CUSTOM LORE RULES)
+    // ==========================================
+    function pseudoNoise(x, y, seed) {
+      const n = Math.sin(x * 12.9898 + y * 78.233 + seed * 37.719) * 43758.5453;
+      return n - Math.floor(n);
+    }
+
+    function smoothNoise(x, y, seed) {
+      const ix = Math.floor(x), iy = Math.floor(y);
+      const fx = x - ix, fy = y - iy;
+      const a = pseudoNoise(ix, iy, seed);
+      const b = pseudoNoise(ix + 1, iy, seed);
+      const c = pseudoNoise(ix, iy + 1, seed);
+      const d = pseudoNoise(ix + 1, iy + 1, seed);
+      const ux = fx * fx * (3 - 2 * fx);
+      const uy = fy * fy * (3 - 2 * fy);
+      return a * (1 - ux) * (1 - uy) + b * ux * (1 - uy) + c * (1 - ux) * uy + d * ux * uy;
+    }
+
+    function initGame() {
+      const isSWMountains = selectedMapMode === 'sw_mountains';
+      // Rule: First pre-made map is ALWAYS 30x30
+      const N = isSWMountains ? 30 : 24;
+      state.gridSize = N;
+      state.map = [];
+      state.units = [];
+      state.cities = [];
+      state.turn = 1;
+      state.selectedTile = null;
+      state.selectedUnit = null;
+      state.validMoves = [];
+      state.validAttacks = [];
+
+      const seed = Math.random() * 1000;
+
+      // Build Active Factions (Player + 3 AI opponents)
+      const playerFaction = FACTIONS.find(f => f.id === selectedFactionId);
+      const otherFactions = FACTIONS.filter(f => f.id !== selectedFactionId);
+      // Ensure Dwarves or Mordor are present on Southwest Mountains for mountain rivalry
+      let aiPool = [...otherFactions].sort(() => Math.random() - 0.5).slice(0, 3);
+      if (isSWMountains && !aiPool.some(f => f.id === 'dwarves' || f.id === 'mordor')) {
+        aiPool[0] = FACTIONS.find(f => f.id === (selectedFactionId === 'mordor' ? 'dwarves' : 'mordor'));
+      }
+
+      const activeFactions = [playerFaction, ...aiPool];
+      state.players = activeFactions.map((f, idx) => ({
+        id: idx,
+        faction: f,
+        isHuman: idx === 0,
+        gold: f.id === 'azure' ? 8 : 5,
+        alive: true
+      }));
+
+      // Generate Terrain Grid with REDUCED SEA LEVEL
+      for (let y = 0; y < N; y++) {
+        const row = [];
+        for (let x = 0; x < N; x++) {
+          const elev = smoothNoise(x * 0.16, y * 0.16, seed) * 0.7 + smoothNoise(x * 0.35, y * 0.35, seed + 5) * 0.3;
+          let terrain = TERRAIN.PLAINS;
+          let hasGold = false;
+          let hasVillage = false;
+
+          if (isSWMountains) {
+            // Southwest quadrant (low x, high y in isometric screen space -> x < N*0.52 && y > N*0.45)
+            const inSWZone = (x < N * 0.55 && y > N * 0.42);
+            if (inSWZone && elev > 0.36) {
+              terrain = TERRAIN.MOUNTAIN;
+              // Rule: 50% of the time there is gold in the southwest mountains
+              hasGold = Math.random() < 0.50;
+            } else if (elev < 0.14) {
+              // Very low sea threshold -> minimal sea
+              terrain = TERRAIN.WATER;
+            } else if (elev > 0.76) {
+              terrain = TERRAIN.MOUNTAIN;
+              hasGold = Math.random() < 0.50;
+            } else if (elev > 0.56) {
+              terrain = TERRAIN.FOREST;
+            } else {
+              terrain = TERRAIN.PLAINS;
+            }
+          } else {
+            // Continental map with reduced sea (< 0.15 instead of 0.32)
+            if (elev < 0.15) {
+              terrain = TERRAIN.WATER;
+            } else if (elev > 0.72) {
+              terrain = TERRAIN.MOUNTAIN;
+              hasGold = Math.random() < 0.35;
+            } else if (elev > 0.54) {
+              terrain = TERRAIN.FOREST;
+            } else {
+              terrain = TERRAIN.PLAINS;
+            }
+          }
+
+          row.push({
+            x, y,
+            terrain,
+            hasGold,
+            hasVillage,
+            owner: null,
+            explored: false
+          });
+        }
+        state.map.push(row);
+      }
+
+      // Spawn Capitals according to Faction & Terrain Rules
+      const usedCoords = [];
+      state.players.forEach((p, idx) => {
+        const spawn = findSpawnTile(p.faction, N, isSWMountains, usedCoords);
+        usedCoords.push(spawn);
+
+        const tile = state.map[spawn.y][spawn.x];
+        tile.terrain = p.faction.id === 'mordor' ? TERRAIN.ASHLAND : TERRAIN.PLAINS;
+        tile.hasGold = false;
+        tile.owner = p.id;
+
+        // Rule: When a person (or AI) chooses Mordor, there is NEVER a sea near it
+        if (p.faction.id === 'mordor') {
+          enforceLandlockedMordor(spawn.x, spawn.y, N);
+        }
+
+        // Create Capital City
+        state.cities.push({
+          id: 'city_' + idx,
+          name: p.faction.name + ' Capital',
+          x: spawn.x,
+          y: spawn.y,
+          owner: p.id,
+          level: 1,
+          pop: 0,
+          maxPop: 2,
+          isCapital: true
+        });
+
+        // Claim 3x3 territory around capital
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const nx = spawn.x + dx, ny = spawn.y + dy;
+            if (inBounds(nx, ny)) {
+              state.map[ny][nx].owner = p.id;
+              if (p.isHuman) state.map[ny][nx].explored = true;
+            }
+          }
+        }
+
+        // Spawn Starting Vanguard Unit
+        spawnUnit(p.id, p.faction.startUnit, spawn.x, spawn.y);
+      });
+
+      // Scatter Neutral Villages on Land
+      for (let y = 2; y < N - 2; y++) {
+        for (let x = 2; x < N - 2; x++) {
+          const t = state.map[y][x];
+          if (t.terrain !== TERRAIN.WATER && t.terrain !== TERRAIN.MOUNTAIN && t.owner === null) {
+            const farFromCities = state.cities.every(c => Math.hypot(c.x - x, c.y - y) >= 4);
+            if (farFromCities && Math.random() < 0.045) {
+              t.hasVillage = true;
+              t.terrain = TERRAIN.PLAINS;
+            }
+          }
+        }
+      }
+
+      revealFog(0);
+      centerCameraOnCapital();
+      updateHUD();
+      showToast(`${playerFaction.name} enters the realm!`);
+    }
+
+    function findSpawnTile(faction, N, isSWMountains, usedCoords) {
+      const isMountainFaction = (faction.id === 'mordor' || faction.id === 'dwarves');
+      let best = { x: Math.floor(N / 2), y: Math.floor(N / 2) };
+      let bestScore = -9999;
+
+      for (let attempt = 0; attempt < 300; attempt++) {
+        const x = 2 + Math.floor(Math.random() * (N - 4));
+        const y = 2 + Math.floor(Math.random() * (N - 4));
+        const tile = state.map[y][x];
+
+        if (tile.terrain === TERRAIN.WATER) continue;
+
+        // Rule: In Southwest Mountains map, mountain terrain ONLY spawns Mordor and Dwarves
+        const nearMountains = countAdjacentTerrain(x, y, TERRAIN.MOUNTAIN, 2) >= 2;
+        if (isSWMountains) {
+          if (!isMountainFaction && (tile.terrain === TERRAIN.MOUNTAIN || nearMountains)) {
+            continue; // Non-mountain factions forbidden from spawning in mountain terrain
+          }
+        }
+
+        // Minimum spacing between capitals
+        const minDist = usedCoords.reduce((min, c) => Math.min(min, Math.hypot(c.x - x, c.y - y)), 999);
+        if (minDist < Math.floor(N * 0.35)) continue;
+
+        let score = minDist * 2;
+        if (isMountainFaction && nearMountains) score += 40;
+        if (faction.id === 'mordor') {
+          const waterCount = countAdjacentTerrain(x, y, TERRAIN.WATER, 4);
+          score -= waterCount * 50; // Strongly avoid sea
+        }
+
+        if (score > bestScore) {
+          bestScore = score;
+          best = { x, y };
+        }
+      }
+      return best;
+    }
+
+    // Guarantees zero water tiles anywhere near Mordor's domain
+    function enforceLandlockedMordor(cx, cy, N) {
+      const radius = 6;
+      for (let dy = -radius; dy <= radius; dy++) {
+        for (let dx = -radius; dx <= radius; dx++) {
+          const nx = cx + dx, ny = cy + dy;
+          if (inBounds(nx, ny)) {
+            const tile = state.map[ny][nx];
+            if (tile.terrain === TERRAIN.WATER) {
+              tile.terrain = (Math.abs(dx) + Math.abs(dy) > 4) ? TERRAIN.MOUNTAIN : TERRAIN.ASHLAND;
+            }
+          }
+        }
+      }
+    }
+
+    function countAdjacentTerrain(x, y, terrainType, r) {
+      let count = 0;
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (inBounds(x + dx, y + dy) && state.map[y + dy][x + dx].terrain === terrainType) {
+            count++;
+          }
+        }
+      }
+      return count;
+    }
+
+    function inBounds(x, y) {
+      return x >= 0 && y >= 0 && x < state.gridSize && y < state.gridSize;
+    }
+
+    // ==========================================
+    // 4. UNITS, CITIES & TURN MECHANICS
+    // ==========================================
+    function spawnUnit(ownerId, typeKey, x, y) {
+      const spec = UNIT_TYPES[typeKey];
+      state.units.push({
+        id: 'u_' + Math.random().toString(36).substr(2, 7),
+        owner: ownerId,
+        type: typeKey,
+        name: spec.name,
+        icon: spec.icon,
+        x, y,
+        hp: spec.hp,
+        maxHp: spec.maxHp,
+        atk: spec.atk,
+        def: spec.def,
+        move: spec.move,
+        range: spec.range,
+        moved: false,
+        attacked: false
+      });
+    }
+
+    function getUnitAt(x, y) {
+      return state.units.find(u => u.x === x && u.y === y);
+    }
+
+    function getCityAt(x, y) {
+      return state.cities.find(c => c.x === x && c.y === y);
+    }
+
+    function revealFog(playerId) {
+      if (playerId !== 0) return;
+      const revealRadius = 2;
+      state.cities.filter(c => c.owner === 0).forEach(c => {
+        for (let dy = -revealRadius; dy <= revealRadius; dy++) {
+          for (let dx = -revealRadius; dx <= revealRadius; dx++) {
+            if (inBounds(c.x + dx, c.y + dy)) state.map[c.y + dy][c.x + dx].explored = true;
+          }
+        }
+      });
+      state.units.filter(u => u.owner === 0).forEach(u => {
+        for (let dy = -revealRadius; dy <= revealRadius; dy++) {
+          for (let dx = -revealRadius; dx <= revealRadius; dx++) {
+            if (inBounds(u.x + dx, u.y + dy)) state.map[u.y + dy][u.x + dx].explored = true;
+          }
+        }
+      });
+    }
+
+    function calculateIncome(playerId) {
+      const playerCities = state.cities.filter(c => c.owner === playerId);
+      let income = playerCities.reduce((sum, c) => sum + c.level + (c.isCapital ? 1 : 0), 0);
+      // Dwarves get +1 gold per controlled Gold Ore mountain
+      if (state.players[playerId].faction.id === 'dwarves') {
+        for (let y = 0; y < state.gridSize; y++) {
+          for (let x = 0; x < state.gridSize; x++) {
+            const t = state.map[y][x];
+            if (t.owner === playerId && t.terrain === TERRAIN.MOUNTAIN && t.hasGold) {
+              income += 1;
+            }
+          }
+        }
+      }
+      return Math.max(2, income);
+    }
+
+    function updateHUD() {
+      const human = state.players[0];
+      const humanCities = state.cities.filter(c => c.owner === 0);
+      document.getElementById('hud-faction').textContent = `👑 ${human.faction.name}`;
+      document.getElementById('hud-gold').textContent = human.gold;
+      document.getElementById('hud-income').textContent = calculateIncome(0);
+      document.getElementById('hud-turn').textContent = state.turn;
+      document.getElementById('hud-cities').textContent = humanCities.length;
+    }
+
+    function selectTile(x, y) {
+      if (!inBounds(x, y)) return;
+      const tile = state.map[y][x];
+      if (!tile.explored) return;
+
+      // Check if clicking a valid move or attack for currently selected unit
+      if (state.selectedUnit && state.selectedUnit.owner === 0) {
+        const moveTarget = state.validMoves.find(m => m.x === x && m.y === y);
+        if (moveTarget) {
+          moveUnit(state.selectedUnit, x, y);
+          return;
+        }
+        const atkTarget = state.validAttacks.find(a => a.x === x && a.y === y);
+        if (atkTarget) {
+          attackTile(state.selectedUnit, x, y);
+          return;
+        }
+      }
+
+      state.selectedTile = tile;
+      const unit = getUnitAt(x, y);
+      state.selectedUnit = unit || null;
+      state.validMoves = [];
+      state.validAttacks = [];
+
+      if (unit && unit.owner === 0) {
+        computeUnitActions(unit);
+      }
+
+      renderSelectionPanel();
+    }
+
+    function computeUnitActions(unit) {
+      state.validMoves = [];
+      state.validAttacks = [];
+
+      if (!unit.moved) {
+        const r = unit.move;
+        for (let dy = -r; dy <= r; dy++) {
+          for (let dx = -r; dx <= r; dx++) {
+            if (dx === 0 && dy === 0) continue;
+            if (Math.max(Math.abs(dx), Math.abs(dy)) > r) continue;
+            const nx = unit.x + dx, ny = unit.y + dy;
+            if (!inBounds(nx, ny)) continue;
+            const t = state.map[ny][nx];
+            if (t.terrain === TERRAIN.WATER) continue;
+            if (!getUnitAt(nx, ny)) {
+              state.validMoves.push({ x: nx, y: ny });
+            }
+          }
+        }
+      }
+
+      if (!unit.attacked) {
+        const rng = unit.range;
+        for (let dy = -rng; dy <= rng; dy++) {
+          for (let dx = -rng; dx <= rng; dx++) {
+            if (dx === 0 && dy === 0) continue;
+            if (Math.max(Math.abs(dx), Math.abs(dy)) > rng) continue;
+            const nx = unit.x + dx, ny = unit.y + dy;
+            if (!inBounds(nx, ny)) continue;
+            const targetUnit = getUnitAt(nx, ny);
+            if (targetUnit && targetUnit.owner !== unit.owner) {
+              state.validAttacks.push({ x: nx, y: ny });
+            }
+          }
+        }
+      }
+    }
+
+    function moveUnit(unit, nx, ny) {
+      unit.x = nx;
+      unit.y = ny;
+      unit.moved = true;
+      revealFog(unit.owner);
+      computeUnitActions(unit);
+      state.selectedTile = state.map[ny][nx];
+      renderSelectionPanel();
+    }
+
+    function attackTile(attacker, tx, ty) {
+      const defender = getUnitAt(tx, ty);
+      if (!defender) return;
+
+      const defTile = state.map[ty][tx];
+      const terrainBonus = defTile.terrain === TERRAIN.MOUNTAIN ? 1.5 : (defTile.terrain === TERRAIN.FOREST ? 1.25 : 1.0);
+
+      const dmgToDef = Math.max(1, Math.round((attacker.atk * (attacker.hp / attacker.maxHp)) * 2.4 - defender.def * terrainBonus * 0.6));
+      defender.hp -= dmgToDef;
+      attacker.attacked = true;
+      attacker.moved = true;
+
+      if (defender.hp <= 0) {
+        state.units = state.units.filter(u => u.id !== defender.id);
+        if (attacker.range === 1) {
+          attacker.x = tx;
+          attacker.y = ty;
+        }
+        if (attacker.owner === 0) showToast(`Defeated enemy ${defender.name}!`);
+      } else if (Math.max(Math.abs(attacker.x - tx), Math.abs(attacker.y - ty)) <= defender.range) {
+        const dmgToAtk = Math.max(1, Math.round((defender.def * (defender.hp / defender.maxHp)) * 1.8));
+        attacker.hp -= dmgToAtk;
+        if (attacker.hp <= 0) {
+          state.units = state.units.filter(u => u.id !== attacker.id);
+          state.selectedUnit = null;
+        }
+      }
+
+      revealFog(attacker.owner);
+      state.validMoves = [];
+      state.validAttacks = [];
+      renderSelectionPanel();
+      checkVictory();
+    }
+
+    function renderSelectionPanel() {
+      const panel = document.getElementById('selection-panel');
+      const titleEl = document.getElementById('sel-title');
+      const coordsEl = document.getElementById('sel-coords');
+      const descEl = document.getElementById('sel-desc');
+      const actionsEl = document.getElementById('sel-actions');
+
+      if (!state.selectedTile) {
+        panel.style.display = 'none';
+        return;
+      }
+
+      panel.style.display = 'flex';
+      actionsEl.innerHTML = '';
+
+      const t = state.selectedTile;
+      const unit = getUnitAt(t.x, t.y);
+      const city = getCityAt(t.x, t.y);
+      coordsEl.textContent = `(${t.x}, ${t.y})`;
+
+      if (unit) {
+        const ownerName = state.players[unit.owner].faction.name;
+        titleEl.textContent = `${unit.icon} ${unit.name} (${ownerName})`;
+        descEl.textContent = `HP: ${unit.hp}/${unit.maxHp} • ATK: ${unit.atk} • DEF: ${unit.def} • RNG: ${unit.range}`;
+
+        // Capture Village or Enemy City if standing on it
+        if (unit.owner === 0 && !unit.moved && !unit.attacked) {
+          if (t.hasVillage) {
+            const btn = document.createElement('button');
+            btn.className = 'act-btn gold';
+            btn.textContent = '🚩 Found City';
+            btn.onclick = () => {
+              t.hasVillage = false;
+              t.owner = 0;
+              state.cities.push({
+                id: 'city_' + Date.now(),
+                name: state.players[0].faction.name + ' Outpost',
+                x: t.x, y: t.y, owner: 0, level: 1, pop: 0, maxPop: 2, isCapital: false
+              });
+              for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                  if (inBounds(t.x + dx, t.y + dy)) state.map[t.y + dy][t.x + dx].owner = 0;
+                }
+              }
+              unit.moved = true;
+              unit.attacked = true;
+              revealFog(0);
+              updateHUD();
+              renderSelectionPanel();
+              showToast('New City established!');
+            };
+            actionsEl.appendChild(btn);
+          } else if (city && city.owner !== 0) {
+            const btn = document.createElement('button');
+            btn.className = 'act-btn gold';
+            btn.textContent = '👑 Capture City';
+            btn.onclick = () => {
+              city.owner = 0;
+              for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                  if (inBounds(t.x + dx, t.y + dy)) state.map[t.y + dy][t.x + dx].owner = 0;
+                }
+              }
+              unit.moved = true;
+              unit.attacked = true;
+              revealFog(0);
+              updateHUD();
+              renderSelectionPanel();
+              showToast(`Captured ${city.name}!`);
+              checkVictory();
+            };
+            actionsEl.appendChild(btn);
+          }
+        }
+      } else if (city) {
+        const ownerName = state.players[city.owner].faction.name;
+        titleEl.textContent = `🏰 ${city.name}`;
+        descEl.textContent = `Owner: ${ownerName} • Level ${city.level} • Pop ${city.pop}/${city.maxPop}`;
+
+        if (city.owner === 0 && !getUnitAt(city.x, city.y)) {
+          ['warrior', 'archer', 'rider', 'knight'].forEach(typeKey => {
+            const spec = UNIT_TYPES[typeKey];
+            const btn = document.createElement('button');
+            btn.className = 'act-btn';
+            btn.textContent = `${spec.icon} ${spec.name} (${spec.cost}💰)`;
+            btn.disabled = state.players[0].gold < spec.cost;
+            btn.onclick = () => {
+              state.players[0].gold -= spec.cost;
+              spawnUnit(0, typeKey, city.x, city.y);
+              updateHUD();
+              selectTile(city.x, city.y);
+              showToast(`Trained ${spec.name}!`);
+            };
+            actionsEl.appendChild(btn);
+          });
+        }
+      } else {
+        const terrainLabel = t.terrain.charAt(0).toUpperCase() + t.terrain.slice(1);
+        titleEl.textContent = `${terrainLabel}${t.hasGold ? ' (Gold Ore ✨)' : ''}${t.hasVillage ? ' (Village 🏘️)' : ''}`;
+        descEl.textContent = t.hasGold
+          ? 'Rich gold vein! Harvest for +2 City Pop & +3 Gold.'
+          : (t.terrain === TERRAIN.FOREST ? 'Dense woodland. Harvest for +1 City Pop.' : 'Open realm territory.');
+
+        // Harvest Gold Ore or Forest inside player's borders
+        if (t.owner === 0 && (t.hasGold || t.terrain === TERRAIN.FOREST)) {
+          const cost = t.hasGold ? 2 : 1;
+          const btn = document.createElement('button');
+          btn.className = 'act-btn gold';
+          btn.textContent = t.hasGold ? `⛏️ Mine Gold (${cost}💰)` : `🪓 Harvest Timber (${cost}💰)`;
+          btn.disabled = state.players[0].gold < cost;
+          btn.onclick = () => {
+            state.players[0].gold -= cost;
+            const nearestCity = state.cities.filter(c => c.owner === 0)
+              .sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0];
+
+            if (t.hasGold) {
+              t.hasGold = false;
+              state.players[0].gold += (state.players[0].faction.id === 'dwarves' ? 5 : 4);
+              if (nearestCity) addCityPop(nearestCity, 2);
+              showToast('Gold Ore mined!');
+            } else {
+              t.terrain = TERRAIN.PLAINS;
+              if (nearestCity) addCityPop(nearestCity, 1);
+              showToast('Timber harvested!');
+            }
+            updateHUD();
+            renderSelectionPanel();
+          };
+          actionsEl.appendChild(btn);
+        }
+      }
+    }
+
+    function addCityPop(city, amount) {
+      city.pop += amount;
+      while (city.pop >= city.maxPop) {
+        city.pop -= city.maxPop;
+        city.level += 1;
+        city.maxPop += 1;
+        showToast(`${city.name} upgraded to Level ${city.level}!`);
+      }
+    }
+
+    // ==========================================
+    // 5. END TURN & AI OPPONENTS
+    // ==========================================
+    document.getElementById('btn-end-turn').onclick = () => {
+      // AI Turns
+      for (let pid = 1; pid < state.players.length; pid++) {
+        runAITurn(pid);
+      }
+
+      // Advance Turn & Collect Income
+      state.turn += 1;
+      state.players.forEach(p => {
+        p.gold += calculateIncome(p.id);
+      });
+
+      state.units.forEach(u => {
+        u.moved = false;
+        u.attacked = false;
+        // Heal stationary units in friendly territory
+        if (state.map[u.y][u.x].owner === u.owner && u.hp < u.maxHp) {
+          u.hp = Math.min(u.maxHp, u.hp + 2);
+        }
+      });
+
+      state.selectedUnit = null;
+      state.validMoves = [];
+      state.validAttacks = [];
+      revealFog(0);
+      updateHUD();
+      renderSelectionPanel();
+      showToast(`Turn ${state.turn}`);
+    };
+
+    function runAITurn(pid) {
+      const player = state.players[pid];
+      const myCities = state.cities.filter(c => c.owner === pid);
+      if (myCities.length === 0) return;
+
+      // Train units at empty AI cities
+      myCities.forEach(city => {
+        if (!getUnitAt(city.x, city.y) && player.gold >= 3) {
+          const choice = player.gold >= 5 ? 'knight' : (Math.random() < 0.5 ? 'warrior' : 'rider');
+          const spec = UNIT_TYPES[choice];
+          if (player.gold >= spec.cost) {
+            player.gold -= spec.cost;
+            spawnUnit(pid, choice, city.x, city.y);
+          }
+        }
+      });
+
+      // Move & Attack with AI units
+      const myUnits = state.units.filter(u => u.owner === pid);
+      myUnits.forEach(unit => {
+        // Capture village/city if standing on one
+        const curTile = state.map[unit.y][unit.x];
+        if (curTile.hasVillage) {
+          curTile.hasVillage = false;
+          curTile.owner = pid;
+          state.cities.push({
+            id: 'city_ai_' + Math.random(),
+            name: player.faction.name + ' Hold',
+            x: unit.x, y: unit.y, owner: pid, level: 1, pop: 0, maxPop: 2, isCapital: false
+          });
+          return;
+        }
+        const curCity = getCityAt(unit.x, unit.y);
+        if (curCity && curCity.owner !== pid) {
+          curCity.owner = pid;
+          return;
+        }
+
+        // Check attack target in range
+        const enemies = state.units.filter(e => e.owner !== pid && Math.max(Math.abs(e.x - unit.x), Math.abs(e.y - unit.y)) <= unit.range);
+        if (enemies.length > 0) {
+          attackTile(unit, enemies[0].x, enemies[0].y);
+          return;
+        }
+
+        // Move toward nearest village, enemy city, or enemy unit
+        let targets = [];
+        for (let y = 0; y < state.gridSize; y++) {
+          for (let x = 0; x < state.gridSize; x++) {
+            if (state.map[y][x].hasVillage) targets.push({ x, y });
+          }
+        }
+        state.cities.filter(c => c.owner !== pid).forEach(c => targets.push({ x: c.x, y: c.y }));
+        state.units.filter(u => u.owner !== pid).forEach(u => targets.push({ x: u.x, y: u.y }));
+
+        if (targets.length > 0) {
+          targets.sort((a, b) => Math.hypot(a.x - unit.x, a.y - unit.y) - Math.hypot(b.x - unit.x, b.y - unit.y));
+          const goal = targets[0];
+          const stepX = unit.x + Math.sign(goal.x - unit.x);
+          const stepY = unit.y + Math.sign(goal.y - unit.y);
+          if (inBounds(stepX, stepY) && state.map[stepY][stepX].terrain !== TERRAIN.WATER && !getUnitAt(stepX, stepY)) {
+            unit.x = stepX;
+            unit.y = stepY;
+          }
+        }
+      });
+    }
+
+    function checkVictory() {
+      const humanCities = state.cities.filter(c => c.owner === 0);
+      const enemyCities = state.cities.filter(c => c.owner !== 0);
+      if (enemyCities.length === 0) {
+        showToast(`🏆 Victory! ${state.players[0].faction.name} rules the realm!`);
+      } else if (humanCities.length === 0) {
+        showToast(`💀 Defeat! Your cities have fallen.`);
+      }
+    }
+
+    // ==========================================
+    // 6. 2.5D ISOMETRIC RENDERER & CAMERA
+    // ==========================================
+    const TILE_W = 68;
+    const TILE_H = 34;
+
+    function gridToScreen(gx, gy) {
+      return {
+        x: (gx - gy) * (TILE_W / 2),
+        y: (gx + gy) * (TILE_H / 2)
+      };
+    }
+
+    function screenToGrid(sx, sy) {
+      const wx = (sx - canvas.width / 2) / state.camera.zoom - state.camera.x;
+      const wy = (sy - canvas.height / 2) / state.camera.zoom - state.camera.y;
+      const gx = Math.floor((wx / (TILE_W / 2) + wy / (TILE_H / 2)) / 2);
+      const gy = Math.floor((wy / (TILE_H / 2) - wx / (TILE_W / 2)) / 2);
+      return { x: gx, y: gy };
+    }
+
+    function centerCameraOnCapital() {
+      const cap = state.cities.find(c => c.owner === 0) || state.cities[0];
+      if (!cap) return;
+      const pos = gridToScreen(cap.x, cap.y);
+      state.camera.x = -pos.x;
+      state.camera.y = -pos.y;
+      state.camera.zoom = 1.05;
+    }
+
+    document.getElementById('btn-center').onclick = centerCameraOnCapital;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function drawDiamond(cx, cy, w, h, topColor, leftColor, rightColor, depth = 10) {
+      // Top face
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - h / 2);
+      ctx.lineTo(cx + w / 2, cy);
+      ctx.lineTo(cx, cy + h / 2);
+      ctx.lineTo(cx - w / 2, cy);
+      ctx.closePath();
+      ctx.fillStyle = topColor;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      if (depth > 0) {
+        // Left side
+        ctx.beginPath();
+        ctx.moveTo(cx - w / 2, cy);
+        ctx.lineTo(cx, cy + h / 2);
+        ctx.lineTo(cx, cy + h / 2 + depth);
+        ctx.lineTo(cx - w / 2, cy + depth);
+        ctx.closePath();
+        ctx.fillStyle = leftColor;
+        ctx.fill();
+
+        // Right side
+        ctx.beginPath();
+        ctx.moveTo(cx + w / 2, cy);
+        ctx.lineTo(cx, cy + h / 2);
+        ctx.lineTo(cx, cy + h / 2 + depth);
+        ctx.lineTo(cx + w / 2, cy + depth);
+        ctx.closePath();
+        ctx.fillStyle = rightColor;
+        ctx.fill();
+      }
+    }
+
+    function renderLoop() {
+      ctx.fillStyle = '#07090e';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (state.map.length > 0) {
+        ctx.save();
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.scale(state.camera.zoom, state.camera.zoom);
+        ctx.translate(state.camera.x, state.camera.y);
+
+        const N = state.gridSize;
+        for (let y = 0; y < N; y++) {
+          for (let x = 0; x < N; x++) {
+            const tile = state.map[y][x];
+            const pos = gridToScreen(x, y);
+
+            if (!tile.explored) {
+              drawDiamond(pos.x, pos.y + 4, TILE_W, TILE_H, '#161922', '#0f1117', '#0b0d12', 8);
+              continue;
+            }
+
+            // Determine tile colors & elevation
+            let top = '#4ade80', left = '#22c55e', right = '#16a34a', depth = 10, yOff = 0;
+            if (tile.terrain === TERRAIN.WATER) {
+              top = '#0284c7'; left = '#0369a1'; right = '#075985'; depth = 4; yOff = 5;
+            } else if (tile.terrain === TERRAIN.FOREST) {
+              top = '#22c55e'; left = '#15803d'; right = '#166534'; depth = 11; yOff = -1;
+            } else if (tile.terrain === TERRAIN.MOUNTAIN) {
+              top = '#9ca3af'; left = '#6b7280'; right = '#4b5563'; depth = 14; yOff = -3;
+            } else if (tile.terrain === TERRAIN.ASHLAND) {
+              top = '#44403c'; left = '#292524'; right = '#1c1917'; depth = 11; yOff = -1;
+            }
+
+            drawDiamond(pos.x, pos.y + yOff, TILE_W, TILE_H, top, left, right, depth);
+
+            // Faction Territory Border Tint
+            if (tile.owner !== null) {
+              const fColor = state.players[tile.owner].faction.color;
+              ctx.beginPath();
+              ctx.moveTo(pos.x, pos.y + yOff - TILE_H / 2);
+              ctx.lineTo(pos.x + TILE_W / 2, pos.y + yOff);
+              ctx.lineTo(pos.x, pos.y + yOff + TILE_H / 2);
+              ctx.lineTo(pos.x - TILE_W / 2, pos.y + yOff);
+              ctx.closePath();
+              ctx.strokeStyle = fColor;
+              ctx.lineWidth = 2.2;
+              ctx.stroke();
+            }
+
+            // Selected / Move / Attack Highlights
+            if (state.selectedTile && state.selectedTile.x === x && state.selectedTile.y === y) {
+              drawHighlight(pos.x, pos.y + yOff, 'rgba(255, 255, 255, 0.35)', '#ffffff');
+            }
+            if (state.validMoves.some(m => m.x === x && m.y === y)) {
+              drawHighlight(pos.x, pos.y + yOff, 'rgba(59, 130, 246, 0.42)', '#60a5fa');
+            }
+            if (state.validAttacks.some(a => a.x === x && a.y === y)) {
+              drawHighlight(pos.x, pos.y + yOff, 'rgba(239, 68, 68, 0.48)', '#f87171');
+            }
+
+            // 2.5D Terrain Props
+            if (tile.terrain === TERRAIN.FOREST) {
+              drawTree(pos.x - 7, pos.y + yOff - 2);
+              drawTree(pos.x + 8, pos.y + yOff + 2);
+            } else if (tile.terrain === TERRAIN.MOUNTAIN) {
+              drawMountainPeak(pos.x, pos.y + yOff, tile.hasGold);
+            } else if (tile.hasVillage) {
+              drawVillage(pos.x, pos.y + yOff);
+            }
+
+            // City Structure
+            const city = getCityAt(x, y);
+            if (city) {
+              drawCity(pos.x, pos.y + yOff, state.players[city.owner].faction, city.level);
+            }
+
+            // Unit Sprite
+            const unit = getUnitAt(x, y);
+            if (unit) {
+              drawUnit(pos.x, pos.y + yOff, unit, state.players[unit.owner].faction);
+            }
+          }
+        }
+
+        ctx.restore();
+      }
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    function drawHighlight(cx, cy, fill, stroke) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - TILE_H / 2);
+      ctx.lineTo(cx + TILE_W / 2, cy);
+      ctx.lineTo(cx, cy + TILE_H / 2);
+      ctx.lineTo(cx - TILE_W / 2, cy);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    function drawTree(x, y) {
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(x - 2, y - 6, 4, 6);
+      ctx.beginPath();
+      ctx.moveTo(x, y - 20);
+      ctx.lineTo(x + 8, y - 6);
+      ctx.lineTo(x - 8, y - 6);
+      ctx.closePath();
+      ctx.fillStyle = '#15803d';
+      ctx.fill();
+    }
+
+    function drawMountainPeak(x, y, hasGold) {
+      // Main 2.5D Pyramid Peak
+      ctx.beginPath();
+      ctx.moveTo(x, y - 26);
+      ctx.lineTo(x + 18, y + 3);
+      ctx.lineTo(x, y + 7);
+      ctx.closePath();
+      ctx.fillStyle = '#4b5563';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(x, y - 26);
+      ctx.lineTo(x - 18, y + 3);
+      ctx.lineTo(x, y + 7);
+      ctx.closePath();
+      ctx.fillStyle = '#9ca3af';
+      ctx.fill();
+
+      // Snow Cap
+      ctx.beginPath();
+      ctx.moveTo(x, y - 26);
+      ctx.lineTo(x + 6, y - 16);
+      ctx.lineTo(x, y - 14);
+      ctx.lineTo(x - 6, y - 16);
+      ctx.closePath();
+      ctx.fillStyle = '#f9fafb';
+      ctx.fill();
+
+      // 50% Southwest Mountain Gold Ore Veins
+      if (hasGold) {
+        ctx.fillStyle = '#fbbf24';
+        ctx.shadowColor = '#f59e0b';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(x - 6, y - 5, 3.2, 0, Math.PI * 2);
+        ctx.arc(x + 5, y - 3, 2.8, 0, Math.PI * 2);
+        ctx.arc(x - 1, y + 1, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    function drawVillage(x, y) {
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(x - 7, y - 8, 14, 9);
+      ctx.beginPath();
+      ctx.moveTo(x, y - 15);
+      ctx.lineTo(x + 9, y - 8);
+      ctx.lineTo(x - 9, y - 8);
+      ctx.closePath();
+      ctx.fillStyle = '#92400e';
+      ctx.fill();
+    }
+
+    function drawCity(x, y, faction, level) {
+      const h = 12 + level * 3;
+      ctx.fillStyle = faction.color;
+      ctx.fillRect(x - 11, y - h, 22, h);
+      ctx.fillStyle = faction.accent;
+      ctx.fillRect(x - 13, y - h - 4, 26, 5);
+    }
+
+    function drawUnit(x, y, unit, faction) {
+      // Base Pedestal
+      ctx.beginPath();
+      ctx.ellipse(x, y - 2, 11, 6, 0, 0, Math.PI * 2);
+      ctx.fillStyle = faction.color;
+      ctx.fill();
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Unit Icon
+      ctx.font = '16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(unit.icon, x, y - 8);
+
+      // HP Badge
+      ctx.fillStyle = 'rgba(0,0,0,0.75)';
+      ctx.fillRect(x - 10, y - 28, 20, 10);
+      ctx.fillStyle = unit.moved && unit.attacked ? '#9ca3af' : '#34d399';
+      ctx.font = 'bold 9px sans-serif';
+      ctx.fillText(unit.hp, x, y - 20);
+    }
+
+    // ==========================================
+    // 7. INPUT HANDLING (PAN, ZOOM, CLICK)
+    // ==========================================
+    canvas.addEventListener('pointerdown', e => {
+      state.isDragging = true;
+      state.dragMoved = false;
+      state.dragStart = { x: e.clientX, y: e.clientY };
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (!state.isDragging) return;
+      const dx = e.clientX - state.dragStart.x;
+      const dy = e.clientY - state.dragStart.y;
+      if (Math.hypot(dx, dy) > 6) state.dragMoved = true;
+      state.camera.x += dx / state.camera.zoom;
+      state.camera.y += dy / state.camera.zoom;
+      state.dragStart = { x: e.clientX, y: e.clientY };
+    });
+
+    canvas.addEventListener('pointerup', e => {
+      state.isDragging = false;
+      if (!state.dragMoved && state.map.length > 0) {
+        const g = screenToGrid(e.clientX, e.clientY);
+        selectTile(g.x, g.y);
+      }
+    });
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.1 : 0.9;
+      state.camera.zoom = Math.min(2.2, Math.max(0.45, state.camera.zoom * factor));
+    }, { passive: false });
+
+    requestAnimationFrame(renderLoop);
+  </script>
+</body>
+</html>
