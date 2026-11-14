@@ -6,10 +6,11 @@ PolyRealm is shared with friends only. It is never published to the public App S
 1. Run `npm test` and make sure it passes. It runs lint, the unit tests, the smoke test on iPhone and iPad, and the offline test.
 2. Run `npm run audit:quality`. Check that nothing went from PASS to FAIL, and paste the result into `docs/QUALITY_REVIEW.md`.
 3. Make sure `DEV_MODE: false` is set in `web/js/config.js`. The single-file build refuses to run otherwise.
-4. Bump the version in all three places:
+4. Bump the version in all four places:
    - `package.json`
    - `APP_CONFIG.VERSION` in `web/js/config.js`
    - `CACHE` in `web/sw.js`
+   - `package-lock.json`: run `npm install` after editing package.json
 5. Add a section to `CHANGELOG.md`.
 6. Commit, then tag the release: `git tag v0.2.0`.
 
