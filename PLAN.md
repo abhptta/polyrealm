@@ -4,7 +4,7 @@ Priorities come from `REVIEW.md` and the design source of truth `docs/GAME_CONCE
 P0 = needed to play a complete game on iPhone/iPad (done in phase C). P1 = closes the gaps with the concept. P2 = polish. P3 = later.
 
 ## P0 — Complete, playable game on iPhone/iPad (DONE)
-- [x] Fix all review bugs (#1–#19).
+- [x] Fix all review bugs (#1–#20).
 - [x] Touch: tap select, one-finger drag pan, pinch zoom; sharp Retina canvas.
 - [x] Responsive HUD, safe areas (notch, home indicator), 44px tap targets, portrait + landscape.
 - [x] Auto-save after every action and when the app goes to the background; **Continue** on launcher.

@@ -50,6 +50,7 @@ async function run(browser, device, map) {
   await shot('1-launcher');
   await page.tap('#btn-open-launcher');
   await page.tap(`.map-card[data-map=${map}]`);
+  check(await page.evaluate(() => document.querySelector('#setup-screen .setup-container').getBoundingClientRect().top >= 0), 'setup screen title is reachable (not cut off at the top)');
   await shot('2-setup');
   await page.tap('#btn-start-battle');
   await page.waitForTimeout(200);

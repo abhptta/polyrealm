@@ -32,9 +32,10 @@ Tested headless in Chrome 156 (Playwright) at desktop 1280×800 and iPhone 390×
 | 16 | Low | `findSpawnTile` L816 | If all 300 attempts fail, falls back to the map centre without checking water/other capitals (not observed in 300 games; by reading). |
 | 17 | Low | renderLoop L1407 | Redraws the whole map 60×/s even when nothing changes, and calls `getUnitAt`/`getCityAt`/`validMoves.some` for every tile every frame → battery drain on phones. |
 
-**Status (phase C):** all 17 fixed and covered by `npm test` where testable. Two more bugs were found while testing and fixed:
+**Status (phase C):** all 17 fixed and covered by `npm test` where testable. Three more bugs were found while testing and fixed:
 - #18: founding a city next to another city stole that city's own tile (territory claim overwrote it), so a city could sit on enemy ground.
 - #19: "city upgraded" toasts fired for AI cities too, leaking AI information and spamming the screen.
+- #20: on iPhone portrait the Campaign Setup screen was taller than the screen and its top (title) was cut off and unreachable (`justify-content:center` + scrolling, L120-131). Fixed.
 
 ## Missing for a "full" game
 - Win/lose screen with stats and "Play again"; player elimination.

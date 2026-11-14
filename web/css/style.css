@@ -138,13 +138,14 @@ canvas {
   display: none;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start; /* + margin:auto on the card = centred but scrollable */
   z-index: 90;
   padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
   overflow-y: auto;
 }
 
 .setup-container {
+  margin: auto;
   width: 100%;
   max-width: 680px;
   background: #14171f;
