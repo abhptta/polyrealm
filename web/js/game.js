@@ -60,15 +60,9 @@ function chebyshev(ax, ay, bx, by) {
 // human's fog is swapped in at the handoff (see hotseat.js).
 function revealFog(playerId) {
   if (playerId !== me()) return;
-  const revealRadius = 2;
-  const sources = [...state.cities.filter(c => c.owner === playerId), ...state.units.filter(u => u.owner === playerId)];
-  sources.forEach(s => {
-    for (let dy = -revealRadius; dy <= revealRadius; dy++) {
-      for (let dx = -revealRadius; dx <= revealRadius; dx++) {
-        if (inBounds(s.x + dx, s.y + dy)) state.map[s.y + dy][s.x + dx].explored = true;
-      }
-    }
-  });
+  // Everything you can see now stays explored (vision.js decides what is seen)
+  const vis = visibleTiles(playerId), N = state.gridSize;
+  for (let i = 0; i < vis.length; i++) if (vis[i]) state.map[(i / N) | 0][i % N].explored = true;
 }
 
 // Claim the 3x3 territory around a city for its owner (never another city's own tile)
@@ -177,7 +171,7 @@ function selectTile(x, y) {
   }
 
   state.selectedTile = tile;
-  const unit = getUnitAt(x, y);
+  const unit = visibleUnitAt(me(), x, y);
   state.selectedUnit = unit || null;
   state.validMoves = [];
   state.validAttacks = [];
@@ -227,7 +221,7 @@ function getReachableTiles(unit) {
 function getAttackTargets(unit) {
   if (unit.attacked) return [];
   return state.units
-    .filter(e => e.owner !== unit.owner && chebyshev(e.x, e.y, unit.x, unit.y) <= unit.range)
+    .filter(e => e.owner !== unit.owner && chebyshev(e.x, e.y, unit.x, unit.y) <= unit.range && canSee(unit.owner, e.x, e.y))
     .map(e => ({ x: e.x, y: e.y }));
 }
 

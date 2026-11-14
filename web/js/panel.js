@@ -18,7 +18,7 @@ function renderSelectionPanel() {
   ui.actions.innerHTML = '';
   document.getElementById('sel-coords').textContent = `(${t.x}, ${t.y})`;
 
-  const unit = getUnitAt(t.x, t.y);
+  const unit = visibleUnitAt(me(), t.x, t.y);
   const city = getCityAt(t.x, t.y);
   if (unit) unitPanel(ui, unit, t, city);
   else if (city) cityPanel(ui, city);

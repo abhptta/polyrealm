@@ -163,7 +163,9 @@ function drawFrame() {
 
   const N = state.gridSize;
   const key = (x, y) => y * N + x;
-  const unitAt = new Map(state.units.map(u => [key(u.x, u.y), u]));
+  const viewer = me(), sees = visibleTiles(viewer);
+  // Enemy units are only drawn where you can see them right now
+  const unitAt = new Map(state.units.filter(u => u.owner === viewer || sees[key(u.x, u.y)]).map(u => [key(u.x, u.y), u]));
   const cityAt = new Map(state.cities.map(c => [key(c.x, c.y), c]));
   const moves = new Set(state.validMoves.map(m => key(m.x, m.y)));
   const attacks = new Set(state.validAttacks.map(a => key(a.x, a.y)));
@@ -175,6 +177,21 @@ function drawFrame() {
 
   const cache = terrainCache();
   if (cache) blitTerrainCache(cache);
+
+  // Remembered but not currently seen: one dim layer, drawn as a single path
+  ctx.beginPath();
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const tile = state.map[y][x];
+      if (!tile.explored || sees[key(x, y)]) continue;
+      const pos = gridToScreen(x, y);
+      if (pos.x < minX || pos.x > maxX || pos.y < minY || pos.y > maxY) continue;
+      const cy = pos.y + tileYOffset(tile);
+      ctx.moveTo(pos.x, cy - TILE_H / 2); ctx.lineTo(pos.x + TILE_W / 2, cy); ctx.lineTo(pos.x, cy + TILE_H / 2); ctx.lineTo(pos.x - TILE_W / 2, cy); ctx.closePath();
+    }
+  }
+  ctx.fillStyle = 'rgba(6, 8, 13, 0.32)';
+  ctx.fill();
 
   const unitsToDraw = [];
   for (let y = 0; y < N; y++) {

@@ -56,7 +56,7 @@ function renderRealmList() {
   html += `<h4>Your cities (${cities.length})</h4><div class="list-group">` + cities.map(c =>
     item(`go:${c.x},${c.y}`, c.isCapital ? 'crown' : 'castle', `${c.name}, level ${c.level}`,
       `${c.pop} of ${c.maxPop} growth${c.pendingRewards && c.pendingRewards.length ? ', reward waiting' : ''}${getUnitAt(c.x, c.y) ? ', occupied' : ', can train'}`)).join('') + '</div>';
-  const foes = state.units.filter(u => u.owner !== pid && state.map[u.y][u.x].explored);
+  const foes = state.units.filter(u => u.owner !== pid && canSee(pid, u.x, u.y));
   if (foes.length) {
     const anchor = sel || cities.find(c => c.isCapital) || cities[0] || foes[0];
     html += `<h4>Enemies in sight (${foes.length})</h4><div class="list-group">` + foes.map(e =>

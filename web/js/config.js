@@ -101,11 +101,11 @@ const DRAGON_CAP = 1; // dragons per realm alive at once
 const DIFFICULTY = {
   // Tactics per level: defend = guard threatened cities; focus = pick kills and avoid suicidal
   // attacks; retreat = pull badly hurt units back to heal; plan = choose research by need.
-  easy:   { label: 'Easy',   income: -1, budget: 1, calmTurns: 25, huntHuman: false, knightChance: 0.15, defend: false, focus: false, retreat: false, plan: false,
+  easy:   { label: 'Easy',   income: -1, budget: 1, scouts: 1, calmTurns: 25, huntHuman: false, knightChance: 0.15, defend: false, focus: false, retreat: false, plan: false,
     research: ['farming', 'mining', 'archery', 'forestry', 'riding', 'masonry'] },
-  normal: { label: 'Normal', income: 0,  budget: 2, calmTurns: 0,  huntHuman: false, knightChance: 0.4, defend: true, focus: true, retreat: false, plan: false,
+  normal: { label: 'Normal', income: 0,  budget: 2, scouts: 1, calmTurns: 0,  huntHuman: false, knightChance: 0.4, defend: true, focus: true, retreat: false, plan: false,
     research: ['mining', 'farming', 'riding', 'archery', 'chivalry', 'forestry', 'bronzework', 'masonry', 'phalanx', 'siegecraft', 'dragonlore'] },
-  hard:   { label: 'Hard',   income: 2,  budget: 3, calmTurns: 0,  huntHuman: true,  knightChance: 0.55, defend: true, focus: true, retreat: true, plan: true,
+  hard:   { label: 'Hard',   income: 2,  budget: 3, scouts: 2, calmTurns: 0,  huntHuman: true,  knightChance: 0.55, defend: true, focus: true, retreat: true, plan: true,
     research: ['riding', 'mining', 'chivalry', 'bronzework', 'phalanx', 'dragonlore', 'farming', 'masonry', 'siegecraft', 'archery', 'forestry'] }
 };
 

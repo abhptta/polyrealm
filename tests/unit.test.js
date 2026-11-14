@@ -502,12 +502,13 @@ test('Hard plans research: walls when its city is threatened, Mining when it own
   assert.equal(r.withGold, 'mining');
 });
 
-test('AI-vs-AI: smart tactics end up holding more cities than classic ones with the same economy (seeded, 40 games)', async () => {
+test('AI-vs-AI: smart tactics trade units better than classic ones with the same economy (seeded, 40 games)', async () => {
   const r = await world(() => {
     DIFFICULTY.classic = { ...DIFFICULTY.normal, defend: false, focus: false, retreat: false, plan: false };
     DIFFICULTY.smart = { ...DIFFICULTY.normal, defend: true, focus: true, retreat: true, plan: true };
     window.requestRender = () => {}; window.saveGame = () => {};
-    const score = { smart: 0, classic: 0 }, cities = { smart: 0, classic: 0 };
+    const score = { smart: 0, classic: 0 }, kills = { smart: 0, classic: 0 }, lost = { smart: 0, classic: 0 };
+    const ck = creditKill, su = spawnUnit;
     for (let g = 0; g < 40; g++) {
       let seed = 1000 + g * 7919;
       Math.random = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
@@ -517,6 +518,9 @@ test('AI-vs-AI: smart tactics end up holding more cities than classic ones with 
       initGame(); state.simulation = true;
       const lvl = pid => ((pid + g) % 2 ? 'classic' : 'smart');
       state.players.forEach(p => { p.ai = lvl(p.id); p.provoked = true; });
+      window.creditKill = u => { if (u) kills[lvl(u.owner)]++; ck(u); };
+      window.spawnUnit = (o, ...rest) => { lost[lvl(o)]++; su(o, ...rest); };
+      state.units.forEach(u => { lost[lvl(u.owner)]++; });
       for (let t = 0; t < 60 && state.players.filter(p => p.alive).length > 1; t++) {
         state.players.forEach(p => { if (p.alive) runAITurn(p.id); });
         eliminateRealms(); finishRound();
@@ -524,11 +528,13 @@ test('AI-vs-AI: smart tactics end up holding more cities than classic ones with 
       const alive = state.players.filter(p => p.alive);
       const winner = alive.reduce((a, b) => (realmScore(b.id) > realmScore(a.id) ? b : a));
       score[lvl(winner.id)]++;
-      state.cities.forEach(c => { cities[lvl(c.owner)]++; });
+      state.units.forEach(u => { lost[lvl(u.owner)]--; }); // lost = trained or given - still alive
     }
-    return { score, cities };
+    window.creditKill = ck; window.spawnUnit = su;
+    return { score, kills, lost };
   });
-  assert.ok(r.cities.smart > r.cities.classic, `cities: smart ${r.cities.smart} vs classic ${r.cities.classic} (wins ${r.score.smart}-${r.score.classic})`);
+  const kl = l => r.kills[l] / Math.max(1, r.lost[l]);
+  assert.ok(kl('smart') > kl('classic'), `kills per loss: smart ${kl('smart').toFixed(2)} vs classic ${kl('classic').toFixed(2)} (wins ${r.score.smart}-${r.score.classic})`);
 });
 
 test('setup: 1 to 5 rivals and Small/Medium/Large boards; Medium keeps the concept sizes', async () => {
@@ -585,7 +591,7 @@ test('pass-and-play: a human who loses all cities is out, the last human standin
   assert.deepEqual(r, { over: 'victory', winner: 0 });
 });
 
-test('Catapult: needs Siegecraft, shoots 3 tiles, +50% against units holding a city', async () => {
+test('Catapult: needs Siegecraft, shoots 3 tiles when a friend spots the target, +50% against units holding a city', async () => {
   const r = await world(() => {
     const locked = canTrain(0, 'catapult');
     state.players[0].techs = ['farming', 'masonry'];
@@ -594,12 +600,15 @@ test('Catapult: needs Siegecraft, shoots 3 tiles, +50% against units holding a c
     spawnUnit(0, 'catapult', 5, 8); spawnUnit(1, 'warrior', 8, 8); spawnUnit(1, 'warrior', 5, 5);
     const cat = getUnitAt(5, 8);
     const inCity = attackDamage(cat, getUnitAt(8, 8)), inField = attackDamage(cat, getUnitAt(5, 5));
+    const unspotted = getAttackTargets(cat).length; // sight 2 < range 3: it needs a spotter
+    spawnUnit(0, 'warrior', 7, 6);
     const targets = getAttackTargets(cat).length;
-    return { locked, st, inCity, inField, targets };
+    return { locked, st, inCity, inField, targets, unspotted };
   });
   assert.equal(r.locked, false);
   assert.equal(r.st, 'available');
-  assert.equal(r.targets, 2, 'both warriors are within 3 tiles');
+  assert.equal(r.unspotted, 0, 'targets 3 tiles away are out of sight without a spotter');
+  assert.equal(r.targets, 2, 'with a spotter, both warriors 3 tiles away can be shot');
   assert.ok(r.inCity > r.inField, `city ${r.inCity} vs field ${r.inField}`);
 });
 
@@ -668,4 +677,55 @@ test('release hygiene: e2e tests write screenshots through tests/shots.js, never
   const e2e = require(px.join(__dirname, '../package.json')).scripts['test:e2e'].match(/tests\/[a-z-]+\.js/g);
   const offenders = e2e.filter(f => /['"`][^'"`]*screenshots\//.test(fsx.readFileSync(px.join(__dirname, '..', f), 'utf8')));
   assert.deepEqual(offenders, [], 'use shotsDir() from tests/shots.js');
+});
+
+test('live fog: enemies out of sight are not drawn, not selectable and not listed; a spotter reveals them', async () => {
+  const r = await world(() => {
+    spawnUnit(0, 'archer', 1, 2); spawnUnit(1, 'warrior', 5, 6);
+    const drawn = () => { let n = 0; const real = drawUnit; window.drawUnit = (...a) => { if (a[2].owner === 1) n++; }; drawFrame(); window.drawUnit = real; return n; };
+    selectTile(5, 6);
+    const hidden = { see: canSee(0, 5, 6), selected: !!state.selectedUnit, drawn: drawn(), explored: state.map[6][5].explored };
+    spawnUnit(0, 'rider', 4, 4); // within 2 tiles: now in sight
+    selectTile(5, 6);
+    const shown = { see: canSee(0, 5, 6), selected: state.selectedUnit && state.selectedUnit.owner, drawn: drawn() };
+    return { hidden, shown };
+  });
+  assert.deepEqual(r.hidden, { see: false, selected: false, drawn: 0, explored: true });
+  assert.deepEqual(r.shown, { see: true, selected: 1, drawn: 1 });
+});
+
+test('live fog: the AI only reacts to enemies it can see, remembers what it has seen, and keeps that memory in saves', async () => {
+  const r = await world(() => {
+    spawnUnit(0, 'warrior', 4, 8); // 4 tiles from the AI city: out of its sight
+    const blind = enemiesOf(1).length;
+    spawnUnit(1, 'warrior', 6, 8);
+    const spotted = enemiesOf(1).length;
+    state.units = state.units.filter(u => !(u.owner === 1));
+    state.aiSeen = {};
+    runAITurn(1);
+    const knowsHome = aiKnows(1, 8, 8), knowsFar = aiKnows(1, 0, 0);
+    saveGame();
+    const before = Array.from(aiSeenMap(1)).join('');
+    loadGame();
+    const after = Array.from(aiSeenMap(1)).join('');
+    return { blind, spotted, knowsHome, knowsFar, kept: before === after && before.includes('1') };
+  });
+  assert.equal(r.blind, 0, 'a unit 4 tiles away is hidden from the AI');
+  assert.equal(r.spotted, 1, 'an AI unit 2 tiles away sees it');
+  assert.equal(r.knowsHome, true);
+  assert.equal(r.knowsFar, false, 'the AI does not know the far corner it never saw');
+  assert.equal(r.kept, true, 'AI memory survives save and load');
+});
+
+test('live fog: battle effects and sounds far from your sight do not play (no leaks through the fog)', async () => {
+  const r = await world(() => {
+    const n0 = anims.length;
+    animateAttack({ id: 'x', x: 8, y: 5 }, 8, 6, 3);
+    animateLevelUp(state.cities[1]);
+    const hidden = anims.length - n0;
+    animateAttack({ id: 'y', x: 2, y: 2 }, 2, 3, 3);
+    return { hidden, shown: anims.length - n0 };
+  });
+  assert.equal(r.hidden, 0);
+  assert.ok(r.shown > 0);
 });

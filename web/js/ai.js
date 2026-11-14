@@ -116,6 +116,7 @@ function runAITurn(pid) {
   const myCities = state.cities.filter(c => c.owner === pid);
   const myUnitCount = state.units.filter(u => u.owner === pid).length;
   const D = difficulty(pid);
+  aiLook(pid);
   let unitBudget = Math.max(0, Math.min(2 + myCities.length * D.budget, unitCap(pid)) - myUnitCount);
 
   // Train units at empty cities (capped so the AI doesn't flood the map)
@@ -146,8 +147,14 @@ function runAITurn(pid) {
   // Ranged units act first so melee units can finish off what they weakened
   const mine = state.units.filter(u => u.owner === pid).sort((a, b) => (D.focus ? b.range - a.range : 0));
   const guarded = new Set(); // cities that already got a defender this turn
+  // Scouts: the fastest one or two units explore while unseen land is left
+  const claimed = [];
+  const scouts = new Set(aiFrontier(pid, myCities[0] || mine[0] || { x: 0, y: 0 })
+    ? [...mine].filter(u => !hasSkill(u, 'siege')).sort((a, b) => b.move - a.move || a.id.localeCompare(b.id)).slice(0, D.scouts + (myCities.length >= 3 ? 1 : 0))
+    : []);
   mine.forEach(unit => {
     if (!state.units.includes(unit) || state.gameOver) return; // died earlier this turn
+    aiLook(pid); // what this realm can see right now (other units may have moved)
 
     // Capture village/city if the unit starts its turn on one
     if (state.map[unit.y][unit.x].hasVillage) { foundCity(unit); return; }
@@ -158,16 +165,27 @@ function runAITurn(pid) {
     if (D.retreat && aiRetreat(unit)) return;
     if (D.defend && aiDefend(unit, guarded)) return;
 
-    // Move toward the nearest village, enemy city or enemy unit
+    if (scouts.has(unit) && !enemiesOf(pid).some(e => chebyshev(e.x, e.y, unit.x, unit.y) <= 2)) {
+      const spot = aiFrontier(pid, unit, claimed);
+      if (spot) { claimed.push(spot); aiStepToward(unit, spot); return; }
+    }
+
+    // Move toward the nearest known village or ruin, known enemy city or visible
+    // enemy unit; with nothing known, explore toward the nearest unseen land
     const targets = [];
     for (let y = 0; y < state.gridSize; y++) {
       for (let x = 0; x < state.gridSize; x++) {
-        if (state.map[y][x].hasVillage || state.map[y][x].ruins) targets.push({ x, y });
+        if ((state.map[y][x].hasVillage || state.map[y][x].ruins) && aiKnows(pid, x, y)) targets.push({ x, y });
       }
     }
-    state.cities.filter(c => c.owner !== pid && aiMayTarget(pid, c)).forEach(c => targets.push(c));
-    state.units.filter(u => u.owner !== pid && aiMayTarget(pid, u)).forEach(u => targets.push(u));
-    if (targets.length === 0) return;
+    state.cities.filter(c => c.owner !== pid && aiKnows(pid, c.x, c.y) && aiMayTarget(pid, c)).forEach(c => targets.push(c));
+    enemiesOf(pid).filter(u => aiMayTarget(pid, u)).forEach(u => targets.push(u));
+    if (targets.length === 0) {
+      const frontier = aiFrontier(pid, unit, claimed);
+      if (!frontier) return;
+      claimed.push(frontier);
+      targets.push(frontier);
+    }
 
     const dist = (a, b) => chebyshev(a.x, a.y, b.x, b.y);
     // Hard rivals treat the player's things as closer than they are (they hunt you)
@@ -183,7 +201,20 @@ function runAITurn(pid) {
   });
 }
 
-const enemiesOf = pid => state.units.filter(u => u.owner !== pid);
+// One move toward a spot, then attack if something is in range
+function aiStepToward(unit, goal) {
+  const options = getReachableTiles(unit);
+  if (!options.length) return false;
+  const dist = t => chebyshev(t.x, t.y, goal.x, goal.y);
+  const step = options.reduce((best, t) => (dist(t) < dist(best) ? t : best));
+  if (dist(step) >= dist(unit)) return false;
+  moveUnit(unit, step.x, step.y);
+  aiAttack(unit);
+  return true;
+}
+
+// Enemy units this realm can see right now (the AI never peeks through the fog)
+const enemiesOf = pid => state.units.filter(u => u.owner !== pid && canSee(pid, u.x, u.y));
 
 // A badly hurt unit (40% HP or less) with nothing to finish off pulls back into
 // its own land, away from enemies, and rests there to heal (+2 HP a turn).
@@ -231,9 +262,9 @@ function aiPickUnit(pid, city) {
   const D = difficulty(pid);
   const gold = state.players[pid].gold;
   if (canTrain(pid, 'dragon') && dragonCount(pid) < DRAGON_CAP && gold >= unitCost(pid, 'dragon')) return 'dragon';
-  const threatened = state.units.some(u => u.owner !== pid && chebyshev(u.x, u.y, city.x, city.y) <= 3);
-  // Catapults when an enemy city is within reach of this one
-  const siegeTarget = state.cities.some(c => c.owner !== pid && chebyshev(c.x, c.y, city.x, city.y) <= 6);
+  const threatened = enemiesOf(pid).some(u => chebyshev(u.x, u.y, city.x, city.y) <= 3);
+  // Catapults when a known enemy city is within reach of this one
+  const siegeTarget = state.cities.some(c => c.owner !== pid && aiKnows(pid, c.x, c.y) && chebyshev(c.x, c.y, city.x, city.y) <= 6);
   const weights = {
     warrior: 3, archer: 2, rider: 2,
     knight: gold >= 5 ? D.knightChance * 6 : 0,
@@ -289,7 +320,7 @@ function aiAttack(unit) {
   const targets = getAttackTargets(unit).map(t => getUnitAt(t.x, t.y)).filter(t => aiMayTarget(unit.owner, t));
   if (targets.length === 0) return false;
   // Prefer weak targets; dragons prefer targets standing in a crowd (fire splash)
-  const crowd = t => state.units.filter(u => u.owner !== unit.owner && u !== t && chebyshev(u.x, u.y, t.x, t.y) === 1).length;
+  const crowd = t => enemiesOf(unit.owner).filter(u => u !== t && chebyshev(u.x, u.y, t.x, t.y) === 1).length;
   const splash = t => (hasSkill(unit, 'splash') ? crowd(t) * 4 : 0);
   let value = t => -t.hp + splash(t);
   if (difficulty(unit.owner).focus) {

@@ -7,6 +7,9 @@ const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 const anims = [];
 const ease = t => 1 - Math.pow(1 - t, 3);
 
+// Effects (and their sounds) only play where the viewing player can see
+const seenByViewer = (...pts) => pts.some(p => canSee(me(), p.x, p.y));
+
 function addAnim(a) {
   if (motionQuery.matches) return;
   anims.push({ ...a, start: performance.now() });
@@ -35,11 +38,13 @@ function tileCenter(x, y) {
 }
 
 function animateMove(unit, fromX, fromY) {
+  if (!seenByViewer(unit, { x: fromX, y: fromY })) return;
   if (unit.owner === me()) sfx('move');
   addAnim({ kind: 'move', unitId: unit.id, from: tileCenter(fromX, fromY), dur: 220 });
 }
 
 function animateAttack(attacker, tx, ty, damage) {
+  if (!seenByViewer(attacker, { x: tx, y: ty })) return;
   sfx('attack');
   const from = tileCenter(attacker.x, attacker.y), to = tileCenter(tx, ty);
   addAnim({ kind: 'lunge', unitId: attacker.id, dx: (to.x - from.x) * 0.3, dy: (to.y - from.y) * 0.3, dur: 260 });
@@ -49,6 +54,7 @@ function animateAttack(attacker, tx, ty, damage) {
 
 // Spartan shield bash: hard shove, a bright shield arc and a shockwave at the target
 function animateBash(attacker, tx, ty, damage) {
+  if (!seenByViewer(attacker, { x: tx, y: ty })) return;
   sfx('bash');
   const from = tileCenter(attacker.x, attacker.y), to = tileCenter(tx, ty);
   addAnim({ kind: 'lunge', unitId: attacker.id, dx: (to.x - from.x) * 0.45, dy: (to.y - from.y) * 0.45, dur: 300 });
@@ -58,6 +64,7 @@ function animateBash(attacker, tx, ty, damage) {
 
 // Dragon fire breath: a stream of flame to the target, then fire on it and on every splashed tile
 function animateFireBreath(attacker, tx, ty, damage, splash) {
+  if (!seenByViewer(attacker, { x: tx, y: ty })) return;
   sfx('fire');
   const from = tileCenter(attacker.x, attacker.y), to = tileCenter(tx, ty);
   addAnim({ kind: 'lunge', unitId: attacker.id, dx: (to.x - from.x) * 0.12, dy: (to.y - from.y) * 0.12, dur: 520 });
@@ -73,6 +80,7 @@ function animateFireBreath(attacker, tx, ty, damage, splash) {
 
 // Catapult: a stone flies in a high arc, then a dust burst where it lands
 function animateSiege(attacker, tx, ty, damage) {
+  if (!seenByViewer(attacker, { x: tx, y: ty })) return;
   sfx('siege');
   const from = tileCenter(attacker.x, attacker.y), to = tileCenter(tx, ty);
   addAnim({ kind: 'lunge', unitId: attacker.id, dx: (to.x - from.x) * 0.05 + 3, dy: (to.y - from.y) * 0.05, dur: 380 });
@@ -83,11 +91,13 @@ function animateSiege(attacker, tx, ty, damage) {
 
 // A city levels up: golden rays rise from it with a "Level n" banner
 function animateLevelUp(city) {
+  if (!seenByViewer(city)) return;
   if (city.owner === me()) sfx('levelup');
   addAnim({ kind: 'levelup', at: tileCenter(city.x, city.y), text: `Level ${city.level}`, dur: 1600 });
 }
 
 function animateCapture(x, y, color) {
+  if (!seenByViewer({ x, y })) return;
   addAnim({ kind: 'capture', at: tileCenter(x, y), color, dur: 700 });
 }
 

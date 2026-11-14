@@ -29,6 +29,7 @@ function initGame() {
   state.current = 0;
   state.handoff = false;
   state.fog = null;
+  state.aiSeen = {};
   state.winner = null;
   turnEvents.length = 0;
   state.map = [];

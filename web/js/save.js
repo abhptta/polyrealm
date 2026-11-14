@@ -26,6 +26,7 @@ function saveGame() {
     current: state.current || 0,
     handoff: !!state.handoff,
     fog: state.fog || null,
+    aiSeen: packSeen(),
     camera: state.camera
   };
   try {
@@ -107,6 +108,7 @@ function loadGame() {
     current: data.current || 0,
     handoff: !!data.handoff,
     fog: data.fog || null,
+    aiSeen: unpackSeen(data.aiSeen, data.gridSize),
     winner: null,
     selectedTile: null,
     selectedUnit: null,
