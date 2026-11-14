@@ -14,6 +14,7 @@ P0 = needed to play a complete game on iPhone/iPad (done in phase C). P1 = close
 - [x] Capacitor iOS wrapper (iPhone + iPad), app icon, single-file build, "Send feedback" button.
 
 ## P1 — Close the gaps with GAME_CONCEPT.md
+0. **Special units** (owner request): Spartans (shield-wall infantry, +DEF next to friends, mid/late tech) and Dragons (flying, ignores terrain, ranged fire-breath splash, per-player cap, top of the tech tree). Icons, sprites, AI use, balance tests, tutorial/codex entries. Tracked in `docs/QUALITY_REVIEW.md` and `docs/progress.md`.
 1. **Tech tree** (concept: Configuration "Tech Tree", "Tech/Recruitment drawers"). Research with gold: e.g. Riding → Knights, Archery → Archers, Mining → Mine Gold, Farming → Farms, Mathematics → Siege. Knights/Archers locked until researched.
 2. **Azure Imperium "boosted early research"**: cheaper first techs (needs #1).
 3. **Siege engine unit** (Catapult: range 3, weak defence, bonus vs cities).

@@ -1,0 +1,59 @@
+# Quality review — PolyRealm
+
+Adversarial review against product quality for a personal iPhone/iPad game that friends may play. Every finding comes from a run: `node tools/audit.js` (scripted probes) and `npm test`. Raw output per cycle: `docs/audit-cycle*.txt`. Decisions: `docs/decisions.tsv`.
+
+Method note: the `interrogate` skill fans out to parallel adversaries. This run had no subagent tool, so the review is one adversarial pass whose findings had to be proven by a probe in `tools/audit.js`. Timings come from headless Chrome with software rendering, slower than an iPhone GPU: compare before/after, don't read them as device numbers.
+
+Score: 0–10 per area. 10 = nothing left a careful reviewer would flag.
+
+## Cycle 0 — baseline (commit f7dc03f)
+
+| Area | Score | Evidence (probe → observed) |
+|---|---|---|
+| Gameplay | 4 | Full loop works. No difficulty levels; a passive player loses on every seed (12 games: defeat at turns 12–50). No tech tree although the concept lists one. No onboarding, turn summary or "next unit". No score mode. |
+| Code quality / architecture | 6 | Small classic-script modules; human and AI share rule functions. No lint/format, magic numbers in combat, rules mixed with DOM in `renderSelectionPanel`. |
+| Tests | 5 | Strong e2e smoke (4 device/map runs, real touch). No unit tests of rules, no CI. |
+| Performance | 4 | `drawFrame` 8.97 ms at dpr1 and ~40 ms at dpr2 with the whole map explored and zoomed out (≈25 fps). AI turn 1.3 ms. |
+| Accessibility | 3 | Icon buttons labelled. Canvas has no role/label, toasts not announced (no `aria-live`), no colour-blind option, no text scale. |
+| Robustness / saves | 3 | Corrupt saves crash: empty players → `reading 'factionId'`; missing map → `reading 'filter'`; unknown faction → crash on end turn. No error boundary, no migration path. |
+| Security of player build | 7 | DEV_MODE false and gated, no remote URLs, no secrets. No Content-Security-Policy. |
+| Release readiness (iOS + PWA) | 2 | No CHANGELOG/versioning, privacy note, release checklist, CI or lint. PWA has no service worker, so the free link doesn't work offline. Xcode missing on the Mac. |
+| **Total** | **34/80** | |
+
+### Proven findings
+1. Corrupt/partial saves crash the launcher or the game (3 probes).
+2. Uncaught errors leave a frozen screen (no error boundary).
+3. Beginners can't survive: the only AI level wins every passive game by turn 50.
+4. The concept's tech tree is missing; Azure's "boosted early research" has nothing to boost.
+5. Render ≈40 ms/frame at Retina scale with the whole map visible.
+6. No screen-reader announcements; the canvas is invisible to VoiceOver.
+7. The PWA isn't usable offline.
+
+## Competitive benchmark (vs. Polytopia-level standards)
+
+The owner's bar: competitive in quality with *The Battle of Polytopia*. Scored 0–10 where 10 = on par with that bar. PolyRealm stays original (own art, names, text).
+
+| Dimension | Score | Gap |
+|---|---|---|
+| Visual polish | 6 | Coherent low-poly look and icon set after the design pass. Missing: unit variety per realm, terrain resources (fruit/animals/fish), richer city growth visuals. |
+| AI quality | 3 | One level, greedy nearest-target, random training. No difficulty, no defence of own cities, no tech use. |
+| Depth (tech + units) | 2 | 4 units, no tech tree, no unit abilities, no city reward choices. Core of the reference's replay value. |
+| Game modes | 2 | Domination only. No score mode with a turn limit. |
+| Onboarding | 1 | None. A new player isn't told how to capture a village or why gold matters. |
+| Performance | 5 | AI turns instant; render too slow at Retina with the full map. |
+| Juice & feedback | 5 | Move/attack/capture/turn animations. No turn summary, no "next unit", no level-up moment. |
+| **Total** | **24/70** | |
+
+Biggest gaps, which set the cycle priorities: depth (tech tree), onboarding, AI quality (difficulty), game modes, juice (turn summary/next unit).
+
+## Backlog priority
+1. Save versioning/migration + corrupt-save recovery, error boundary (protects players' games; small).
+2. Unit tests of rules, lint/format, CI file (makes every later unit cheaper to verify).
+3. AI difficulty Easy/Normal/Hard, default Easy.
+4. Tech tree: branching, cost scales with city count, gates Archer/Rider/Knight and harvests; Azure cheaper research.
+5. Turn summary + "next unit" button.
+6. First-run interactive tutorial.
+7. Performance: cache static terrain.
+8. Accessibility: aria-live, canvas label, colour-blind palette, text scale.
+9. Release: CHANGELOG, version, privacy note, App Store/TestFlight + PWA checklist, service worker, CSP.
+10. Polytopia-style depth, later: city level-up reward choices, 30-turn score mode next to domination, siege unit, unit abilities.

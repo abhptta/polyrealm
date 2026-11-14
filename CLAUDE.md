@@ -11,6 +11,9 @@ Turn PolyRealm 2.5D into a complete, polished turn-based strategy game that the 
 - `design/icon.svg` + `tools/make-icons.js` — app icon (light/dark/tinted), web icons and splash; rerun the script after editing the SVG, then `npx cap sync ios`.
 - `tools/build-single-file.js` — builds `dist/polyrealm.html` (the concept's single-file deliverable).
 
+## Design north star
+The owner's concept (`docs/GAME_CONCEPT.md`) is themed on *The Battle of Polytopia* and aims to match it in quality: low-poly 2.5D look, branching tech tree with costs that scale with city count, gold-per-turn economy, villages, city level-up reward choices, short score games plus domination, simple readable units, fast turns. Keep everything original: no copied art, names, text or trademarks. Quality bar and gaps: `docs/QUALITY_REVIEW.md`.
+
 ## Rules
 1. Keep the visual style (dark UI, isometric low-poly tiles, realm palettes in `FACTIONS` colour/dark/accent). Use CSS tokens in `style.css` (type scale, spacing) instead of new one-off sizes.
 2. Human player is `state.players[0]`. Player and AI must use the same rule functions (`foundCity`, `captureCity`, `harvestTile`, `getReachableTiles`, `attackTile`) — no AI-only shortcuts.

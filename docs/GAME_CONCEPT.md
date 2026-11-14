@@ -60,3 +60,21 @@ polyrealm.html
 1. Download `polyrealm.html`.
 2. Double-click the file to open it in any modern web browser (Chrome, Safari, Firefox, Edge).
 3. Click **Open** on the launcher card, choose your faction and map mode (**Southwest Mountains 30×30** or **Continental Standard**), and begin your campaign.
+---
+
+## Design inspiration (added by the project owner, Nov 2026)
+
+The concept is themed on *The Battle of Polytopia* and uses it as the design north star, aiming to be competitive with it in quality:
+low-poly 2.5D isometric look; a branching tech tree whose costs scale with the number of cities;
+a stars/gold-per-turn economy; villages to capture; city levels with a reward choice on level-up;
+short score-based games (e.g. 30 turns) as well as a domination mode; simple, readable units; fast turns.
+
+Everything in PolyRealm stays original: own art, names, text and icons. No copied assets, names or trademarks.
+Where this note and the sections above differ, the sections above (the owner's concept) win.
+
+## Special units (requested by the owner, Nov 2026)
+
+- **Spartans**: elite shield-wall infantry. High defence, and stronger when standing next to friendly units (shield wall). Unlocked mid-to-late in the tech tree.
+- **Dragons**: rare, expensive flying unit at the top of the tech tree. Flies over any terrain (mountains and water), attacks at range with fire breath that also scorches units next to the target (splash), and each realm may field only a limited number at once.
+
+Both use original names in-game, original SVG icons and map sprites, and the AI can build and use them.
