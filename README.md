@@ -39,6 +39,7 @@ web/                 the game (plain HTML/CSS/JS, no build step)
   js/state.js        game state + setup screen cards
   js/map.js          map generation and spawns
   js/game.js         units, cities, combat, harvesting, selection panel
+  js/panel.js        selection panel: unit, city and tile actions
   js/tech.js         tech tree, research screen
   js/rewards.js      city level-up rewards, Chronicle score, veterans, ancient ruins
   js/ai.js           end turn, AI opponents (Easy/Normal/Hard), victory/defeat, turn summary

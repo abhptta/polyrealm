@@ -22,6 +22,10 @@ const state = {
   camera: { x: 0, y: 0, zoom: 1 }
 };
 
+// The human whose turn it is (and whose view is shown). 0 in single-player games;
+// in pass-and-play it changes at each handoff.
+function me() { return state.current || 0; }
+
 const canvas = document.getElementById('gameCanvas');
 // The renderer points ctx at an offscreen canvas while it builds the terrain cache
 // eslint-disable-next-line prefer-const

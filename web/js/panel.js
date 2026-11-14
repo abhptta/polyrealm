@@ -1,0 +1,149 @@
+// ==========================================
+// 4c. SELECTION PANEL (bottom sheet)
+// ==========================================
+// Shows what is on the selected tile and the actions for it. One renderer per
+// kind of selection (unit, city, empty tile); they share the small helpers in ui.
+function renderSelectionPanel() {
+  requestRender();
+  updateReadyCount();
+  tutorialTick();
+  const panel = document.getElementById('selection-panel');
+  if (!state.selectedTile) {
+    panel.style.display = 'none';
+    return;
+  }
+  panel.style.display = 'flex';
+  const t = state.selectedTile;
+  const ui = panelUI();
+  ui.actions.innerHTML = '';
+  document.getElementById('sel-coords').textContent = `(${t.x}, ${t.y})`;
+
+  const unit = getUnitAt(t.x, t.y);
+  const city = getCityAt(t.x, t.y);
+  if (unit) unitPanel(ui, unit, t, city);
+  else if (city) cityPanel(ui, city);
+  else tilePanel(ui, t);
+}
+
+function panelUI() {
+  const badge = document.getElementById('sel-badge');
+  const ui = {
+    title: document.getElementById('sel-title'),
+    desc: document.getElementById('sel-desc'),
+    actions: document.getElementById('sel-actions'),
+    setBadge(iconName, faction) {
+      badge.innerHTML = icon(iconName);
+      badge.style.setProperty('--realm', faction ? faction.color : '#334155');
+      badge.style.setProperty('--realm-dark', faction ? faction.dark : '#e2e8f0');
+    },
+    stat: (iconName, text) => `<span class="sel-stat">${icon(iconName)}${text}</span>`,
+    // An action button: runs onClick, then refreshes HUD, panel and save
+    addButton(iconName, label, cost, onClick, { gold = false, disabled = false, locked = false } = {}) {
+      const btn = document.createElement('button');
+      btn.className = 'act-btn' + (gold ? ' gold' : '') + (locked ? ' locked' : '');
+      btn.innerHTML = `${icon(iconName)}<span>${label}</span>${cost !== null ? `<span class="cost">${icon('gold')}${cost}</span>` : ''}`;
+      btn.disabled = disabled;
+      btn.onclick = () => {
+        onClick();
+        updateHUD();
+        renderSelectionPanel();
+        saveGame();
+        if (state.gameOver) showGameOver();
+      };
+      ui.actions.appendChild(btn);
+    }
+  };
+  return ui;
+}
+
+function unitPanel(ui, unit, t, city) {
+  const faction = state.players[unit.owner].faction;
+  const mine = unit.owner === me();
+  ui.setBadge(UNIT_ICON[unit.type], faction);
+  ui.title.textContent = `${unit.name} · ${faction.name}`;
+  const status = mine ? (unit.moved && unit.attacked ? 'Done' : (unit.moved ? 'Moved' : 'Ready')) : '';
+  ui.desc.innerHTML = ui.stat('heart', `${unit.hp}/${unit.maxHp}`) + ui.stat('warrior', unit.atk) + ui.stat('shield', unitDefence(unit)) +
+    ui.stat('range', unit.range) +
+    (unit.veteran ? ui.stat('star', 'Veteran') : (unit.kills ? ui.stat('skull', `${unit.kills}/${VETERAN_KILLS}`) : '')) +
+    (status ? `<span class="sel-status ${status.toLowerCase()}">${status}</span>` : '');
+
+  // Found a city on a village, or capture an enemy city. The unit must start
+  // its turn on the tile (it can't move and capture in the same turn).
+  if (mine && !unit.moved && !unit.attacked) {
+    if (t.hasVillage) {
+      ui.addButton('flag', 'Found City', null, () => { foundCity(unit); showToast('New City established!'); }, { gold: true });
+    } else if (city && city.owner !== unit.owner) {
+      ui.addButton('crown', 'Capture City', null, () => { const n = city.name; captureCity(unit, city); showToast(`Captured ${n}!`); }, { gold: true });
+    }
+  } else if (mine && (t.hasVillage || (city && city.owner !== unit.owner))) {
+    ui.desc.innerHTML += '<div class="sel-hint">Capture available next turn</div>';
+  }
+}
+
+function cityPanel(ui, city) {
+  const faction = state.players[city.owner].faction;
+  const pid = me();
+  ui.setBadge(city.isCapital ? 'crown' : 'castle', faction);
+  ui.title.textContent = city.name;
+  ui.desc.innerHTML = `<span class="sel-stat">${faction.name}</span>` + ui.stat('castle', `Level ${city.level}`) +
+    ui.stat('farm', `${city.pop}/${city.maxPop}`) + ui.stat('gold', `+${city.level + (city.isCapital ? 1 : 0) + (city.bonus || 0)}/turn`) +
+    (city.walls ? ui.stat('shield', 'Walls') : '');
+  if (city.owner !== pid) return;
+
+  if (city.pendingRewards && city.pendingRewards.length) {
+    ui.desc.innerHTML += `<div class="sel-hint">Level ${city.pendingRewards[0]} reward: choose one</div>`;
+    rewardsFor(city.pendingRewards[0]).forEach(r => {
+      ui.addButton(r.icon, `${r.name} · ${r.text}`, null, () => { chooseCityReward(city, r.id); showToast(`${city.name}: ${r.name}!`, 'star'); revealFog(pid); }, { gold: true });
+    });
+    return;
+  }
+  Object.keys(UNIT_TYPES).forEach(typeKey => {
+    const spec = UNIT_TYPES[typeKey];
+    const cost = unitCost(pid, typeKey);
+    if (!canTrain(pid, typeKey)) {
+      const tech = unitTech(typeKey);
+      ui.addButton('lock', `${spec.name} · ${TECHS[tech].name}`, null, () => openResearch(tech), { locked: true });
+      return;
+    }
+    ui.addButton(UNIT_ICON[typeKey], spec.name, cost, () => {
+      state.players[pid].gold -= cost;
+      spawnUnit(pid, typeKey, city.x, city.y);
+      state.selectedUnit = getUnitAt(city.x, city.y);
+      computeUnitActions(state.selectedUnit);
+      showToast(`Trained ${spec.name}!`);
+    }, { disabled: state.players[pid].gold < cost || (typeKey === 'dragon' && dragonCount(pid) >= DRAGON_CAP) });
+  });
+}
+
+const TILE_TEXT = {
+  ruins: 'Move a unit here to explore. Ruins hold gold, lost knowledge, maps or recruits.',
+  gold: 'Rich gold vein! Mine for +4 Gold & +2 City Pop.',
+  forest: 'Dense woodland. Harvest for +1 City Pop.',
+  village: 'Move a unit here, then found a city next turn.',
+  farm: 'Farmland feeding your city.',
+  plains: 'Open plains. Build a Farm for +1 City Pop.',
+  other: 'Open realm territory.'
+};
+
+function tilePanel(ui, t) {
+  const pid = me();
+  const terrainLabel = t.terrain.charAt(0).toUpperCase() + t.terrain.slice(1);
+  const terrainIcon = { water: 'water', forest: 'tree', mountain: 'mountain' }[t.terrain] || 'map';
+  const feature = t.ruins ? 'ruins' : t.hasVillage ? 'village' : t.hasGold ? 'gold' : t.farm ? 'farm' : null;
+  ui.setBadge(feature || terrainIcon, t.owner !== null ? state.players[t.owner].faction : null);
+  ui.title.textContent = `${terrainLabel}${t.hasGold ? ' · Gold Ore' : ''}${t.hasVillage ? ' · Village' : ''}${t.ruins ? ' · Ancient Ruins' : ''}`;
+  const textKey = t.ruins ? 'ruins' : t.hasGold ? 'gold' : t.terrain === TERRAIN.FOREST ? 'forest'
+    : t.hasVillage ? 'village' : t.farm ? 'farm' : t.terrain === TERRAIN.PLAINS ? 'plains' : 'other';
+  ui.desc.textContent = TILE_TEXT[textKey];
+
+  // Harvest Gold Ore, Forest or a Plains Farm inside your borders
+  if (t.owner !== pid) return;
+  const h = harvestOption(t, pid);
+  const kind = harvestKind(t);
+  if (h) {
+    ui.addButton(h.icon, h.label, h.cost, () => { harvestTile(pid, t); showToast(h.done); },
+      { gold: true, disabled: state.players[pid].gold < h.cost });
+  } else if (kind) {
+    ui.addButton('lock', `${kind.label} · needs ${TECHS[kind.tech].name}`, null, () => openResearch(kind.tech), {});
+  }
+}

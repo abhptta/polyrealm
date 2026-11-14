@@ -4,7 +4,7 @@
 Turn PolyRealm 2.5D into a complete, polished turn-based strategy game that the owner (a beginner coder) plays on his own iPhone and iPad, and that friends can play as players only. **`docs/GAME_CONCEPT.md` is the design source of truth** — read it before changing gameplay, and note in `PLAN.md` whenever the game deliberately differs from it. Priorities live in `PLAN.md`; known issues in `REVIEW.md`.
 
 ## Structure
-- `web/` — the whole game: plain HTML/CSS/JS, **no build step, no dependencies, no frameworks, no ES modules**. Scripts are classic `<script>` tags loaded in order (config → prefs → icons → state → map → game → tech → rewards → ai → render → anim → input → save → tutorial → codex → main) and share globals, so the game still opens by double-clicking `index.html` (file://) — keep it that way.
+- `web/` — the whole game: plain HTML/CSS/JS, **no build step, no dependencies, no frameworks, no ES modules**. Scripts are classic `<script>` tags loaded in order (config → prefs → icons → state → map → game → panel → tech → rewards → ai → render → anim → input → save → tutorial → codex → main) and share globals, so the game still opens by double-clicking `index.html` (file://) — keep it that way.
 - `ios/` — Capacitor 8 project (Swift Package Manager, no CocoaPods). Generated; only change it on purpose. Never edit `ios/App/App/public` (it is a copy of `web/`).
 - `web/sw.js` — offline service worker for the home-screen web app (http(s) only). Bump `CACHE` with the version.
 - `tests/unit.test.js` — rule tests (`node:test`) that call the real game functions in headless Chrome.
