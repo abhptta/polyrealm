@@ -16,6 +16,8 @@ html = html.replace(/<script src="([^"]+)"><\/script>/g, (_, src) =>
 html = html.replace(/(src|href)="([^"]+\.png)"/g, (_, attr, file) =>
   `${attr}="data:image/png;base64,${fs.readFileSync(path.join(web, file)).toString('base64')}"`);
 html = html.replace(/\s*<link rel="manifest"[^>]*>/, '');
+// Scripts are inlined in this copy, so its CSP must allow inline scripts (still no remote code)
+html = html.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'");
 
 if (/DEV_MODE:\s*true/.test(html)) {
   console.error('Refusing to build: DEV_MODE is true in web/js/config.js (players must not get dev tools).');

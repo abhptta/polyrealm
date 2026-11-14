@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <!-- No remote code or data: everything comes from the app itself. Styles allow inline attributes (used by the UI). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0b0e16" />
@@ -148,6 +150,7 @@
         <button class="seg-btn" role="radio" data-ts="1.3"><b>Larger</b></button>
       </div>
       <p class="codex-note">Animations follow your device's Reduce Motion setting. PolyRealm collects no data: everything stays on this device.</p>
+      <p class="codex-note" id="app-version"></p>
     </div>
   </div>
 

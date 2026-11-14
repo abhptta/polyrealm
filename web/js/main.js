@@ -108,6 +108,14 @@ if (APP_CONFIG.DEV_MODE) {
   $('btn-center').before(dev);
 }
 
+$('app-version').textContent = `Version ${APP_CONFIG.VERSION}`;
+
+// Offline support for the home-screen web app. Only on http(s): file:// copies
+// and the native iOS app already have every file locally.
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) {
+  navigator.serviceWorker.register('sw.js').catch(err => console.warn('Offline mode unavailable:', err.message));
+}
+
 applyPrefs();
 refreshLauncher();
 showScreen('launcher-screen');
