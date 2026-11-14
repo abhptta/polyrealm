@@ -32,6 +32,10 @@ Tested headless in Chrome 156 (Playwright) at desktop 1280×800 and iPhone 390×
 | 16 | Low | `findSpawnTile` L816 | If all 300 attempts fail, falls back to the map centre without checking water/other capitals (not observed in 300 games; by reading). |
 | 17 | Low | renderLoop L1407 | Redraws the whole map 60×/s even when nothing changes, and calls `getUnitAt`/`getCityAt`/`validMoves.some` for every tile every frame → battery drain on phones. |
 
+**Status (phase C):** all 17 fixed and covered by `npm test` where testable. Two more bugs were found while testing and fixed:
+- #18: founding a city next to another city stole that city's own tile (territory claim overwrote it), so a city could sit on enemy ground.
+- #19: "city upgraded" toasts fired for AI cities too, leaking AI information and spamming the screen.
+
 ## Missing for a "full" game
 - Win/lose screen with stats and "Play again"; player elimination.
 - Save / continue (auto-save).
@@ -49,3 +53,23 @@ Tested headless in Chrome 156 (Playwright) at desktop 1280×800 and iPhone 390×
 - **Gestures**: no pinch zoom (see #11); `user-scalable=no` disables browser zoom too, so pinch must be built in.
 - **Orientation**: works in both, nothing orientation-specific breaks, but the canvas isn't re-rendered at the right pixel ratio.
 - **Performance**: see #10 and #17.
+
+## Gaps against the game concept (`docs/GAME_CONCEPT.md`)
+The concept document is the design source of truth. Where the original game differed:
+
+| Concept says | Original game | Status after phase C |
+|---|---|---|
+| Single `.html` file, zero dependencies, double-click to run | Yes | Source is now split into `web/` (still zero-dependency, still opens by double-click). `node tools/build-single-file.js` rebuilds the single file `dist/polyrealm.html`. |
+| Launcher card with **Open** | Yes (hard-coded timestamp) | Kept **Open**, added **Continue** for saved games. |
+| Gondor: strong defensive cities, heavy infantry | Not implemented | Done: +50% defence in own cities, +1 DEF Warriors/Knights. |
+| Rohan: swift mounted riders | Start unit only | Unchanged (start Rider). |
+| Elves: excel in forests, long-range archery | Start Archer only | Done: +50% defence in forests (was +25%). |
+| Dwarves: bonus gold from ore | Yes | Unchanged. |
+| Mordor: landlocked, aggressive military output | Landlocked only | Done: Warriors/Knights cost 1 less. |
+| Azure Imperium: boosted early research | +3 gold (no research exists) | Gap: needs the tech tree. |
+| Tech tree (Configuration section, "Tech/Recruitment drawers") | Missing | Gap → PLAN P1. |
+| Harvest Forests, Gold Ore, **Plains Farms** | No farms | Done: Build Farm on plains (+1 pop). |
+| Siege engines | Missing | Gap → PLAN P1. |
+| AI: expansion, resource harvesting, target prioritisation | Expansion only, straight-line moves | Done: path-aware moves, attacks weakest target, harvests, capped army. |
+| Input: pan, **pinch**/wheel zoom, tile selection, path highlighting | No pinch | Done: pinch + drag + tap; reachable tiles highlighted (true path arrows still a gap). |
+| Map name "Continental Standard" | "Continental Pangaea" | Kept the in-game name; the concept's "How to run" mentions "Continental Standard". |

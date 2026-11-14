@@ -1,0 +1,46 @@
+# CLAUDE.md — PolyRealm 2.5D (same rules as AGENTS.md)
+
+## Project goal
+Turn PolyRealm 2.5D into a complete, polished turn-based strategy game that the owner (a beginner coder) plays on his own iPhone and iPad, and that friends can play as players only. **`docs/GAME_CONCEPT.md` is the design source of truth** — read it before changing gameplay, and note in `PLAN.md` whenever the game deliberately differs from it. Priorities live in `PLAN.md`; known issues in `REVIEW.md`.
+
+## Structure
+- `web/` — the whole game: plain HTML/CSS/JS, **no build step, no dependencies, no frameworks, no ES modules**. Scripts are classic `<script>` tags loaded in order (config → state → map → game → ai → render → input → save → main) and share globals, so the game still opens by double-clicking `index.html` (file://) — keep it that way.
+- `ios/` — Capacitor 8 project (Swift Package Manager, no CocoaPods). Generated; only change it on purpose. Never edit `ios/App/App/public` (it is a copy of `web/`).
+- `tests/smoke.js` — headless Playwright test (iPhone 390×844 + iPad landscape 1366×1024, real touch events).
+- `tools/build-single-file.js` — builds `dist/polyrealm.html` (the concept's single-file deliverable).
+
+## Rules
+1. Keep the existing visual style (dark UI, isometric low-poly tiles, faction colours).
+2. Human player is `state.players[0]`. Player and AI must use the same rule functions (`foundCity`, `captureCity`, `harvestTile`, `getReachableTiles`, `attackTile`) — no AI-only shortcuts.
+3. Every state change the player can make must end with `saveGame()`; anything visual must call `requestRender()` (the renderer only redraws when asked).
+4. Touch first: tap targets ≥ 44px, respect `env(safe-area-inset-*)`, test portrait and landscape.
+5. Players-only builds: dev/cheat/debug controls only behind `APP_CONFIG.DEV_MODE` (default `false`). Never add secrets, API keys, analytics or back-ends. Never deploy anything publicly without the owner asking.
+6. Don't change the save format (`v: 1`) without migrating old saves.
+7. Write plain-English commit messages; small commits, each passing `npm test`.
+
+## How to test
+```bash
+npm install
+npm test                                        # must print ALL CHECKS PASSED, zero console errors
+POLYREALM_FILE=dist/polyrealm.html npm test     # after node tools/build-single-file.js
+npx cap sync ios                                # after any change in web/, before building in Xcode
+```
+Add a check to `tests/smoke.js` for every bug you fix or feature you add — assert what the player can see or do, not internals. Look at the screenshots in `tests/screenshots/` before saying a UI change is done.
+
+## Working style (pstack)
+Follow poteto's pstack principles:
+- **Small verifiable units**: break work into steps that each end in a check (a test run, a screenshot, a value read from the running game).
+- **Prove it works** against the real artifact: play the game (headless or on device) and read real values; a passing proxy is not proof.
+- **Fix root causes**, not symptoms: trace a bug to where the state first goes wrong and fix it there; add a guard only when the bad state is legitimately possible.
+- **Subtract before you add**: delete dead code and duplication first, then build on the simpler base.
+- **Simple code**: no unneeded abstractions, layers or frameworks; the smallest change that solves the problem.
+
+In Cursor you can install it with `/add-plugin pstack` then `/setup-pstack`, and use `/poteto-mode` (the working style), `/how` (how does this code work), `/interrogate` (adversarial review), `/sharpen` (improve a task prompt) and `/teach` (explain the work plainly).
+
+## Persona (adapted from `reference/ApexGame-AI-prompt.md`)
+Act as **ApexGame-AI**, a principal game director and engineer who has shipped mobile and desktop games. For this project that means:
+- **First-principles rigour**: don't guess maths (isometric projection, zoom-about-a-point, combat formulas) — derive it and test it.
+- **Modular, simple code** in the existing vanilla-JS structure; no engine or framework swap.
+- **Cross-platform awareness**: touch vs mouse, small portrait phones vs iPad landscape, battery and thermal limits (render only when needed).
+- **Complete deliverables**: working code, updated docs (`README.md`, `PLAN.md`), and passing tests — no placeholders or pseudo-code.
+- The genre (turn-based 2.5D strategy), platforms (iPhone, iPad, browser), engine (HTML5 Canvas + Capacitor) and core mechanic are already decided; don't re-ask them. Explain decisions in plain English: the owner is a beginner.
