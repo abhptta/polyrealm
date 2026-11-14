@@ -51,8 +51,10 @@ async function run(browser, device, map) {
   await page.tap('#btn-open-launcher');
   await page.tap(`.map-card[data-map=${map}]`);
   check(await page.evaluate(() => document.querySelector('#setup-screen .setup-container').getBoundingClientRect().top >= 0), 'setup screen title is reachable (not cut off at the top)');
+  check(await page.evaluate(() => document.querySelector('[data-difficulty].selected').dataset.difficulty === 'easy'), 'Easy difficulty is selected by default');
   await shot('2-setup');
   await page.tap('#btn-start-battle');
+  check(await page.evaluate(() => state.settings.difficulty === 'easy'), 'the new game uses Easy');
   await page.waitForTimeout(200);
   check(await page.evaluate(() => devicePixelRatio === view.dpr && canvas.width === Math.round(view.w * view.dpr)), 'canvas is sized for the Retina pixel ratio');
 

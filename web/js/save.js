@@ -21,7 +21,7 @@ function saveGame() {
     map: state.map,
     units: state.units,
     cities: state.cities,
-    players: state.players.map(p => ({ id: p.id, factionId: p.faction.id, isHuman: p.isHuman, gold: p.gold, alive: p.alive, techs: p.techs })),
+    players: state.players.map(p => ({ id: p.id, factionId: p.faction.id, isHuman: p.isHuman, gold: p.gold, alive: p.alive, techs: p.techs, provoked: !!p.provoked })),
     camera: state.camera
   };
   try {

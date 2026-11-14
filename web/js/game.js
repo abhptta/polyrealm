@@ -109,7 +109,12 @@ function calculateIncome(playerId) {
       }
     }
   }
-  return Math.max(2, income);
+  if (playerId === 0) return Math.max(2, income);
+  return Math.max(1, income + difficulty().income);
+}
+
+function difficulty() {
+  return DIFFICULTY[state.settings && state.settings.difficulty] || DIFFICULTY.normal;
 }
 
 function updateHUD() {
@@ -214,6 +219,7 @@ function attackTile(attacker, tx, ty) {
   const defender = getUnitAt(tx, ty);
   if (!defender) return;
 
+  if (attacker.owner === 0) state.players[defender.owner].provoked = true; // Easy rivals fight back once attacked
   const defTile = state.map[ty][tx];
   let terrainBonus = defTile.terrain === TERRAIN.MOUNTAIN ? 1.5 : (defTile.terrain === TERRAIN.FOREST ? 1.25 : 1.0);
   // Elves bonus: woodland guardians defend forests as well as mountains

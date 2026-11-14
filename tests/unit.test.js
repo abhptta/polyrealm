@@ -118,3 +118,41 @@ test('saves from a newer app version are not loaded', async () => {
   assert.equal(r, null);
 });
 
+// Balance: a player who does nothing at all should last longest on Easy and
+// shortest on Hard. Seeded random so the result is the same every run.
+async function passiveSurvival(diff, games = 12) {
+  const page = await browser.newPage();
+  await page.goto(URL);
+  const r = await page.evaluate(([diff, games]) => {
+    let seed = 12345;
+    Math.random = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
+    const surv = [];
+    for (let g = 0; g < games; g++) {
+      selectedMapMode = g % 2 ? 'continental' : 'sw_mountains';
+      setupSettings.difficulty = diff;
+      initGame();
+      while (!state.gameOver && state.turn < 60) endTurn();
+      surv.push(state.gameOver === 'defeat' ? state.turn : 60);
+    }
+    surv.sort((a, b) => a - b);
+    return { median: surv[Math.floor(games / 2)], past30: surv.filter(t => t > 30).length };
+  }, [diff, games]);
+  await page.close();
+  return r;
+}
+
+test('difficulty: Easy is gentlest, Hard is harshest, and a passive beginner usually survives 30 turns on Easy', async () => {
+  const easy = await passiveSurvival('easy');
+  const normal = await passiveSurvival('normal');
+  const hard = await passiveSurvival('hard');
+  assert.ok(easy.median > normal.median && normal.median > hard.median, JSON.stringify({ easy, normal, hard }));
+  assert.ok(easy.past30 >= 8, `Easy: ${easy.past30}/12 passive games last past turn 30`);
+});
+
+test('new games default to Easy', async () => {
+  const page = await browser.newPage();
+  await page.goto(URL);
+  const d = await page.evaluate(() => { localStorage.clear(); initGame(); return state.settings.difficulty; });
+  await page.close();
+  assert.equal(d, 'easy');
+});

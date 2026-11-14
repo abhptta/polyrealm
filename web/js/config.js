@@ -86,6 +86,14 @@ const UNIT_TYPES = {
   knight:  { name: 'Knight',  cost: 5, hp: 15, maxHp: 15, atk: 4, def: 3, move: 2, range: 1 }
 };
 
+// AI strength. income: change to AI gold per turn; budget: units per city the AI keeps;
+// calmTurns: Easy rivals only fight near their own cities until this turn; huntHuman: prefer the player's targets.
+const DIFFICULTY = {
+  easy:   { label: 'Easy',   income: -1, budget: 1, calmTurns: 25, huntHuman: false, knightChance: 0.15 },
+  normal: { label: 'Normal', income: 0,  budget: 2, calmTurns: 0,  huntHuman: false, knightChance: 0.4 },
+  hard:   { label: 'Hard',   income: 2,  budget: 3, calmTurns: 0,  huntHuman: true,  knightChance: 0.55 }
+};
+
 // Per-game settings stored in the save. New games start on Easy so beginners can win.
 const DEFAULT_SETTINGS = { difficulty: 'easy', mode: 'domination' };
 

@@ -43,13 +43,14 @@ function runAITurn(pid) {
   const player = state.players[pid];
   const myCities = state.cities.filter(c => c.owner === pid);
   const myUnitCount = state.units.filter(u => u.owner === pid).length;
-  let unitBudget = Math.max(0, 2 + myCities.length * 2 - myUnitCount);
+  const D = difficulty();
+  let unitBudget = Math.max(0, 2 + myCities.length * D.budget - myUnitCount);
 
   // Train units at empty cities (capped so the AI doesn't flood the map)
   myCities.forEach(city => {
     if (unitBudget <= 0 || getUnitAt(city.x, city.y)) return;
     const roll = Math.random();
-    const choice = player.gold >= 5 && roll < 0.4 ? 'knight' : (roll < 0.6 ? 'warrior' : (roll < 0.8 ? 'archer' : 'rider'));
+    const choice = player.gold >= 5 && roll < D.knightChance ? 'knight' : (roll < 0.6 ? 'warrior' : (roll < 0.8 ? 'archer' : 'rider'));
     const cost = unitCost(pid, choice);
     if (player.gold >= cost) {
       player.gold -= cost;
@@ -85,12 +86,14 @@ function runAITurn(pid) {
         if (state.map[y][x].hasVillage) targets.push({ x, y });
       }
     }
-    state.cities.filter(c => c.owner !== pid).forEach(c => targets.push(c));
-    state.units.filter(u => u.owner !== pid).forEach(u => targets.push(u));
+    state.cities.filter(c => c.owner !== pid && aiMayTarget(pid, c)).forEach(c => targets.push(c));
+    state.units.filter(u => u.owner !== pid && aiMayTarget(pid, u)).forEach(u => targets.push(u));
     if (targets.length === 0) return;
 
     const dist = (a, b) => chebyshev(a.x, a.y, b.x, b.y);
-    const goal = targets.reduce((best, t) => (dist(t, unit) < dist(best, unit) ? t : best));
+    // Hard rivals treat the player's things as closer than they are (they hunt you)
+    const score = t => dist(t, unit) - (D.huntHuman && t.owner === 0 ? 3 : 0);
+    const goal = targets.reduce((best, t) => (score(t) < score(best) ? t : best));
     const options = getReachableTiles(unit);
     if (options.length === 0) return;
     const step = options.reduce((best, t) => (dist(t, goal) < dist(best, goal) ? t : best));
@@ -101,9 +104,16 @@ function runAITurn(pid) {
   });
 }
 
+// Easy rivals stay calm early: they only go after the player near their own cities.
+function aiMayTarget(pid, thing) {
+  const D = difficulty();
+  if (thing.owner !== 0 || state.turn > D.calmTurns || state.players[pid].provoked) return true;
+  return state.cities.some(c => c.owner === pid && chebyshev(c.x, c.y, thing.x, thing.y) <= 2);
+}
+
 // Attack the weakest enemy in range. Returns true if it attacked.
 function aiAttack(unit) {
-  const targets = getAttackTargets(unit).map(t => getUnitAt(t.x, t.y));
+  const targets = getAttackTargets(unit).map(t => getUnitAt(t.x, t.y)).filter(t => aiMayTarget(unit.owner, t));
   if (targets.length === 0) return false;
   const weakest = targets.reduce((a, b) => (b.hp < a.hp ? b : a));
   attackTile(unit, weakest.x, weakest.y);

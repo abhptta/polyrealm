@@ -56,6 +56,19 @@ FACTIONS.forEach(f => {
   factionGrid.appendChild(card);
 });
 
+// Segmented choices on the setup screen (difficulty, later mode)
+function bindSeg(groupId, key) {
+  const group = document.getElementById(groupId);
+  if (!group) return;
+  group.querySelectorAll('.seg-btn').forEach(btn => {
+    btn.onclick = () => {
+      setupSettings[key] = btn.dataset[key];
+      group.querySelectorAll('.seg-btn').forEach(b => { b.classList.toggle('selected', b === btn); b.setAttribute('aria-checked', String(b === btn)); });
+    };
+  });
+}
+bindSeg('difficulty-seg', 'difficulty');
+
 // Map Selector
 document.querySelectorAll('.map-card').forEach(card => {
   card.onclick = () => {
