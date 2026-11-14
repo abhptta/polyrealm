@@ -111,9 +111,17 @@ function captureCity(unit, city) {
   checkVictory();
 }
 
+// Siege: an enemy unit next to a city (or on it) stops that city's gold, unless
+// the city has walls (the reward, or Masonry). The enemy is always inside the city's sight, so this never
+// tells the owner anything the fog hides.
+const enemyAtGates = city => state.units.some(u => u.owner !== city.owner && chebyshev(u.x, u.y, city.x, city.y) <= 1);
+const walled = city => !!city.walls || hasTech(city.owner, 'masonry'); // a Walls reward, or Masonry for every city
+const besieged = city => !walled(city) && enemyAtGates(city);
+const cityIncome = city => (besieged(city) ? 0 : city.level + (city.isCapital ? 1 : 0) + (city.bonus || 0));
+
 function calculateIncome(playerId) {
   const playerCities = state.cities.filter(c => c.owner === playerId);
-  let income = playerCities.reduce((sum, c) => sum + c.level + (c.isCapital ? 1 : 0) + (c.bonus || 0), 0);
+  let income = playerCities.reduce((sum, c) => sum + cityIncome(c), 0);
   // Dwarves get +1 gold per controlled Gold Ore mountain
   if (state.players[playerId].faction.id === 'dwarves') {
     for (let y = 0; y < state.gridSize; y++) {

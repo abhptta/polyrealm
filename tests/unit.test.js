@@ -920,3 +920,20 @@ test('naval AI: a boat follows the sea route around a headland, never lands back
   assert.equal(r.arrived, true, `path ${JSON.stringify(r.path)}`);
   assert.equal(r.safe, true);
 });
+
+test('siege: an enemy next to a city stops its gold, walls or Masonry keep it paid, and the summary says so', async () => {
+  const r = await world(() => {
+    const c = state.cities.find(c => c.owner === 0);   // level 1 capital: 2 gold
+    const free = cityIncome(c);
+    spawnUnit(1, 'warrior', 2, 2);
+    const sieged = cityIncome(c);
+    state.cities.push({ id: 'c2', name: 'Second', x: 5, y: 1, owner: 0, level: 2, pop: 0, maxPop: 3, isCapital: false });
+    const total = calculateIncome(0);                    // 0 + 2
+    turnEvents.length = 0; finishRound();
+    const logged = turnEvents.some(e => e.pid === 0 && /under siege/.test(e.text));
+    c.walls = true; const walls = cityIncome(c);
+    c.walls = false; state.players[0].techs.push('masonry'); const masonry = cityIncome(c);
+    return { free, sieged, total, logged, walls, masonry };
+  });
+  assert.deepEqual(r, { free: 2, sieged: 0, total: 2, logged: true, walls: 2, masonry: 2 });
+});

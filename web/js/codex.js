@@ -31,6 +31,12 @@ function codexHTML() {
       <li>${icon('ruins')}Ancient ruins: the first unit to step on them finds gold, a free tech, old maps or a new warrior.</li>
       <li>${icon('star')}Veterans: a unit that destroys ${VETERAN_KILLS} enemies gains +${VETERAN_HP} max HP and heals fully.</li>
       <li>${icon('heart')}Units that rest a turn in your land heal 2 HP.</li>
+      <li>${icon('eye')}Fog of war: you see 2 tiles around your units and cities (3 from a mountain, 3 for flyers). Dimmed land is remembered; enemies there stay hidden. Rivals play by the same rule. Ranged units only shoot what your realm can see.</li>
+      <li>${icon('castle')}Siege: an enemy unit next to a city stops that city's gold until it leaves. Walls keep the gold coming.</li>
+      <li>${icon('anchor')}Sea travel (Seafaring): build a harbour on water in your borders. A land unit that steps onto it boards a boat (attack 1, defence 1, 3 moves) and goes ashore with its own stats, but cannot attack the turn it lands. Warships launch at a harbour near a city.</li>
+      <li>${icon('fish')}Fish: catch it with Seafaring (2 gold) to grow the nearest city.</li>
+      <li>${icon('map')}Shattered Isles: every realm starts on its own island, so Seafaring is the way to reach rivals (Dragons fly).</li>
+      <li>${icon('star')}Tips: a short card explains each new thing the first time you meet it. Turn them off in Settings; Replay tutorial brings them back.</li>
       <li>${icon('castle')}Army size: each city supports its level + 1 units. Grow cities to train more; gifts from ruins and rewards may go over.</li>
       <li>${icon('flag')}Pass-and-play: choose 2 or 3 players in setup. A cover screen hides the board until the next player taps Start my turn.</li>
       <li>${icon('menu')}Menu, then Units and cities list: every unit, city, move and attack as a button, for VoiceOver or one-handed play.</li>

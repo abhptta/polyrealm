@@ -6,7 +6,7 @@
 //   cost = tier × cities + 3   (Azure Imperium pays 25% less, rounded up)
 const TECHS = {
   farming:   { name: 'Farming',    tier: 1, req: null,       icon: 'farm',    unlocks: 'Build Farms on plains' },
-  masonry:   { name: 'Masonry',    tier: 2, req: 'farming',  icon: 'castle',  unlocks: 'City walls: your units defend +50% in your cities' },
+  masonry:   { name: 'Masonry',    tier: 2, req: 'farming',  icon: 'castle',  unlocks: 'City walls: your units defend +50% in your cities, and a siege does not stop their gold' },
   riding:    { name: 'Riding',     tier: 1, req: null,       icon: 'rider',   unlocks: 'Rider', unit: 'rider' },
   chivalry:  { name: 'Chivalry',   tier: 2, req: 'riding',   icon: 'knight',  unlocks: 'Knight', unit: 'knight' },
   dragonlore:{ name: 'Dragonlore', tier: 4, req: 'chivalry', icon: 'dragon',  unlocks: 'Dragon (one per realm)', unit: 'dragon' },

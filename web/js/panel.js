@@ -88,9 +88,11 @@ function cityPanel(ui, city) {
   ui.setBadge(city.isCapital ? 'crown' : 'castle', faction);
   ui.title.textContent = city.name;
   ui.desc.innerHTML = `<span class="sel-stat">${faction.name}</span>` + ui.stat('castle', `Level ${city.level}`) +
-    ui.stat('farm', `${city.pop}/${city.maxPop}`) + ui.stat('gold', `+${city.level + (city.isCapital ? 1 : 0) + (city.bonus || 0)}/turn`) +
+    ui.stat('farm', `${city.pop}/${city.maxPop}`) + ui.stat('gold', `+${cityIncome(city)}/turn`) +
     (city.walls ? ui.stat('shield', 'Walls') : '');
   if (city.owner !== pid) return;
+  if (besieged(city)) ui.desc.innerHTML += '<div class="sel-hint">Under siege: an enemy next to the city stops its gold. Drive it off; Walls (Masonry) keep it paid.</div>';
+  else if (walled(city) && enemyAtGates(city)) ui.desc.innerHTML += '<div class="sel-hint">Enemy at the gates: your Walls keep the gold coming.</div>';
   const army = state.units.filter(u => u.owner === pid).length, cap = unitCap(pid);
   ui.desc.innerHTML += ui.stat('warrior', `Army ${army}/${cap}`);
 

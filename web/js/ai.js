@@ -53,6 +53,7 @@ function finishRound() {
   checkChronicleEnd();
   state.players.filter(p => p.alive).forEach(p => {
     p.gold += calculateIncome(p.id);
+    state.cities.filter(c => c.owner === p.id && besieged(c)).forEach(c => logEvent(p.id, 'castle', `${c.name} is under siege: no gold from it`, 'bad'));
   });
   state.units.forEach(u => {
     // Heal units that rested (didn't move or fight) in friendly territory

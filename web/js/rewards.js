@@ -9,7 +9,7 @@ const CITY_REWARDS = {
     { id: 'watchtower', name: 'Watchtower', icon: 'target', text: 'Reveal the land 4 tiles around' }
   ],
   3: [
-    { id: 'walls', name: 'Walls', icon: 'castle', text: 'Your units defend +50% here' },
+    { id: 'walls', name: 'Walls', icon: 'castle', text: 'Defend +50% here; a siege does not stop its gold' },
     { id: 'treasury', name: 'Treasury', icon: 'gold', text: '+5 gold now' }
   ],
   4: [
