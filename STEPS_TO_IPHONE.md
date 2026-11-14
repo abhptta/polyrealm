@@ -35,7 +35,7 @@ Xcode opens the **App** project.
 
 ## Step 4 — Connect your iPhone or iPad
 1. Plug the device into the Mac with a cable. Unlock it and tap **Trust** on "Trust This Computer?", enter the passcode.
-2. Turn on **Developer Mode** (iOS 16 and later): on the device **Settings → Privacy & Security → Developer Mode** → on → **Restart**. After restart, confirm **Turn On** and enter your passcode.
+2. Turn on **Developer Mode** (iOS 16 and later): on the device **Settings → Privacy & Security → Developer Mode** → on → **Restart**. After the restart, confirm the prompt to turn it on and enter your passcode.
    The Developer Mode switch only shows up after the device has been connected to Xcode — if you don't see it, do step 5 first and come back.
 3. Note: Xcode 27 can install to devices on **iOS 17 or later**.
 
