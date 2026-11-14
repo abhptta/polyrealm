@@ -324,6 +324,7 @@ function attackTile(attacker, tx, ty) {
 function renderSelectionPanel() {
   requestRender();
   updateReadyCount();
+  tutorialTick();
   const panel = document.getElementById('selection-panel');
   const badgeEl = document.getElementById('sel-badge');
   const titleEl = document.getElementById('sel-title');

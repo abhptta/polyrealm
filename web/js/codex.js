@@ -1,0 +1,38 @@
+// ==========================================
+// 8c. CODEX (in-game reference for units, research and rules)
+// ==========================================
+const UNIT_NOTES = {
+  warrior: 'Cheap, sturdy foot soldier. Available from the start.',
+  archer: 'Shoots 2 tiles away. Melee units can\'t hit back at that range.',
+  rider: 'Moves 2 tiles. Good for grabbing villages early.',
+  knight: 'Heavy cavalry: strong attack and 2 moves.',
+  spartan: 'Shield wall: +1 defence for each friendly unit next to it (up to +2). Shield bash shoves the target back a tile, so it can\'t strike back; if the tile behind is blocked, the target is pinned and takes +1 damage.',
+  dragon: 'Flies over water, mountains and units. Fire breath hits 2 tiles away and scorches every enemy next to the target for half damage. Only one Dragon per realm at a time.'
+};
+
+function codexHTML() {
+  const units = Object.keys(UNIT_TYPES).map(k => {
+    const u = UNIT_TYPES[k], tech = unitTech(k);
+    return `<div class="codex-row"><span class="sel-badge">${icon(UNIT_ICON[k])}</span><div>
+      <b>${u.name}</b> <span class="chip">${icon('gold')}${u.cost}</span>${tech ? ` <span class="chip">${icon('research')}${TECHS[tech].name}</span>` : ''}
+      <div class="codex-stats">${icon('heart')}${u.maxHp} ${icon('warrior')}${u.atk} ${icon('shield')}${u.def} ${icon('endTurn')}${u.move} ${icon('range')}${u.range}</div>
+      <p>${UNIT_NOTES[k] || ''}</p></div></div>`;
+  }).join('');
+  const techs = TECH_BRANCHES.map(col => col.map(id => `<li>${icon(TECHS[id].icon)}<b>${TECHS[id].name}</b> (tier ${TECHS[id].tier}${TECHS[id].req ? `, after ${TECHS[TECHS[id].req].name}` : ''}): ${TECHS[id].unlocks}</li>`).join('')).join('');
+  const rewards = Object.keys(CITY_REWARDS).map(l => `<li>${icon('star')}<b>Level ${l}${l === '5' ? '+' : ''}:</b> ${CITY_REWARDS[l].map(r => `${r.name} (${r.text})`).join(' or ')}</li>`).join('');
+  return `<h4>Units</h4>${units}
+    <h4>Research</h4><ul class="codex-list">${techs}</ul><p class="codex-note">Cost = tier × cities + 3 gold. Azure Imperium pays 25% less.</p>
+    <h4>City rewards</h4><ul class="codex-list">${rewards}</ul>
+    <h4>Rules</h4><ul class="codex-list">
+      <li>${icon('village')}Move onto a village, then found a city there next turn. Capture enemy cities the same way.</li>
+      <li>${icon('gold')}Cities pay gold every turn (level + capital bonus + rewards). Harvesting grows the nearest city.</li>
+      <li>${icon('mountain')}Mountains give +50% defence, forests +25% (+50% for Elves or with Forestry).</li>
+      <li>${icon('heart')}Units that rest a turn in your land heal 2 HP.</li>
+      <li>${icon('crown')}Conquest: last realm standing wins. Chronicle: highest score after ${CHRONICLE_TURNS} turns.</li></ul>`;
+}
+
+function openCodex() {
+  document.getElementById('codex-body').innerHTML = codexHTML();
+  document.getElementById('codex-screen').style.display = 'flex';
+}
+document.getElementById('btn-codex-close').onclick = () => { document.getElementById('codex-screen').style.display = 'none'; };

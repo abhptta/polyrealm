@@ -140,7 +140,7 @@ button { font: inherit; color: inherit; }
 }
 
 /* ---------- Full-screen overlays ---------- */
-#launcher-screen, #setup-screen, #gameover-screen, #error-screen, #research-screen, #menu-screen {
+#launcher-screen, #setup-screen, #gameover-screen, #error-screen, #research-screen, #menu-screen, #codex-screen {
   position: fixed;
   inset: 0;
   display: none;
@@ -261,6 +261,29 @@ button { font: inherit; color: inherit; }
 #error-screen { z-index: 200; background: rgba(6, 8, 13, 0.92); }
 #error-screen .btn { width: 100%; }
 .error-detail { font: var(--fs-xs)/1.4 ui-monospace, Menlo, monospace; color: var(--text-3, #64748b); word-break: break-word; }
+#codex-screen { z-index: 96; background: rgba(6, 8, 13, 0.86); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.codex-card { max-width: 560px; }
+.codex-card h4 { margin: var(--sp-3) 0 var(--sp-2); font-size: var(--fs-md); color: var(--gold); }
+.codex-row { display: flex; gap: var(--sp-3); align-items: flex-start; padding: var(--sp-2) 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.codex-row p, .codex-note { margin: 4px 0 0; font-size: var(--fs-sm); color: var(--text-2); line-height: 1.4; }
+.codex-row .chip .ic { width: 12px; height: 12px; }
+.codex-stats { display: flex; gap: 8px; font-size: var(--fs-xs); color: var(--text-2); align-items: center; margin-top: 4px; }
+.codex-stats .ic { width: 13px; height: 13px; }
+.codex-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); line-height: 1.4; }
+.codex-list li .ic { width: 15px; height: 15px; vertical-align: -3px; margin-right: 6px; color: var(--text); }
+.codex-list b { color: var(--text); }
+.tutorial {
+  position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--safe-t) + 66px); z-index: 85;
+  width: min(380px, calc(100vw - 24px)); background: rgba(30, 41, 70, 0.98); border: 1px solid var(--gold);
+  border-radius: var(--r-lg); padding: var(--sp-3) var(--sp-4); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: var(--sp-2);
+}
+.tutorial[hidden] { display: none; }
+.tutorial p { margin: 0; font-size: var(--fs-md); line-height: 1.4; }
+.tutorial small { color: var(--gold); font-weight: 700; letter-spacing: 1px; }
+.tutorial #btn-tut-next { align-self: flex-end; }
+.tutorial #btn-tut-next[hidden] { display: none; }
+.tut-target { animation: tut-pulse 1.4s ease-in-out infinite; box-shadow: 0 0 0 3px var(--gold); }
+@keyframes tut-pulse { 50% { box-shadow: 0 0 0 7px rgba(251, 191, 36, 0.35); } }
 #menu-screen { z-index: 91; background: rgba(6, 8, 13, 0.82); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .menu-card { max-width: 360px; gap: var(--sp-2); }
 .menu-card .btn { width: 100%; justify-content: flex-start; }

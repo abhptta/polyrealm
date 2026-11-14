@@ -25,6 +25,7 @@
         <button class="btn btn-primary" id="btn-continue" style="display:none"><i data-icon="play"></i>Continue</button>
         <button class="btn" id="btn-open-launcher">Open</button>
       </div>
+      <button class="btn btn-ghost btn-small" id="btn-launcher-codex"><i data-icon="codex"></i>How to play</button>
     </div>
   </div>
 
@@ -116,10 +117,26 @@
     <div class="setup-container menu-card">
       <div class="setup-title"><span id="menu-title">Menu</span><span class="chip" id="menu-difficulty"></span></div>
       <button class="btn btn-primary" id="btn-menu-resume"><i data-icon="play"></i>Resume</button>
-      <button class="btn" id="btn-menu-codex" hidden><i data-icon="codex"></i>Codex</button>
+      <button class="btn" id="btn-menu-codex"><i data-icon="codex"></i>Codex</button>
+      <button class="btn" id="btn-menu-tutorial"><i data-icon="flag"></i>Replay tutorial</button>
       <button class="btn" id="btn-menu-settings" hidden><i data-icon="settings"></i>Settings</button>
       <button class="btn" id="btn-feedback"><i data-icon="feedback"></i>Send feedback</button>
       <button class="btn btn-ghost" id="btn-menu-new"><i data-icon="flag"></i>New campaign</button>
+    </div>
+  </div>
+
+  <!-- Tutorial coach card -->
+  <div class="tutorial" id="tutorial" role="dialog" aria-live="polite" aria-label="Tutorial" hidden>
+    <div class="ts-head"><small id="tut-step">1 / 7</small><button class="btn btn-ghost btn-small" id="btn-tut-skip">Skip</button></div>
+    <p id="tut-text"></p>
+    <button class="btn btn-primary btn-small" id="btn-tut-next" hidden>Got it</button>
+  </div>
+
+  <!-- Codex -->
+  <div id="codex-screen" role="dialog" aria-modal="true" aria-labelledby="codex-title">
+    <div class="setup-container codex-card">
+      <div class="setup-title"><span id="codex-title">Codex</span><button class="icon-btn" id="btn-codex-close" aria-label="Close codex"><i data-icon="close"></i></button></div>
+      <div id="codex-body"></div>
     </div>
   </div>
 
@@ -167,6 +184,7 @@
   <div class="toast" id="toast"></div>
   <canvas id="gameCanvas"></canvas>
   <script src="js/config.js"></script>
+  <script src="js/prefs.js"></script>
   <script src="js/icons.js"></script>
   <script src="js/state.js"></script>
   <script src="js/map.js"></script>
@@ -178,6 +196,8 @@
   <script src="js/anim.js"></script>
   <script src="js/input.js"></script>
   <script src="js/save.js"></script>
+  <script src="js/tutorial.js"></script>
+  <script src="js/codex.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

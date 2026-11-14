@@ -41,6 +41,9 @@ $('btn-menu-new').onclick = () => {
   $('btn-setup-cancel').style.display = state.gameOver ? 'none' : '';
   showScreen('setup-screen');
 };
+$('btn-menu-codex').onclick = () => { closeMenu(); openCodex(); };
+$('btn-launcher-codex').onclick = openCodex;
+$('btn-menu-tutorial').onclick = () => { closeMenu(); startTutorial(); };
 $('menu-screen').onclick = e => { if (e.target.id === 'menu-screen') closeMenu(); };
 $('btn-setup-cancel').onclick = () => showScreen(null);
 
@@ -50,6 +53,7 @@ $('btn-start-battle').onclick = () => {
   initGame();
   showScreen(null);
   saveGame();
+  if (!prefs.tutorialDone) startTutorial();
 };
 
 $('btn-play-again').onclick = () => {

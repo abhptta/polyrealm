@@ -1,5 +1,4 @@
 // Adversarial probes used by docs/QUALITY_REVIEW.md. Each probe prints PASS/FAIL
-/* global prefs */
 // with the observed value. Run: node tools/audit.js
 const { chromium } = require('playwright-core');
 const fs = require('fs'), path = require('path');

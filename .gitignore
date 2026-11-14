@@ -4,4 +4,5 @@ node_modules/
 /test-results/
 tests/screenshots/*
 !tests/screenshots/design/
+!tests/screenshots/features/
 dist/

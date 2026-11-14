@@ -63,10 +63,12 @@ function openResearch(focusId) {
   techFocus = focusId || techFocus || Object.keys(TECHS).find(id => techState(0, id) === 'available') || 'farming';
   renderResearch();
   document.getElementById('research-screen').style.display = 'flex';
+  tutorialTick();
 }
 
 function closeResearch() {
   document.getElementById('research-screen').style.display = 'none';
+  tutorialTick();
 }
 
 function renderResearch() {

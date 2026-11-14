@@ -58,6 +58,7 @@ async function run(browser, device, map) {
   await page.waitForTimeout(200);
   check(await page.evaluate(() => devicePixelRatio === view.dpr && canvas.width === Math.round(view.w * view.dpr)), 'canvas is sized for the Retina pixel ratio');
 
+  check(await page.isVisible('#tutorial') && /capital/.test(await page.textContent('#tut-text')), 'first game starts the tutorial at step 1 (tap your capital)');
   // Tap the capital with a real touch -> city panel with training buttons
   const cap = await page.evaluate(() => state.cities[0]);
   let p = await tileScreen(page, cap.x, cap.y);
@@ -70,6 +71,9 @@ async function run(browser, device, map) {
   await page.touchscreen.tap(p.x, p.y);
   check(await page.evaluate(m => state.units.some(u => u.owner === 0 && u.x === m.x && u.y === m.y), moves[0]), 'tap on a blue tile moves the unit');
   check(await page.evaluate(() => anims.some(a => a.kind === 'move')), 'the move is animated');
+  check(await page.evaluate(() => tutorialStep === 2), 'tutorial advances by itself after tapping the capital and moving');
+  await page.tap('#btn-tut-next');
+  check(await page.evaluate(() => /Research/.test(document.getElementById('tut-text').textContent)), 'tutorial step 4 points at Research');
   p = await tileScreen(page, cap.x, cap.y);
   await page.touchscreen.tap(p.x, p.y);
   const btnBox = await page.locator('#sel-actions .act-btn').first().boundingBox();
