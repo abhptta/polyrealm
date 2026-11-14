@@ -30,8 +30,9 @@ function unitCost(playerId, typeKey) {
 }
 
 // Things that happened to the player during the AI turns (shown in the turn summary)
+// Each event belongs to one human player and waits until that player's next turn.
 const turnEvents = [];
-function logEvent(iconName, text, tone = '') { turnEvents.push({ icon: iconName, text, tone }); }
+function logEvent(pid, iconName, text, tone = '') { if (isHuman(pid)) turnEvents.push({ pid, icon: iconName, text, tone }); }
 
 const hasSkill = (unit, skill) => !!(unit.skills && unit.skills.includes(skill));
 const dragonCount = pid => state.units.filter(u => u.owner === pid && u.type === 'dragon').length;
@@ -55,10 +56,12 @@ function chebyshev(ax, ay, bx, by) {
   return Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 }
 
+// Fog is kept for the human whose turn it is (tile.explored); in pass-and-play each
+// human's fog is swapped in at the handoff (see hotseat.js).
 function revealFog(playerId) {
-  if (playerId !== 0) return;
+  if (playerId !== me()) return;
   const revealRadius = 2;
-  const sources = [...state.cities.filter(c => c.owner === 0), ...state.units.filter(u => u.owner === 0)];
+  const sources = [...state.cities.filter(c => c.owner === playerId), ...state.units.filter(u => u.owner === playerId)];
   sources.forEach(s => {
     for (let dy = -revealRadius; dy <= revealRadius; dy++) {
       for (let dx = -revealRadius; dx <= revealRadius; dx++) {
@@ -84,7 +87,7 @@ function claimTerritory(ownerId, cx, cy, r = 1) {
 // Shared by the human and the AI so both follow the same rules
 function foundCity(unit) {
   const t = state.map[unit.y][unit.x];
-  const name = state.players[unit.owner].faction.name + (unit.owner === 0 ? ' Outpost' : ' Hold');
+  const name = state.players[unit.owner].faction.name + (isHuman(unit.owner) ? ' Outpost' : ' Hold');
   t.hasVillage = false;
   state.cities.push({
     id: 'city_' + Math.random().toString(36).slice(2, 9),
@@ -94,7 +97,7 @@ function foundCity(unit) {
   animateCapture(unit.x, unit.y, state.players[unit.owner].faction.color);
   unit.moved = true;
   unit.attacked = true;
-  revealFog(0);
+  revealFog(me());
   return name;
 }
 
@@ -105,10 +108,10 @@ function captureCity(unit, city) {
   animateCapture(city.x, city.y, state.players[unit.owner].faction.color);
   unit.moved = true;
   unit.attacked = true;
-  revealFog(0);
-  if (previous === 0) {
-    showToast(`${state.players[unit.owner].faction.name} captured ${city.name}!`, 'castle');
-    logEvent('castle', `${state.players[unit.owner].faction.name} captured ${city.name}`, 'bad');
+  revealFog(me());
+  if (isHuman(previous) && previous !== unit.owner) {
+    if (previous === me()) showToast(`${state.players[unit.owner].faction.name} captured ${city.name}!`, 'castle');
+    logEvent(previous, 'castle', `${state.players[unit.owner].faction.name} captured ${city.name}`, 'bad');
   }
   checkVictory();
 }
@@ -127,7 +130,7 @@ function calculateIncome(playerId) {
       }
     }
   }
-  if (playerId === 0) return Math.max(2, income);
+  if (isHuman(playerId)) return Math.max(2, income);
   return Math.max(1, income + difficulty(playerId).income);
 }
 
@@ -138,14 +141,14 @@ function difficulty(pid) {
 }
 
 function updateHUD() {
-  const human = state.players[0];
-  const humanCities = state.cities.filter(c => c.owner === 0);
+  const human = state.players[me()];
+  const humanCities = state.cities.filter(c => c.owner === me());
   document.getElementById('hud-faction').textContent = human.faction.name;
   const realm = document.getElementById('hud-realm');
   realm.style.setProperty('--realm', human.faction.color);
   realm.style.setProperty('--realm-dark', human.faction.dark);
   document.getElementById('hud-gold').textContent = human.gold;
-  document.getElementById('hud-income').textContent = calculateIncome(0);
+  document.getElementById('hud-income').textContent = calculateIncome(me());
   document.getElementById('hud-turn').textContent = state.settings.mode === 'chronicle' ? `${state.turn}/${CHRONICLE_TURNS}` : state.turn;
   document.getElementById('hud-cities').textContent = humanCities.length;
   updateResearchDot();
@@ -159,7 +162,7 @@ function selectTile(x, y) {
   if (!tile.explored) return;
 
   // Check if clicking a valid move or attack for currently selected unit
-  if (state.selectedUnit && state.selectedUnit.owner === 0) {
+  if (state.selectedUnit && state.selectedUnit.owner === me()) {
     if (state.validMoves.some(m => m.x === x && m.y === y)) {
       moveUnit(state.selectedUnit, x, y);
       saveGame();
@@ -178,7 +181,7 @@ function selectTile(x, y) {
   state.validMoves = [];
   state.validAttacks = [];
 
-  if (unit && unit.owner === 0) {
+  if (unit && unit.owner === me()) {
     computeUnitActions(unit);
   }
 
@@ -239,7 +242,7 @@ function moveUnit(unit, nx, ny) {
   unit.moved = true;
   exploreRuins(unit);
   revealFog(unit.owner);
-  if (unit.owner === 0) {
+  if (unit.owner === me()) {
     computeUnitActions(unit);
     state.selectedTile = state.map[ny][nx];
     renderSelectionPanel();
@@ -284,7 +287,7 @@ function attackTile(attacker, tx, ty) {
   const defender = getUnitAt(tx, ty);
   if (!defender) return;
 
-  if (attacker.owner === 0) state.players[defender.owner].provoked = true; // Easy rivals fight back once attacked
+  if (isHuman(attacker.owner)) state.players[defender.owner].provoked = true; // Easy rivals fight back once attacked
   const dmgToDef = attackDamage(attacker, defender);
   defender.hp -= dmgToDef;
   attacker.attacked = true;
@@ -299,10 +302,11 @@ function attackTile(attacker, tx, ty) {
     burnt.forEach(() => creditKill(attacker));
     if (burnt.length) {
       state.units = state.units.filter(u => !burnt.includes(u));
-      if (burnt.some(u => u.owner === 0) && attacker.owner !== 0) {
-        showToast(`Dragon fire destroyed ${burnt.filter(u => u.owner === 0).length} of your units!`, 'fire');
-        logEvent('fire', `Dragon fire destroyed ${burnt.filter(u => u.owner === 0).length} of your units`, 'bad');
-      }
+      new Set(burnt.map(u => u.owner)).forEach(o => {
+        const n = burnt.filter(u => u.owner === o).length;
+        if (o === me()) showToast(`Dragon fire destroyed ${n} of your units!`, 'fire');
+        logEvent(o, 'fire', `Dragon fire destroyed ${n} of your units`, 'bad');
+      });
     }
   } else if (hasSkill(attacker, 'bash') && defender.hp > 0) {
     // Spartan shield bash: shove the target one tile back, or pin it for +1 damage
@@ -328,24 +332,22 @@ function attackTile(attacker, tx, ty) {
       attacker.y = ty;
       exploreRuins(attacker);
     }
-    if (attacker.owner === 0) showToast(`Defeated enemy ${defender.name}!`);
-    else if (defender.owner === 0) {
-      showToast(`Your ${defender.name} was destroyed by ${state.players[attacker.owner].faction.name}!`);
-      logEvent('skull', `Your ${defender.name} was destroyed by ${state.players[attacker.owner].faction.name}`, 'bad');
-    }
+    if (attacker.owner === me()) showToast(`Defeated enemy ${defender.name}!`);
+    else if (defender.owner === me()) showToast(`Your ${defender.name} was destroyed by ${state.players[attacker.owner].faction.name}!`);
+    logEvent(defender.owner, 'skull', `Your ${defender.name} was destroyed by ${state.players[attacker.owner].faction.name}`, 'bad');
   } else if (chebyshev(attacker.x, attacker.y, defender.x, defender.y) <= defender.range) {
     const dmgToAtk = counterDamage(defender);
     attacker.hp -= dmgToAtk;
     if (attacker.hp <= 0) {
       state.units = state.units.filter(u => u.id !== attacker.id);
       creditKill(defender);
-      if (defender.owner === 0) logEvent('shield', `Your ${defender.name} held and destroyed an attacking ${attacker.name}`, 'good');
+      logEvent(defender.owner, 'shield', `Your ${defender.name} held and destroyed an attacking ${attacker.name}`, 'good');
       if (state.selectedUnit === attacker) state.selectedUnit = null;
     }
   }
 
   revealFog(attacker.owner);
-  if (attacker.owner === 0) {
+  if (attacker.owner === me()) {
     state.validMoves = [];
     state.validAttacks = [];
     renderSelectionPanel();
@@ -393,7 +395,7 @@ function addCityPop(city, amount) {
     city.pop -= city.maxPop;
     city.level += 1;
     city.maxPop += 1;
-    if (city.owner === 0) showToast(`${city.name} reached level ${city.level}! Choose a reward.`, 'star');
+    if (city.owner === me()) showToast(`${city.name} reached level ${city.level}! Choose a reward.`, 'star');
     offerCityReward(city);
   }
 }

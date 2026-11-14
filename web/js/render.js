@@ -45,7 +45,7 @@ function centerCameraOn(x, y) {
 }
 
 function centerCameraOnCapital() {
-  const cap = state.cities.find(c => c.owner === 0) || state.cities[0];
+  const cap = state.cities.find(c => c.owner === me() && c.isCapital) || state.cities.find(c => c.owner === me()) || state.cities[0];
   if (!cap) return;
   const pos = gridToScreen(cap.x, cap.y);
   state.camera.x = -pos.x;
@@ -501,7 +501,7 @@ function drawCity(x, y, faction, city) {
 }
 
 function drawUnit(x, y, unit, faction) {
-  const done = unit.owner === 0 && unit.moved && unit.attacked;
+  const done = unit.owner === me() && unit.moved && unit.attacked;
   const lunge = unitLunge(unit);
   x += lunge.x; y += lunge.y;
   ctx.save();
@@ -532,7 +532,7 @@ function drawUnit(x, y, unit, faction) {
   ctx.fill();
   drawIcon(UNIT_ICON[unit.type], x, cy - 1, 14, faction.dark);
   // Own unit that can still act: bright ring
-  if (unit.owner === 0 && !unit.moved && !unit.attacked) {
+  if (unit.owner === me() && !unit.moved && !unit.attacked) {
     ctx.beginPath();
     ctx.arc(x, cy - 0.5, 14.5, 0, Math.PI * 2);
     ctx.strokeStyle = 'rgba(255,255,255,0.9)';
@@ -565,7 +565,7 @@ function readyRing(x, y, rx, ry) {
 }
 
 function drawEliteUnit(x, y, unit, faction) {
-  const ready = unit.owner === 0 && !unit.moved && !unit.attacked;
+  const ready = unit.owner === me() && !unit.moved && !unit.attacked;
   if (unit.type === 'spartan') {
     ctx.beginPath();
     ctx.ellipse(x, y + 1, 13, 5.5, 0, 0, Math.PI * 2);

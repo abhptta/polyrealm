@@ -29,7 +29,7 @@ function applyCityReward(city, id) {
   else if (id === 'treasury') p.gold += 5;
   else if (id === 'walls') city.walls = true;
   else if (id === 'growth') addCityPop(city, 3);
-  else if (id === 'watchtower' && city.owner === 0) revealAround(city.x, city.y, 4);
+  else if (id === 'watchtower' && city.owner === me()) revealAround(city.x, city.y, 4);
   else if (id === 'borders') claimTerritory(city.owner, city.x, city.y, 2);
   else if (id === 'champion') {
     const spot = [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]
@@ -42,14 +42,14 @@ function applyCityReward(city, id) {
 
 // Called when a city reaches a new level
 function offerCityReward(city) {
-  if (city.owner !== 0) {
+  if (!isHuman(city.owner)) {
     const threatened = state.units.some(u => u.owner !== city.owner && chebyshev(u.x, u.y, city.x, city.y) <= 3);
     const pick = { 2: 'workshop', 3: threatened ? 'walls' : 'treasury', 4: 'borders', 5: 'champion' }[Math.min(city.level, 5)];
     applyCityReward(city, pick);
     return;
   }
   city.pendingRewards = [...(city.pendingRewards || []), city.level];
-  logEvent('star', `${city.name} reached level ${city.level}: choose a reward`, 'good');
+  logEvent(city.owner, 'star', `${city.name} reached level ${city.level}: choose a reward`, 'good');
 }
 
 function chooseCityReward(city, id) {
@@ -87,9 +87,15 @@ function playerFinalScore() {
 // Chronicle ends after CHRONICLE_TURNS: you win if your realm has the highest score
 function checkChronicleEnd() {
   if (state.gameOver || state.settings.mode !== 'chronicle' || state.turn <= CHRONICLE_TURNS) return;
-  const mine = realmScore(0);
-  const best = Math.max(...state.players.filter(p => p.id !== 0 && p.alive).map(p => realmScore(p.id)), 0);
-  state.gameOver = mine >= best ? 'victory' : 'defeat';
+  const alive = state.players.filter(p => p.alive);
+  const top = alive.reduce((a, b) => (realmScore(b.id) > realmScore(a.id) ? b : a));
+  state.winner = top.id;
+  if (hotseat()) state.gameOver = top.isHuman ? 'victory' : 'defeat';
+  else {
+    const mine = realmScore(0);
+    const best = Math.max(...state.players.filter(p => p.id !== 0 && p.alive).map(p => realmScore(p.id)), 0);
+    state.gameOver = mine >= best ? 'victory' : 'defeat';
+  }
   state.turn = CHRONICLE_TURNS;
 }
 
@@ -112,10 +118,8 @@ function creditKill(unit) {
   unit.veteran = true;
   unit.maxHp += VETERAN_HP;
   unit.hp = unit.maxHp;
-  if (unit.owner === 0) {
-    showToast(`Your ${unit.name} is now a Veteran: +${VETERAN_HP} max HP, fully healed`, 'star');
-    logEvent('star', `Your ${unit.name} became a Veteran`, 'good');
-  }
+  if (unit.owner === me()) showToast(`Your ${unit.name} is now a Veteran: +${VETERAN_HP} max HP, fully healed`, 'star');
+  logEvent(unit.owner, 'star', `Your ${unit.name} became a Veteran`, 'good');
 }
 
 // ---- Ancient ruins ----
@@ -144,8 +148,8 @@ function exploreRuins(unit) {
   if (find === 'gold') p.gold += 10;
   if (find === 'tech') { p.techs.push(techs[0]); detail = `the secrets of ${TECHS[techs[0]].name}`; }
   if (find === 'maps') {
-    if (pid === 0) {
-      for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (inBounds(t.x + dx, t.y + dy)) state.map[t.y + dy][t.x + dx].explored = true;
+    if (isHuman(pid)) {
+      if (pid === me()) for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (inBounds(t.x + dx, t.y + dy)) state.map[t.y + dy][t.x + dx].explored = true;
     } else p.gold += 5; // rivals don't use fog, so maps are worth gold to them
   }
   if (find === 'recruit') {
@@ -154,7 +158,7 @@ function exploreRuins(unit) {
     w.moved = true; w.attacked = true;
   }
   animateCapture(t.x, t.y, '#fbbf24');
-  if (pid === 0) {
+  if (pid === me()) {
     showToast(`Ancient ruins: ${detail}!`, 'ruins');
     if (typeof updateHUD === 'function' && state.players.length) updateHUD();
   }

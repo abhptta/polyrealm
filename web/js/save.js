@@ -22,7 +22,10 @@ function saveGame() {
     map: state.map,
     units: state.units,
     cities: state.cities,
-    players: state.players.map(p => ({ id: p.id, factionId: p.faction.id, isHuman: p.isHuman, gold: p.gold, alive: p.alive, techs: p.techs, provoked: !!p.provoked })),
+    players: state.players.map(p => ({ id: p.id, factionId: p.faction.id, isHuman: p.isHuman, gold: p.gold, alive: p.alive, techs: p.techs, provoked: !!p.provoked, goldMark: p.goldMark })),
+    current: state.current || 0,
+    handoff: !!state.handoff,
+    fog: state.fog || null,
     camera: state.camera
   };
   try {
@@ -59,6 +62,7 @@ function validateSave(d) {
   if (!Array.isArray(d.cities) || d.cities.some(c => !onMap(c) || !isInt(c.level) || (c.pendingRewards && !Array.isArray(c.pendingRewards)))) problems.push('cities');
   if (d.settings && d.settings.mode && !['domination', 'chronicle'].includes(d.settings.mode)) problems.push('settings');
   if (!isInt(d.turn) || d.turn < 1) problems.push('turn');
+  if (d.current != null && (!isInt(d.current) || !Array.isArray(d.players) || !d.players[d.current] || !d.players[d.current].isHuman)) problems.push('current');
   return problems;
 }
 
@@ -100,6 +104,10 @@ function loadGame() {
     cities: data.cities,
     players: data.players.map(p => ({ ...p, faction: FACTIONS.find(f => f.id === p.factionId) })),
     camera: data.camera || state.camera,
+    current: data.current || 0,
+    handoff: !!data.handoff,
+    fog: data.fog || null,
+    winner: null,
     selectedTile: null,
     selectedUnit: null,
     validMoves: [],
@@ -107,7 +115,8 @@ function loadGame() {
   });
   updateHUD();
   renderSelectionPanel();
-  showToast(`Welcome back — turn ${state.turn}`);
+  if (state.handoff) showHandoff(); // never reveal a pass-and-play board before the right player is ready
+  else showToast(`Welcome back — turn ${state.turn}`);
   return true;
 }
 

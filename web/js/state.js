@@ -25,6 +25,8 @@ const state = {
 // The human whose turn it is (and whose view is shown). 0 in single-player games;
 // in pass-and-play it changes at each handoff.
 function me() { return state.current || 0; }
+const isHuman = pid => !!(state.players[pid] && state.players[pid].isHuman);
+const hotseat = () => state.players.filter(p => p.isHuman).length > 1;
 
 const canvas = document.getElementById('gameCanvas');
 // The renderer points ctx at an offscreen canvas while it builds the terrain cache

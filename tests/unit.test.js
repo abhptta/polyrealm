@@ -544,3 +544,41 @@ test('setup: 1 to 5 rivals and Small/Medium/Large boards; Medium keeps the conce
   });
   assert.deepEqual(r, [[30, 4, true], [24, 4, true], [22, 2, true], [32, 6, true], [18, 6, true]]);
 });
+
+test('pass-and-play: turns go human -> human -> AI, each human keeps their own fog, saves keep the handoff', async () => {
+  const r = await world(() => {
+    state.players.push({ id: 2, faction: FACTIONS[2], isHuman: false, gold: 10, alive: true, techs: [] });
+    state.players[1].isHuman = true;
+    state.cities.push({ id: 'c2', name: 'C2', x: 1, y: 8, owner: 2, level: 1, pop: 0, maxPop: 2, isCapital: true });
+    state.map.forEach(row => row.forEach(t => { t.explored = false; }));
+    spawnUnit(0, 'warrior', 1, 1); spawnUnit(1, 'warrior', 8, 8);
+    revealFog(0);
+    const out = { start: [me(), state.map[1][1].explored, state.map[8][8].explored] };
+    endTurn();
+    out.afterP0 = [me(), state.handoff, state.turn, state.map[8][8].explored, state.map[1][1].explored];
+    saveGame();
+    const saved = readSave();
+    out.saved = [saved.current, saved.handoff];
+    document.getElementById('btn-handoff-ready').click();
+    out.ready = [state.handoff, document.getElementById('handoff-screen').style.display];
+    endTurn(); // player 1 ends -> AI (2) plays -> new round -> back to player 0
+    out.afterP1 = [me(), state.handoff, state.turn, state.map[1][1].explored, state.map[8][8].explored];
+    return out;
+  });
+  assert.deepEqual(r.start, [0, true, false]);
+  assert.deepEqual(r.afterP0, [1, true, 1, true, false], 'player 1 sees their own land, not player 0');
+  assert.deepEqual(r.saved, [1, true]);
+  assert.deepEqual(r.ready, [false, 'none']);
+  assert.deepEqual(r.afterP1, [0, true, 2, true, false], 'back to player 0 with their fog, next round');
+});
+
+test('pass-and-play: a human who loses all cities is out, the last human standing wins', async () => {
+  const r = await world(() => {
+    state.players[1].isHuman = true;
+    spawnUnit(0, 'warrior', 7, 7);
+    const u = getUnitAt(7, 7);
+    captureCity(u, state.cities[1]);
+    return { over: state.gameOver, winner: state.winner };
+  });
+  assert.deepEqual(r, { over: 'victory', winner: 0 });
+});

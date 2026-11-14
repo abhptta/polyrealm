@@ -25,7 +25,12 @@ function initGame() {
   const N = (MAP_SIZES[selectedMapMode] || MAP_SIZES.continental)[state.settings.size] || 24;
   state.gridSize = N;
   const rivals = Math.min(FACTIONS.length - 1, Math.max(1, state.settings.opponents));
-  const humans = 1; // pass-and-play comes in the next commit
+  const humans = Math.min(rivals + 1, Math.max(1, state.settings.humans));
+  state.current = 0;
+  state.handoff = false;
+  state.fog = null;
+  state.winner = null;
+  turnEvents.length = 0;
   state.map = [];
   state.units = [];
   state.cities = [];

@@ -3,9 +3,9 @@
 // ==========================================
 const TUTORIAL = [
   { text: 'Welcome! This is your capital, marked with a crown. Tap it.',
-    done: () => { const cap = state.cities.find(c => c.owner === 0 && c.isCapital); return !!(cap && state.selectedTile && state.selectedTile.x === cap.x && state.selectedTile.y === cap.y); } },
+    done: () => { const cap = state.cities.find(c => c.owner === me() && c.isCapital); return !!(cap && state.selectedTile && state.selectedTile.x === cap.x && state.selectedTile.y === cap.y); } },
   { text: 'Your first unit stands on the capital. The dots show where it can go: tap one to move.',
-    done: () => state.units.some(u => u.owner === 0 && u.moved) },
+    done: () => state.units.some(u => u.owner === me() && u.moved) },
   { text: 'Houses on the map are villages. Move a unit onto one, and on your next turn tap Found City to grow your realm.', button: 'Got it' },
   { text: 'Research unlocks new units and ways to harvest the land. Open Research.', target: 'btn-research',
     done: () => document.getElementById('research-screen').style.display === 'flex' },

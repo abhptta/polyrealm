@@ -1,31 +1,50 @@
 // ==========================================
 // 5. END TURN, AI OPPONENTS & VICTORY
 // ==========================================
+// The current human ends their turn. Every realm after them plays (the AI acts at
+// once) until the next human is reached; passing the last realm starts a new round.
 function endTurn() {
   if (state.gameOver) return;
-  turnEvents.length = 0;
-  const goldBefore = state.players[0].gold;
+  const cur = me();
+  // Events from this player's own turn were seen live; drop them
+  for (let i = turnEvents.length - 1; i >= 0; i--) if (turnEvents[i].pid === cur) turnEvents.splice(i, 1);
+  state.players[cur].goldMark = state.players[cur].gold;
 
-  for (let pid = 1; pid < state.players.length; pid++) {
-    if (state.players[pid].alive) runAITurn(pid);
+  let pid = cur + 1;
+  for (;;) {
+    if (pid >= state.players.length) {
+      checkVictory();
+      if (state.gameOver) break;
+      finishRound();
+      if (state.gameOver) break;
+      pid = 0;
+    }
+    const p = state.players[pid];
+    if (p.alive && p.isHuman) break;
+    if (p.alive) runAITurn(pid);
     if (state.gameOver) break;
+    pid++;
   }
   checkVictory();
-  finishRound();
 
   state.selectedUnit = null;
   state.selectedTile = null;
   state.validMoves = [];
   state.validAttacks = [];
-  revealFog(0);
+  if (!state.gameOver && pid !== cur) beginHandoff(pid); // pass-and-play: hide the board first
+  revealFog(me());
   updateHUD();
   renderSelectionPanel();
   saveGame();
   if (state.gameOver) showGameOver();
-  else {
-    showTurnBanner(state.turn);
-    showTurnSummary(state.players[0].gold - goldBefore);
-  }
+  else if (!state.handoff) startPlayerTurn();
+}
+
+// Banner + summary for the player whose turn it now is
+function startPlayerTurn() {
+  const p = state.players[me()];
+  showTurnBanner(state.turn);
+  showTurnSummary(p.goldMark == null ? 0 : p.gold - p.goldMark);
 }
 
 // End of a round: next turn number, income for every realm, resting units heal
@@ -47,12 +66,15 @@ function finishRound() {
 
 // What happened since you pressed End Turn, plus what you can do now
 function showTurnSummary(goldGained) {
-  const items = [{ icon: 'gold', text: `+${goldGained} gold (now ${state.players[0].gold})`, tone: '' }, ...turnEvents];
+  const pid = me();
+  const mine = turnEvents.filter(e => e.pid === pid);
+  for (let i = turnEvents.length - 1; i >= 0; i--) if (turnEvents[i].pid === pid) turnEvents.splice(i, 1);
+  const items = [{ icon: 'gold', text: `+${goldGained} gold (now ${state.players[pid].gold})`, tone: '' }, ...mine];
   const ready = readyUnits().length;
   if (ready) items.push({ icon: 'next', text: `${ready} unit${ready > 1 ? 's' : ''} ready to act`, tone: '' });
-  const affordable = Object.keys(TECHS).filter(id => techState(0, id) === 'available' && techCost(0, id) <= state.players[0].gold);
+  const affordable = Object.keys(TECHS).filter(id => techState(pid, id) === 'available' && techCost(pid, id) <= state.players[pid].gold);
   if (affordable.length) items.push({ icon: 'research', text: `You can research ${TECHS[affordable[0]].name}${affordable.length > 1 ? ` and ${affordable.length - 1} more` : ''}`, tone: 'good' });
-  document.getElementById('ts-title').textContent = `Turn ${state.turn}`;
+  document.getElementById('ts-title').textContent = hotseat() ? `Turn ${state.turn} · ${state.players[pid].faction.name}` : `Turn ${state.turn}`;
   document.getElementById('ts-list').innerHTML = items.map(i => `<li class="${i.tone}">${icon(i.icon)}<span>${i.text}</span></li>`).join('');
   const el = document.getElementById('turn-summary');
   el.hidden = false;
@@ -65,7 +87,7 @@ canvas.addEventListener('pointerdown', hideTurnSummary);
 
 // Own units that can still move or attack this turn
 function readyUnits() {
-  return state.units.filter(u => u.owner === 0 && (!u.moved || (!u.attacked && getAttackTargets(u).length > 0)));
+  return state.units.filter(u => u.owner === me() && (!u.moved || (!u.attacked && getAttackTargets(u).length > 0)));
 }
 
 let nextUnitIndex = 0;
@@ -149,7 +171,7 @@ function runAITurn(pid) {
 
     const dist = (a, b) => chebyshev(a.x, a.y, b.x, b.y);
     // Hard rivals treat the player's things as closer than they are (they hunt you)
-    const score = t => dist(t, unit) - (D.huntHuman && t.owner === 0 ? 3 : 0);
+    const score = t => dist(t, unit) - (D.huntHuman && isHuman(t.owner) ? 3 : 0);
     const goal = targets.reduce((best, t) => (score(t) < score(best) ? t : best));
     const options = getReachableTiles(unit);
     if (options.length === 0) return;
@@ -255,7 +277,7 @@ function aiPlanResearch(pid) {
 // Easy rivals stay calm early: they only go after the player near their own cities.
 function aiMayTarget(pid, thing) {
   const D = difficulty(pid);
-  if (thing.owner !== 0 || state.turn > D.calmTurns || state.players[pid].provoked) return true;
+  if (!isHuman(thing.owner) || state.turn > D.calmTurns || state.players[pid].provoked) return true;
   return state.cities.some(c => c.owner === pid && chebyshev(c.x, c.y, thing.x, thing.y) <= 2);
 }
 
@@ -288,8 +310,9 @@ function checkVictory() {
   if (state.gameOver) return;
   eliminateRealms();
   if (state.simulation) return; // AI-vs-AI runs (tools/ai-sim.js) play on until one realm is left
-  if (!state.players[0].alive) state.gameOver = 'defeat';
-  else if (state.players.every(p => p.id === 0 || !p.alive)) state.gameOver = 'victory';
+  const alive = state.players.filter(p => p.alive);
+  if (!alive.some(p => p.isHuman)) state.gameOver = 'defeat';
+  else if (alive.length === 1) { state.gameOver = 'victory'; state.winner = alive[0].id; }
   if (state.gameOver) {
     state.selectedUnit = null;
     state.validMoves = [];
@@ -302,7 +325,8 @@ function eliminateRealms() {
     if (p.alive && !state.cities.some(c => c.owner === p.id)) {
       p.alive = false;
       state.units = state.units.filter(u => u.owner !== p.id);
-      if (p.id !== 0) { showToast(`${p.faction.name} has been eliminated!`, 'skull'); logEvent('skull', `${p.faction.name} has been eliminated`, 'good'); }
+      if (p.id !== me()) showToast(`${p.faction.name} has been eliminated!`, 'skull');
+      state.players.forEach(h => { if (h !== p && h.alive) logEvent(h.id, 'skull', `${p.faction.name} has been eliminated`, 'good'); });
     }
   });
 }

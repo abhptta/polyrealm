@@ -20,7 +20,7 @@ function refreshLauncher() {
 }
 
 $('btn-continue').onclick = () => {
-  if (loadGame()) showScreen(null);
+  if (loadGame()) { showScreen(null); if (state.handoff) showHandoff(); }
   else { refreshLauncher(); showToast('Could not load the saved game.'); }
 };
 
@@ -55,7 +55,8 @@ $('btn-start-battle').onclick = () => {
   initGame();
   showScreen(null);
   saveGame();
-  if (!prefs.tutorialDone) startTutorial();
+  if (!prefs.tutorialDone && !hotseat()) startTutorial();
+  if (hotseat()) showToast(`${state.players[0].faction.name} goes first. Pass the device after each turn.`, 'flag');
 };
 
 $('btn-play-again').onclick = () => {
@@ -66,24 +67,25 @@ $('btn-view-map').onclick = () => showScreen(null);
 
 function showGameOver() {
   const won = state.gameOver === 'victory';
-  const me = state.players[0];
+  // Pass-and-play: the screen celebrates the winning player
+  const hero = hotseat() && state.winner != null ? state.players[state.winner] : state.players[0];
   const emblem = $('gameover-emblem');
   emblem.innerHTML = icon(won ? 'trophy' : 'skull');
   emblem.className = 'gameover-emblem ' + (won ? 'won' : 'lost');
-  $('gameover-title').textContent = won ? 'Victory' : 'Defeat';
+  $('gameover-title').textContent = won ? (hotseat() ? `${hero.faction.name} wins` : 'Victory') : 'Defeat';
   $('gameover-desc').textContent = won
-    ? `${me.faction.name} rules the realm.`
-    : `Your last city fell. The realm of ${me.faction.name} is no more.`;
+    ? `${hero.faction.name} rules the realm.`
+    : `Your last city fell. The realm of ${hero.faction.name} is no more.`;
   const stat = (name, label, value) => `<div class="go-stat">${icon(name)}<b>${value}</b><small>${label}</small></div>`;
-  const score = playerFinalScore();
-  const best = recordBestScore(score);
+  const score = hotseat() ? realmScore(hero.id) : playerFinalScore();
+  const best = hotseat() ? score : recordBestScore(score); // best score is for solo games
   if (state.settings.mode === 'chronicle') {
-    $('gameover-title').textContent = won ? 'Chronicle won' : (me.alive ? 'Chronicle complete' : 'Defeat');
-    if (me.alive) $('gameover-desc').textContent = won ? `${me.faction.name} leads the realms after ${CHRONICLE_TURNS} turns.` : `Another realm outscored ${me.faction.name}. Try again!`;
+    $('gameover-title').textContent = won ? 'Chronicle won' : (hero.alive ? 'Chronicle complete' : 'Defeat');
+    if (hero.alive) $('gameover-desc').textContent = won ? `${hero.faction.name} leads the realms after ${CHRONICLE_TURNS} turns.` : `Another realm outscored ${hero.faction.name}. Try again!`;
   }
   $('gameover-stats').innerHTML =
     stat('turn', 'Turns', state.turn) +
-    stat('castle', 'Cities', state.cities.filter(c => c.owner === 0).length) +
+    stat('castle', 'Cities', state.cities.filter(c => c.owner === hero.id).length) +
     stat('star', `Score · best ${best}`, score);
   showScreen('gameover-screen');
 }
@@ -102,7 +104,7 @@ if (APP_CONFIG.DEV_MODE) {
   dev.textContent = 'DEV';
   dev.onclick = () => {
     state.map.forEach(row => row.forEach(t => { t.explored = true; }));
-    state.players[0].gold += 10;
+    state.players[me()].gold += 10;
     updateHUD();
   };
   $('btn-center').before(dev);

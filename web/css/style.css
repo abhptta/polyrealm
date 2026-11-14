@@ -141,7 +141,7 @@ button { font: inherit; color: inherit; }
 }
 
 /* ---------- Full-screen overlays ---------- */
-#launcher-screen, #setup-screen, #gameover-screen, #error-screen, #research-screen, #menu-screen, #codex-screen, #settings-screen {
+#launcher-screen, #setup-screen, #gameover-screen, #error-screen, #research-screen, #menu-screen, #codex-screen, #settings-screen, #handoff-screen {
   position: fixed;
   inset: 0;
   display: none;
@@ -577,3 +577,11 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---------- Pass-and-play handoff (opaque: the board must not show through) ---------- */
+#handoff-screen { z-index: 96; background: radial-gradient(circle at 50% 35%, #172033, #06080d 70%); }
+.handoff-card { max-width: 400px; text-align: center; align-items: center; gap: var(--sp-3); animation: pop-in 0.35s var(--ease); }
+.handoff-crest { width: 88px; height: 88px; border-radius: 50%; font-size: 44px; display: flex; align-items: center; justify-content: center;
+  color: var(--realm-dark); background: radial-gradient(circle at 35% 30%, #fff, var(--realm) 60%); box-shadow: 0 0 40px color-mix(in srgb, var(--realm) 45%, transparent); }
+.handoff-kicker { font-size: var(--fs-sm); color: var(--text-2); text-transform: uppercase; letter-spacing: 0.08em; }
+#handoff-screen .btn { width: 100%; }

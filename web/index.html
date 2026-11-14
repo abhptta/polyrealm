@@ -81,7 +81,7 @@
           <button class="seg-btn selected" role="radio" aria-checked="true" data-size="m"><b>Medium</b><small id="size-m">30×30</small></button>
           <button class="seg-btn" role="radio" aria-checked="false" data-size="l"><b>Large</b><small id="size-l">36×36 · epic</small></button>
         </div>
-        <div class="seg seg-gap" role="radiogroup" aria-label="Players on this device" id="humans-seg" hidden>
+        <div class="seg seg-gap" role="radiogroup" aria-label="Players on this device" id="humans-seg">
           <button class="seg-btn selected" role="radio" aria-checked="true" data-humans="1"><b>Solo</b><small>You against the AI</small></button>
           <button class="seg-btn" role="radio" aria-checked="false" data-humans="2"><b>2 players</b><small>Pass and play</small></button>
           <button class="seg-btn" role="radio" aria-checked="false" data-humans="3"><b>3 players</b><small>Pass and play</small></button>
@@ -202,6 +202,17 @@
     </div>
   </div>
 
+  <!-- Pass-and-play handoff: fully hides the board until the next player is ready -->
+  <div id="handoff-screen" role="dialog" aria-modal="true" aria-labelledby="handoff-title">
+    <div class="setup-container handoff-card">
+      <span class="realm-crest handoff-crest" id="handoff-crest"></span>
+      <div class="handoff-kicker">Pass the device to</div>
+      <div class="gameover-title" id="handoff-title">Rohan</div>
+      <div class="sel-meta" id="handoff-desc">Turn 2. The other player should look away.</div>
+      <button class="btn btn-primary btn-large" id="btn-handoff-ready"><i data-icon="play"></i>Start my turn</button>
+    </div>
+  </div>
+
   <!-- Game over -->
   <div id="gameover-screen">
     <div class="setup-container gameover-card">
@@ -240,6 +251,7 @@
   <script src="js/anim.js"></script>
   <script src="js/input.js"></script>
   <script src="js/save.js"></script>
+  <script src="js/hotseat.js"></script>
   <script src="js/tutorial.js"></script>
   <script src="js/codex.js"></script>
   <script src="js/main.js"></script>
