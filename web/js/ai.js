@@ -3,6 +3,8 @@
 // ==========================================
 function endTurn() {
   if (state.gameOver) return;
+  turnEvents.length = 0;
+  const goldBefore = state.players[0].gold;
 
   for (let pid = 1; pid < state.players.length; pid++) {
     if (state.players[pid].alive) runAITurn(pid);
@@ -34,7 +36,52 @@ function endTurn() {
   renderSelectionPanel();
   saveGame();
   if (state.gameOver) showGameOver();
-  else showTurnBanner(state.turn);
+  else {
+    showTurnBanner(state.turn);
+    showTurnSummary(state.players[0].gold - goldBefore);
+  }
+}
+
+// What happened since you pressed End Turn, plus what you can do now
+function showTurnSummary(goldGained) {
+  const items = [{ icon: 'gold', text: `+${goldGained} gold (now ${state.players[0].gold})`, tone: '' }, ...turnEvents];
+  const ready = readyUnits().length;
+  if (ready) items.push({ icon: 'next', text: `${ready} unit${ready > 1 ? 's' : ''} ready to act`, tone: '' });
+  const affordable = Object.keys(TECHS).filter(id => techState(0, id) === 'available' && techCost(0, id) <= state.players[0].gold);
+  if (affordable.length) items.push({ icon: 'research', text: `You can research ${TECHS[affordable[0]].name}${affordable.length > 1 ? ` and ${affordable.length - 1} more` : ''}`, tone: 'good' });
+  document.getElementById('ts-title').textContent = `Turn ${state.turn}`;
+  document.getElementById('ts-list').innerHTML = items.map(i => `<li class="${i.tone}">${icon(i.icon)}<span>${i.text}</span></li>`).join('');
+  const el = document.getElementById('turn-summary');
+  el.hidden = false;
+  clearTimeout(el._timer);
+  el._timer = setTimeout(hideTurnSummary, 6000);
+}
+function hideTurnSummary() { document.getElementById('turn-summary').hidden = true; }
+document.getElementById('btn-ts-close').onclick = hideTurnSummary;
+canvas.addEventListener('pointerdown', hideTurnSummary);
+
+// Own units that can still move or attack this turn
+function readyUnits() {
+  return state.units.filter(u => u.owner === 0 && (!u.moved || (!u.attacked && getAttackTargets(u).length > 0)));
+}
+
+let nextUnitIndex = 0;
+function selectNextUnit() {
+  const list = readyUnits();
+  if (!list.length) { showToast('All units have acted. End the turn when ready.', 'endTurn'); return; }
+  const u = list[nextUnitIndex++ % list.length];
+  hideTurnSummary();
+  centerCameraOn(u.x, u.y);
+  selectTile(u.x, u.y);
+}
+document.getElementById('btn-next-unit').onclick = selectNextUnit;
+
+function updateReadyCount() {
+  const n = state.map.length ? readyUnits().length : 0;
+  const badge = document.getElementById('ready-count');
+  badge.hidden = n === 0;
+  badge.textContent = n;
+  document.getElementById('btn-next-unit').setAttribute('aria-label', `Next unit that can act (${n} ready)`);
 }
 
 document.getElementById('btn-end-turn').onclick = endTurn;
@@ -158,7 +205,7 @@ function checkVictory() {
     if (p.alive && !state.cities.some(c => c.owner === p.id)) {
       p.alive = false;
       state.units = state.units.filter(u => u.owner !== p.id);
-      if (p.id !== 0) showToast(`${p.faction.name} has been eliminated!`, 'skull');
+      if (p.id !== 0) { showToast(`${p.faction.name} has been eliminated!`, 'skull'); logEvent('skull', `${p.faction.name} has been eliminated`, 'good'); }
     }
   });
   if (!state.players[0].alive) state.gameOver = 'defeat';

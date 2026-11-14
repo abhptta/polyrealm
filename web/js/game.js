@@ -29,6 +29,10 @@ function unitCost(playerId, typeKey) {
   return UNIT_TYPES[typeKey].cost - (cheap ? 1 : 0);
 }
 
+// Things that happened to the player during the AI turns (shown in the turn summary)
+const turnEvents = [];
+function logEvent(iconName, text, tone = '') { turnEvents.push({ icon: iconName, text, tone }); }
+
 const hasSkill = (unit, skill) => !!(unit.skills && unit.skills.includes(skill));
 const dragonCount = pid => state.units.filter(u => u.owner === pid && u.type === 'dragon').length;
 
@@ -102,7 +106,10 @@ function captureCity(unit, city) {
   unit.moved = true;
   unit.attacked = true;
   revealFog(0);
-  if (previous === 0) showToast(`${state.players[unit.owner].faction.name} captured ${city.name}!`, 'castle');
+  if (previous === 0) {
+    showToast(`${state.players[unit.owner].faction.name} captured ${city.name}!`, 'castle');
+    logEvent('castle', `${state.players[unit.owner].faction.name} captured ${city.name}`, 'bad');
+  }
   checkVictory();
 }
 
@@ -140,6 +147,7 @@ function updateHUD() {
   document.getElementById('hud-turn').textContent = state.turn;
   document.getElementById('hud-cities').textContent = humanCities.length;
   updateResearchDot();
+  updateReadyCount();
   requestRender();
 }
 
@@ -263,7 +271,10 @@ function attackTile(attacker, tx, ty) {
     const burnt = splash.filter(u => u.hp <= 0);
     if (burnt.length) {
       state.units = state.units.filter(u => !burnt.includes(u));
-      if (burnt.some(u => u.owner === 0) && attacker.owner !== 0) showToast(`Dragon fire destroyed ${burnt.filter(u => u.owner === 0).length} of your units!`, 'fire');
+      if (burnt.some(u => u.owner === 0) && attacker.owner !== 0) {
+        showToast(`Dragon fire destroyed ${burnt.filter(u => u.owner === 0).length} of your units!`, 'fire');
+        logEvent('fire', `Dragon fire destroyed ${burnt.filter(u => u.owner === 0).length} of your units`, 'bad');
+      }
     }
   } else if (hasSkill(attacker, 'bash') && defender.hp > 0) {
     // Spartan shield bash: shove the target one tile back, or pin it for +1 damage
@@ -288,12 +299,16 @@ function attackTile(attacker, tx, ty) {
       attacker.y = ty;
     }
     if (attacker.owner === 0) showToast(`Defeated enemy ${defender.name}!`);
-    else if (defender.owner === 0) showToast(`Your ${defender.name} was destroyed by ${state.players[attacker.owner].faction.name}!`);
+    else if (defender.owner === 0) {
+      showToast(`Your ${defender.name} was destroyed by ${state.players[attacker.owner].faction.name}!`);
+      logEvent('skull', `Your ${defender.name} was destroyed by ${state.players[attacker.owner].faction.name}`, 'bad');
+    }
   } else if (chebyshev(attacker.x, attacker.y, defender.x, defender.y) <= defender.range) {
     const dmgToAtk = Math.max(1, Math.round((unitDefence(defender) * (defender.hp / defender.maxHp)) * 1.8));
     attacker.hp -= dmgToAtk;
     if (attacker.hp <= 0) {
       state.units = state.units.filter(u => u.id !== attacker.id);
+      if (defender.owner === 0) logEvent('shield', `Your ${defender.name} held and destroyed an attacking ${attacker.name}`, 'good');
       if (state.selectedUnit === attacker) state.selectedUnit = null;
     }
   }
@@ -308,6 +323,7 @@ function attackTile(attacker, tx, ty) {
 
 function renderSelectionPanel() {
   requestRender();
+  updateReadyCount();
   const panel = document.getElementById('selection-panel');
   const badgeEl = document.getElementById('sel-badge');
   const titleEl = document.getElementById('sel-title');

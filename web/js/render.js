@@ -37,6 +37,13 @@ function screenToGrid(sx, sy) {
   return best;
 }
 
+function centerCameraOn(x, y) {
+  const pos = gridToScreen(x, y);
+  state.camera.x = -pos.x;
+  state.camera.y = -pos.y;
+  requestRender();
+}
+
 function centerCameraOnCapital() {
   const cap = state.cities.find(c => c.owner === 0) || state.cities[0];
   if (!cap) return;

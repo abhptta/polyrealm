@@ -101,10 +101,28 @@
       <div class="action-bar">
         <button class="icon-btn" id="btn-research" aria-label="Research"><i data-icon="research"></i><span class="dot" id="research-dot" hidden></span></button>
         <button class="icon-btn" id="btn-center" aria-label="Centre on capital"><i data-icon="target"></i></button>
-        <button class="icon-btn" id="btn-feedback" aria-label="Send feedback"><i data-icon="feedback"></i></button>
+        <button class="icon-btn" id="btn-next-unit" aria-label="Next unit that can act"><i data-icon="next"></i><span class="badge" id="ready-count" hidden>0</span></button>
         <button class="end-turn-btn" id="btn-end-turn"><span>End Turn</span><i data-icon="endTurn"></i></button>
       </div>
     </div>
+  </div>
+
+  <!-- In-game menu -->
+  <div id="menu-screen" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+    <div class="setup-container menu-card">
+      <div class="setup-title"><span id="menu-title">Menu</span><span class="chip" id="menu-difficulty"></span></div>
+      <button class="btn btn-primary" id="btn-menu-resume"><i data-icon="play"></i>Resume</button>
+      <button class="btn" id="btn-menu-codex" hidden><i data-icon="codex"></i>Codex</button>
+      <button class="btn" id="btn-menu-settings" hidden><i data-icon="settings"></i>Settings</button>
+      <button class="btn" id="btn-feedback"><i data-icon="feedback"></i>Send feedback</button>
+      <button class="btn btn-ghost" id="btn-menu-new"><i data-icon="flag"></i>New campaign</button>
+    </div>
+  </div>
+
+  <!-- Turn summary -->
+  <div class="turn-summary" id="turn-summary" role="status" aria-live="polite" hidden>
+    <div class="ts-head"><b id="ts-title">Turn 2</b><button class="icon-btn small" id="btn-ts-close" aria-label="Close summary"><i data-icon="close"></i></button></div>
+    <ul id="ts-list"></ul>
   </div>
 
   <!-- Research (tech tree) -->

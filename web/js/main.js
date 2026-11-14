@@ -29,11 +29,19 @@ $('btn-open-launcher').onclick = () => {
   showScreen('setup-screen');
 };
 
-// In-game menu -> setup screen, with a way back so the game is never lost by accident
+// In-game menu sheet; New campaign goes to setup with a way back, so the game is never lost by accident
 $('btn-menu').onclick = () => {
+  $('menu-difficulty').textContent = DIFFICULTY[state.settings.difficulty] ? DIFFICULTY[state.settings.difficulty].label : '';
+  $('menu-screen').style.display = 'flex';
+};
+const closeMenu = () => { $('menu-screen').style.display = 'none'; };
+$('btn-menu-resume').onclick = closeMenu;
+$('btn-menu-new').onclick = () => {
+  closeMenu();
   $('btn-setup-cancel').style.display = state.gameOver ? 'none' : '';
   showScreen('setup-screen');
 };
+$('menu-screen').onclick = e => { if (e.target.id === 'menu-screen') closeMenu(); };
 $('btn-setup-cancel').onclick = () => showScreen(null);
 
 $('btn-start-battle').onclick = () => {

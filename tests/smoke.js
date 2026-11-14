@@ -88,6 +88,12 @@ async function run(browser, device, map) {
   await shot('3b-research');
   await page.tap('#btn-research-close');
 
+  // Next unit selects a unit that can still act; End Turn shows a summary
+  const readyBefore = await page.evaluate(() => readyUnits().length);
+  check(readyBefore > 0 && await page.isVisible('#ready-count'), `ready-unit badge shows ${readyBefore}`);
+  await page.tap('#btn-next-unit');
+  check(await page.evaluate(() => !!state.selectedUnit && state.selectedUnit.owner === 0 && readyUnits().includes(state.selectedUnit)), 'Next unit selects one of your ready units');
+
   // Build a farm on our own plains through the panel
   const farmTile = await page.evaluate(() => {
     state.players[0].gold = Math.max(state.players[0].gold, 2);
@@ -125,6 +131,10 @@ async function run(browser, device, map) {
 
   // Save survives closing the app (checked after 2 quiet turns)
   await page.tap('#btn-end-turn');
+  check(await page.evaluate(() => !document.getElementById('turn-summary').hidden && /gold/.test(document.getElementById('ts-list').textContent)), 'End Turn shows a turn summary with the gold earned');
+  await page.waitForTimeout(350);
+  check(await page.evaluate(() => { const r = document.getElementById('turn-summary').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }), 'turn summary fits on screen');
+  await shot('3c-turn-summary');
   await page.tap('#btn-end-turn');
   const before = await page.evaluate(() => ({ turn: state.turn, units: state.units.length, over: state.gameOver }));
   await page.reload();
@@ -191,6 +201,8 @@ async function run(browser, device, map) {
     await page.tap('#btn-start-battle');
   }
   await page.tap('#btn-menu');
+  check(await page.isVisible('#menu-screen'), 'Menu opens the menu sheet');
+  await page.tap('#btn-menu-new');
   await page.tap('#btn-setup-cancel');
   check(await page.evaluate(() => document.getElementById('hud').style.display === 'flex' && !!state.map.length), 'Menu -> Back to game keeps the current game');
 
