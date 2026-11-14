@@ -69,10 +69,16 @@ function showGameOver() {
     ? `${me.faction.name} rules the realm.`
     : `Your last city fell. The realm of ${me.faction.name} is no more.`;
   const stat = (name, label, value) => `<div class="go-stat">${icon(name)}<b>${value}</b><small>${label}</small></div>`;
+  const score = playerFinalScore();
+  const best = recordBestScore(score);
+  if (state.settings.mode === 'chronicle') {
+    $('gameover-title').textContent = won ? 'Chronicle won' : (me.alive ? 'Chronicle complete' : 'Defeat');
+    if (me.alive) $('gameover-desc').textContent = won ? `${me.faction.name} leads the realms after ${CHRONICLE_TURNS} turns.` : `Another realm outscored ${me.faction.name}. Try again!`;
+  }
   $('gameover-stats').innerHTML =
     stat('turn', 'Turns', state.turn) +
     stat('castle', 'Cities', state.cities.filter(c => c.owner === 0).length) +
-    stat('warrior', 'Units', state.units.filter(u => u.owner === 0).length);
+    stat('star', `Score · best ${best}`, score);
   showScreen('gameover-screen');
 }
 

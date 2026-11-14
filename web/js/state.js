@@ -68,6 +68,7 @@ function bindSeg(groupId, key) {
   });
 }
 bindSeg('difficulty-seg', 'difficulty');
+bindSeg('mode-seg', 'mode');
 
 // Map Selector
 document.querySelectorAll('.map-card').forEach(card => {

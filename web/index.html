@@ -68,6 +68,10 @@
           <button class="seg-btn" role="radio" aria-checked="false" data-difficulty="normal"><b>Normal</b><small>A fair fight</small></button>
           <button class="seg-btn" role="radio" aria-checked="false" data-difficulty="hard"><b>Hard</b><small>Richer, bigger armies that hunt you</small></button>
         </div>
+        <div class="seg seg-2" role="radiogroup" aria-label="Game mode" id="mode-seg">
+          <button class="seg-btn selected" role="radio" aria-checked="true" data-mode="domination"><b>Conquest</b><small>Last realm standing wins</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-mode="chronicle"><b>Chronicle</b><small>Best score after 30 turns</small></button>
+        </div>
       </div>
 
       <button class="btn btn-primary btn-large" id="btn-start-battle"><i data-icon="flag"></i>Launch Campaign</button>
@@ -168,6 +172,7 @@
   <script src="js/map.js"></script>
   <script src="js/game.js"></script>
   <script src="js/tech.js"></script>
+  <script src="js/rewards.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/render.js"></script>
   <script src="js/anim.js"></script>

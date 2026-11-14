@@ -94,6 +94,17 @@ async function run(browser, device, map) {
   await page.tap('#btn-next-unit');
   check(await page.evaluate(() => !!state.selectedUnit && state.selectedUnit.owner === 0 && readyUnits().includes(state.selectedUnit)), 'Next unit selects one of your ready units');
 
+  // City level-up: pick a reward in the city panel
+  await page.evaluate(c => { const city = getCityAt(c.x, c.y); addCityPop(city, city.maxPop); }, cap);
+  p = await tileScreen(page, cap.x, cap.y);
+  await page.touchscreen.tap(p.x, p.y);
+  if (await page.evaluate(c => !!getUnitAt(c.x, c.y), cap)) await page.touchscreen.tap(p.x, p.y); // a unit on the city: tap again is fine, the panel shows the unit
+  await page.evaluate(c => { state.selectedUnit = null; state.selectedTile = state.map[c.y][c.x]; state.units = state.units.filter(u => !(u.x === c.x && u.y === c.y)); renderSelectionPanel(); }, cap);
+  const incomeBefore = await page.evaluate(() => calculateIncome(0));
+  await page.locator('#sel-actions .act-btn', { hasText: 'Workshop' }).tap();
+  check(await page.evaluate(n => calculateIncome(0) === n + 1, incomeBefore), 'choosing the Workshop city reward adds +1 gold per turn');
+
+
   // Build a farm on our own plains through the panel
   const farmTile = await page.evaluate(() => {
     state.players[0].gold = Math.max(state.players[0].gold, 2);

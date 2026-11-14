@@ -14,6 +14,7 @@ function endTurn() {
 
   // Advance Turn & Collect Income
   state.turn += 1;
+  checkChronicleEnd();
   state.players.filter(p => p.alive).forEach(p => {
     p.gold += calculateIncome(p.id);
   });

@@ -69,9 +69,9 @@ function revealFog(playerId) {
 }
 
 // Claim the 3x3 territory around a city for its owner (never another city's own tile)
-function claimTerritory(ownerId, cx, cy) {
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -1; dx <= 1; dx++) {
+function claimTerritory(ownerId, cx, cy, r = 1) {
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
       const x = cx + dx, y = cy + dy;
       if (!inBounds(x, y)) continue;
       const other = getCityAt(x, y);
@@ -115,7 +115,7 @@ function captureCity(unit, city) {
 
 function calculateIncome(playerId) {
   const playerCities = state.cities.filter(c => c.owner === playerId);
-  let income = playerCities.reduce((sum, c) => sum + c.level + (c.isCapital ? 1 : 0), 0);
+  let income = playerCities.reduce((sum, c) => sum + c.level + (c.isCapital ? 1 : 0) + (c.bonus || 0), 0);
   // Dwarves get +1 gold per controlled Gold Ore mountain
   if (state.players[playerId].faction.id === 'dwarves') {
     for (let y = 0; y < state.gridSize; y++) {
@@ -144,7 +144,7 @@ function updateHUD() {
   realm.style.setProperty('--realm-dark', human.faction.dark);
   document.getElementById('hud-gold').textContent = human.gold;
   document.getElementById('hud-income').textContent = calculateIncome(0);
-  document.getElementById('hud-turn').textContent = state.turn;
+  document.getElementById('hud-turn').textContent = state.settings.mode === 'chronicle' ? `${state.turn}/${CHRONICLE_TURNS}` : state.turn;
   document.getElementById('hud-cities').textContent = humanCities.length;
   updateResearchDot();
   updateReadyCount();
@@ -254,7 +254,7 @@ function attackTile(attacker, tx, ty) {
   if (defTile.terrain === TERRAIN.FOREST && (state.players[defender.owner].faction.id === 'elves' || hasTech(defender.owner, 'forestry'))) terrainBonus = 1.5;
   const defCity = getCityAt(tx, ty);
   // Gondor bonus: fortified cities
-  if (defCity && defCity.owner === defender.owner && (state.players[defender.owner].faction.id === 'gondor' || hasTech(defender.owner, 'masonry'))) {
+  if (defCity && defCity.owner === defender.owner && (state.players[defender.owner].faction.id === 'gondor' || hasTech(defender.owner, 'masonry') || defCity.walls)) {
     terrainBonus = Math.max(terrainBonus, 1.5);
   }
 
@@ -390,9 +390,15 @@ function renderSelectionPanel() {
     setBadge(city.isCapital ? 'crown' : 'castle', faction);
     titleEl.textContent = city.name;
     descEl.innerHTML = `<span class="sel-stat">${faction.name}</span>` + stat('castle', `Level ${city.level}`) +
-      stat('farm', `${city.pop}/${city.maxPop}`) + stat('gold', `+${city.level + (city.isCapital ? 1 : 0)}/turn`);
+      stat('farm', `${city.pop}/${city.maxPop}`) + stat('gold', `+${city.level + (city.isCapital ? 1 : 0) + (city.bonus || 0)}/turn`) +
+      (city.walls ? stat('shield', 'Walls') : '');
 
-    if (city.owner === 0) {
+    if (city.owner === 0 && city.pendingRewards && city.pendingRewards.length) {
+      descEl.innerHTML += `<div class="sel-hint">Level ${city.pendingRewards[0]} reward: choose one</div>`;
+      rewardsFor(city.pendingRewards[0]).forEach(r => {
+        addButton(r.icon, `${r.name} · ${r.text}`, null, () => { chooseCityReward(city, r.id); showToast(`${city.name}: ${r.name}!`, 'star'); revealFog(0); }, { gold: true });
+      });
+    } else if (city.owner === 0) {
       Object.keys(UNIT_TYPES).forEach(typeKey => {
         const spec = UNIT_TYPES[typeKey];
         const cost = unitCost(0, typeKey);
@@ -474,6 +480,7 @@ function addCityPop(city, amount) {
     city.pop -= city.maxPop;
     city.level += 1;
     city.maxPop += 1;
-    if (city.owner === 0) showToast(`${city.name} upgraded to Level ${city.level}!`);
+    if (city.owner === 0) showToast(`${city.name} reached level ${city.level}! Choose a reward.`, 'star');
+    offerCityReward(city);
   }
 }

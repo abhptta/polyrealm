@@ -317,3 +317,51 @@ test('the AI researches up the tree and fields Spartans and Dragons (Hard, seede
   await page.close();
   assert.ok(r.spartan > 0 && r.dragon > 0 && r.techs >= 6, JSON.stringify(r));
 });
+
+// ---- City rewards ----
+test('a city level-up offers two rewards; the player picks, the AI picks at once', async () => {
+  const r = await world(() => {
+    const mine = state.cities[0], theirs = state.cities[1];
+    addCityPop(mine, 2); addCityPop(theirs, 2);
+    const offered = rewardsFor(mine.pendingRewards[0]).map(x => x.id);
+    const incomeBefore = calculateIncome(0);
+    const ok = chooseCityReward(mine, 'workshop');
+    const again = chooseCityReward(mine, 'workshop');
+    return { level: mine.level, offered, ok, again, gained: calculateIncome(0) - incomeBefore, aiPending: (theirs.pendingRewards || []).length, aiBonus: theirs.bonus };
+  });
+  assert.deepEqual(r, { level: 2, offered: ['workshop', 'watchtower'], ok: true, again: false, gained: 1, aiPending: 0, aiBonus: 1 });
+});
+
+test('Walls make defenders in that city tougher', async () => {
+  const r = await world(() => {
+    const hit = walls => {
+      state.units = [];
+      state.cities[1].walls = walls;
+      spawnUnit(0, 'warrior', 7, 8); spawnUnit(1, 'warrior', 8, 8);
+      attackTile(getUnitAt(7, 8), 8, 8);
+      return 10 - getUnitAt(8, 8).hp;
+    };
+    state.players[1].faction = FACTIONS.find(f => f.id === 'rohan');
+    return [hit(false), hit(true)];
+  });
+  assert.ok(r[1] < r[0], JSON.stringify(r));
+});
+
+// ---- Chronicle mode ----
+test('Chronicle ends after 30 turns and the highest score wins', async () => {
+  const r = await world(() => {
+    state.settings.mode = 'chronicle';
+    state.turn = 30;
+    state.cities[0].level = 5;
+    endTurn();
+    return { over: state.gameOver, turn: state.turn, score: playerFinalScore() };
+  });
+  assert.equal(r.over, 'victory');
+  assert.equal(r.turn, 30);
+  assert.ok(r.score > 0);
+});
+
+test('Conquest has no turn limit', async () => {
+  const r = await world(() => { state.turn = 30; endTurn(); return state.gameOver; });
+  assert.equal(r, null);
+});
