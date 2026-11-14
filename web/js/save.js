@@ -1,18 +1,27 @@
 // ==========================================
 // 9. SAVE / LOAD (localStorage, survives closing the app)
 // ==========================================
+// Format history (bump SAVE_VERSION and add a step to MIGRATIONS when the shape changes):
+//   v1  first release
+//   v2  adds game settings (difficulty, mode) and per-player research (techs)
+const SAVE_VERSION = 2;
+const MIGRATIONS = {
+  1: d => ({ ...d, v: 2, settings: { difficulty: 'normal', mode: 'domination' }, players: d.players.map(p => ({ ...p, techs: [] })) })
+};
+
 function saveGame() {
   if (!state.map.length) return;
   const data = {
-    v: 1,
+    v: SAVE_VERSION,
     gridSize: state.gridSize,
     mapMode: state.mapMode,
     turn: state.turn,
     gameOver: state.gameOver,
+    settings: state.settings,
     map: state.map,
     units: state.units,
     cities: state.cities,
-    players: state.players.map(p => ({ id: p.id, factionId: p.faction.id, isHuman: p.isHuman, gold: p.gold, alive: p.alive })),
+    players: state.players.map(p => ({ id: p.id, factionId: p.faction.id, isHuman: p.isHuman, gold: p.gold, alive: p.alive, techs: p.techs })),
     camera: state.camera
   };
   try {
@@ -22,20 +31,56 @@ function saveGame() {
   }
 }
 
+// Bring any older save up to SAVE_VERSION. Returns null for unknown versions.
+function migrateSave(data) {
+  if (!data || typeof data.v !== 'number' || data.v > SAVE_VERSION) return null;
+  while (data.v < SAVE_VERSION) {
+    if (!MIGRATIONS[data.v]) return null;
+    data = MIGRATIONS[data.v](data);
+  }
+  return data;
+}
+
+// Returns a list of problems; an empty list means the save is safe to load.
+function validateSave(d) {
+  const problems = [];
+  const isInt = n => Number.isInteger(n);
+  if (!isInt(d.gridSize) || d.gridSize < 8 || d.gridSize > 64) problems.push('gridSize');
+  const N = d.gridSize;
+  if (!Array.isArray(d.map) || d.map.length !== N || d.map.some(r => !Array.isArray(r) || r.length !== N ||
+      r.some(t => !t || !Object.values(TERRAIN).includes(t.terrain)))) problems.push('map');
+  if (!Array.isArray(d.players) || d.players.length < 2 ||
+      d.players.some((p, i) => !p || p.id !== i || !FACTIONS.some(f => f.id === p.factionId) || !isInt(p.gold) || !Array.isArray(p.techs))) problems.push('players');
+  const owners = Array.isArray(d.players) ? d.players.length : 0;
+  const onMap = o => o && isInt(o.x) && isInt(o.y) && o.x >= 0 && o.y >= 0 && o.x < N && o.y < N && isInt(o.owner) && o.owner >= 0 && o.owner < owners;
+  if (!Array.isArray(d.units) || d.units.some(u => !onMap(u) || !UNIT_TYPES[u.type] || !(u.hp > 0))) problems.push('units');
+  if (!Array.isArray(d.cities) || d.cities.some(c => !onMap(c) || !isInt(c.level))) problems.push('cities');
+  if (!isInt(d.turn) || d.turn < 1) problems.push('turn');
+  return problems;
+}
+
+// Corrupt saves are moved aside (never silently deleted) so they can be inspected.
+let saveProblem = null;
 function readSave() {
-  try {
-    const data = JSON.parse(localStorage.getItem(APP_CONFIG.SAVE_KEY));
-    return data && data.v === 1 ? data : null;
-  } catch (e) {
+  const raw = localStorage.getItem(APP_CONFIG.SAVE_KEY);
+  if (raw === null) return null;
+  let data = null;
+  try { data = migrateSave(JSON.parse(raw)); } catch (e) { data = null; }
+  const problems = data ? validateSave(data) : ['unreadable'];
+  if (problems.length) {
+    try { localStorage.setItem(APP_CONFIG.SAVE_KEY + '.damaged', raw); } catch (e) { /* storage full: keep going */ }
+    localStorage.removeItem(APP_CONFIG.SAVE_KEY);
+    saveProblem = problems.join(', ');
     return null;
   }
+  return data;
 }
 
 function savedGameInfo() {
   const data = readSave();
   if (!data || data.gameOver) return null;
   const f = FACTIONS.find(f => f.id === data.players[0].factionId);
-  return { turn: data.turn, faction: f ? f.name : '?' };
+  return { turn: data.turn, faction: f.name };
 }
 
 function loadGame() {
@@ -46,6 +91,7 @@ function loadGame() {
     mapMode: data.mapMode,
     turn: data.turn,
     gameOver: data.gameOver,
+    settings: { ...DEFAULT_SETTINGS, ...data.settings },
     map: data.map,
     units: data.units,
     cities: data.cities,

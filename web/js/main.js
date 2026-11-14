@@ -15,7 +15,8 @@ function refreshLauncher() {
   const info = savedGameInfo();
   $('btn-continue').style.display = info ? '' : 'none';
   $('btn-open-launcher').classList.toggle('btn-primary', !info); // the main action is the blue one
-  $('launcher-status').textContent = info ? `Saved: ${info.faction}, turn ${info.turn}` : 'New campaign';
+  $('launcher-status').textContent = info ? `Saved: ${info.faction}, turn ${info.turn}`
+    : (saveProblem ? 'Your saved game was damaged and could not be loaded. Start a new campaign.' : 'New campaign');
 }
 
 $('btn-continue').onclick = () => {

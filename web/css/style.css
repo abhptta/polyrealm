@@ -140,7 +140,7 @@ button { font: inherit; color: inherit; }
 }
 
 /* ---------- Full-screen overlays ---------- */
-#launcher-screen, #setup-screen, #gameover-screen {
+#launcher-screen, #setup-screen, #gameover-screen, #error-screen {
   position: fixed;
   inset: 0;
   display: none;
@@ -249,6 +249,9 @@ button { font: inherit; color: inherit; }
 .map-card.selected { border-color: var(--gold); background: rgba(251, 191, 36, 0.08); }
 .map-title { font-weight: 700; font-size: var(--fs-sm); }
 
+#error-screen { z-index: 200; background: rgba(6, 8, 13, 0.92); }
+#error-screen .btn { width: 100%; }
+.error-detail { font: var(--fs-xs)/1.4 ui-monospace, Menlo, monospace; color: var(--text-3, #64748b); word-break: break-word; }
 #gameover-screen {
   z-index: 95;
   background: rgba(6, 8, 13, 0.78);

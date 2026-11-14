@@ -3,6 +3,7 @@
 // ==========================================
 let selectedFactionId = 'gondor';
 let selectedMapMode = 'sw_mountains';
+let setupSettings = {}; // choices made on the setup screen (difficulty, mode)
 
 let state = {
   gridSize: 30,
@@ -12,6 +13,7 @@ let state = {
   players: [],
   turn: 1,
   mapMode: 'sw_mountains',
+  settings: { ...DEFAULT_SETTINGS },
   gameOver: null, // null while playing, otherwise 'victory' | 'defeat'
   selectedTile: null,
   selectedUnit: null,

@@ -23,6 +23,7 @@ function initGame() {
   // Rule: First pre-made map is ALWAYS 30x30
   const N = isSWMountains ? 30 : 24;
   state.gridSize = N;
+  state.settings = { ...DEFAULT_SETTINGS, ...setupSettings };
   state.map = [];
   state.units = [];
   state.cities = [];
@@ -51,7 +52,8 @@ function initGame() {
     faction: f,
     isHuman: idx === 0,
     gold: f.id === 'azure' ? 8 : 5,
-    alive: true
+    alive: true,
+    techs: []
   }));
 
   // Generate Terrain Grid with REDUCED SEA LEVEL

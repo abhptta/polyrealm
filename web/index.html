@@ -110,6 +110,15 @@
   </div>
 
   <div id="turn-banner"><small>Turn</small><b id="turn-banner-num">1</b></div>
+  <div id="error-screen" role="alertdialog" aria-labelledby="error-title" style="display:none">
+    <div class="setup-container gameover-card">
+      <div class="gameover-emblem lost"><i data-icon="shield"></i></div>
+      <div class="gameover-title" id="error-title">Something went wrong</div>
+      <div class="sel-meta">Sorry, the game hit a problem. Your progress up to the last move is saved. Reload to continue.</div>
+      <div class="error-detail" id="error-detail"></div>
+      <button class="btn btn-primary btn-large" id="btn-error-reload"><i data-icon="play"></i>Reload</button>
+    </div>
+  </div>
   <div class="toast" id="toast"></div>
   <canvas id="gameCanvas"></canvas>
   <script src="js/config.js"></script>

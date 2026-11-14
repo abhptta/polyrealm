@@ -1,4 +1,19 @@
 // ==========================================
+// 0. ERROR BOUNDARY (first script, so it also catches errors while loading)
+// ==========================================
+// Any uncaught error shows a friendly screen instead of a frozen game. The last
+// good save is kept (it is written after every action), so Continue still works.
+function showErrorScreen(err) {
+  const el = document.getElementById('error-screen');
+  if (!el || el.style.display === 'flex') return;
+  document.getElementById('error-detail').textContent = String((err && err.message) || err || 'Unknown error').slice(0, 200);
+  el.style.display = 'flex';
+}
+window.addEventListener('error', e => showErrorScreen(e.error || e.message));
+window.addEventListener('unhandledrejection', e => showErrorScreen(e.reason));
+document.getElementById('btn-error-reload').onclick = () => location.reload();
+
+// ==========================================
 // 1. FACTIONS & GAME CONFIGURATION
 // ==========================================
 const FACTIONS = [
@@ -70,6 +85,9 @@ const UNIT_TYPES = {
   rider:   { name: 'Rider',   cost: 3, hp: 10, maxHp: 10, atk: 2, def: 1, move: 2, range: 1 },
   knight:  { name: 'Knight',  cost: 5, hp: 15, maxHp: 15, atk: 4, def: 3, move: 2, range: 1 }
 };
+
+// Per-game settings stored in the save. New games start on Easy so beginners can win.
+const DEFAULT_SETTINGS = { difficulty: 'easy', mode: 'domination' };
 
 const TERRAIN = {
   WATER: 'water',
