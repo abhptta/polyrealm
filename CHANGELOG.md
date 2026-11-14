@@ -9,7 +9,7 @@ Quality cycles 0 to 3 (see `docs/QUALITY_REVIEW.md`).
 
 ### Added
 - AI difficulty Easy, Normal and Hard (Easy is the default).
-- Tech tree with 4 branches and 11 techs. Costs grow with your city count, and each realm starts with one tech.
+- Tech tree with 4 branches and 10 techs. Costs grow with your city count, and each realm starts with one tech.
 - Spartans: shield-wall infantry that gain defence next to friends and use Shield Bash to push enemies back.
 - Dragons: a flying unit that breathes fire on a target and the tiles around it. Each player can have one.
 - City level-up rewards: choose one of two at each city level.

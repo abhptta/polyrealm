@@ -78,3 +78,11 @@ Where this note and the sections above differ, the sections above (the owner's c
 - **Dragons**: rare, expensive flying unit at the top of the tech tree. Flies over any terrain (mountains and water), attacks at range with fire breath that also scorches units next to the target (splash), and each realm may field only a limited number at once.
 
 Both use original names in-game, original SVG icons and map sprites, and the AI can build and use them.
+
+## Exploration and veterans (added in v0.2.0)
+
+- **Ancient ruins:** a few broken arches sit on open land, away from cities.
+  - The first unit to step on them makes one find: +10 gold, a free tech, old maps that reveal the land around, or a warrior who joins you.
+  - AI realms go for ruins too.
+- **Veterans:** a unit that destroys 3 enemies becomes a Veteran. It gets +5 max HP, heals fully, and shows a gold star.
+- Both are original takes on common 4X ideas; the names and numbers are our own.

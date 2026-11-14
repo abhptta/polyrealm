@@ -4,9 +4,14 @@
 Turn PolyRealm 2.5D into a complete, polished turn-based strategy game that the owner (a beginner coder) plays on his own iPhone and iPad, and that friends can play as players only. **`docs/GAME_CONCEPT.md` is the design source of truth** — read it before changing gameplay, and note in `PLAN.md` whenever the game deliberately differs from it. Priorities live in `PLAN.md`; known issues in `REVIEW.md`.
 
 ## Structure
-- `web/` — the whole game: plain HTML/CSS/JS, **no build step, no dependencies, no frameworks, no ES modules**. Scripts are classic `<script>` tags loaded in order (config → icons → state → map → game → ai → render → anim → input → save → main) and share globals, so the game still opens by double-clicking `index.html` (file://) — keep it that way.
+- `web/` — the whole game: plain HTML/CSS/JS, **no build step, no dependencies, no frameworks, no ES modules**. Scripts are classic `<script>` tags loaded in order (config → prefs → icons → state → map → game → tech → rewards → ai → render → anim → input → save → tutorial → codex → main) and share globals, so the game still opens by double-clicking `index.html` (file://) — keep it that way.
 - `ios/` — Capacitor 8 project (Swift Package Manager, no CocoaPods). Generated; only change it on purpose. Never edit `ios/App/App/public` (it is a copy of `web/`).
-- `tests/smoke.js` — headless Playwright test (iPhone 390×844 + iPad landscape 1366×1024, real touch events).
+- `web/sw.js` — offline service worker for the home-screen web app (http(s) only). Bump `CACHE` with the version.
+- `tests/unit.test.js` — rule tests (`node:test`) that call the real game functions in headless Chrome.
+- `tests/smoke.js` — headless Playwright test (iPhone 390×844 + iPad landscape 1366×1024, real touch events). `tests/offline.js` — PWA offline + CSP test.
+- `tools/audit.js` — quality probes (`npm run audit:quality`); results go in `docs/QUALITY_REVIEW.md`.
+- `tools/serve.js` — `npm start` serves `web/` at http://localhost:8080.
+- `docs/` — `QUALITY_REVIEW.md` (scorecard + backlog), `FEATURE_PARITY.md`, `progress.md` (where work stands), `checks.md`, `decisions.tsv` (append with `tools/log-decision.sh`), `RELEASE_CHECKLIST.md`, `PRIVACY.md`, `HERDR.md`.
 - `tests/design-shots.js` — `node tests/design-shots.js after` regenerates the design screenshots in `tests/screenshots/design/`.
 - `design/icon.svg` + `tools/make-icons.js` — app icon (light/dark/tinted), web icons and splash; rerun the script after editing the SVG, then `npx cap sync ios`.
 - `tools/build-single-file.js` — builds `dist/polyrealm.html` (the concept's single-file deliverable).
@@ -20,7 +25,7 @@ The owner's concept (`docs/GAME_CONCEPT.md`) is themed on *The Battle of Polytop
 3. Every state change the player can make must end with `saveGame()`; anything visual must call `requestRender()` (the renderer only redraws when asked).
 4. Touch first: tap targets ≥ 44px, respect `env(safe-area-inset-*)`, test portrait and landscape.
 5. Players-only builds: dev/cheat/debug controls only behind `APP_CONFIG.DEV_MODE` (default `false`). Never add secrets, API keys, analytics or back-ends. Never deploy anything publicly without the owner asking.
-6. Don't change the save format (`v: 1`) without migrating old saves.
+6. Don't change the save format without bumping `SAVE_VERSION` and adding a step to `MIGRATIONS` in `save.js` (and a unit test). New optional fields need no migration if missing means "none". `validateSave` must accept old saves.
 7. Write plain-English commit messages; small commits, each passing `npm test`.
 8. No emoji in the UI. Icons come from `web/js/icons.js`: `icon(name)` for HTML (or `<i data-icon="name">`), `drawIcon()` on the canvas. Add new icons there on the 24×24, 2px-stroke grid.
 9. Animations go through `web/js/anim.js` and must be skipped under `prefers-reduced-motion`; they are visual only and never change game state.
@@ -28,11 +33,13 @@ The owner's concept (`docs/GAME_CONCEPT.md`) is themed on *The Battle of Polytop
 ## How to test
 ```bash
 npm install
-npm test                                        # must print ALL CHECKS PASSED, zero console errors
+npm test                                        # lint + unit + e2e; must print ALL CHECKS PASSED, zero console errors
+npm run audit:quality                           # quality probes (perf, a11y, security, release)
+npm start                                       # play at http://localhost:8080
 POLYREALM_FILE=dist/polyrealm.html npm test     # after node tools/build-single-file.js
 npx cap sync ios                                # after any change in web/, before building in Xcode
 ```
-Add a check to `tests/smoke.js` for every bug you fix or feature you add — assert what the player can see or do, not internals. Look at the screenshots in `tests/screenshots/` before saying a UI change is done.
+Add a rule test to `tests/unit.test.js` or a check to `tests/smoke.js` for every bug you fix or feature you add — assert what the player can see or do, not internals. Look at the screenshots in `tests/screenshots/` before saying a UI change is done.
 
 ## Working style (pstack)
 Follow poteto's pstack principles:

@@ -13,20 +13,33 @@ P0 = needed to play a complete game on iPhone/iPad (done in phase C). P1 = close
 - [x] Concept faction bonuses (Gondor, Elves, Mordor), Plains Farms.
 - [x] Capacitor iOS wrapper (iPhone + iPad), app icon, single-file build, "Send feedback" button.
 
-## P1 — Close the gaps with GAME_CONCEPT.md
-0. **Special units** (owner request): Spartans (shield-wall infantry, +DEF next to friends, mid/late tech) and Dragons (flying, ignores terrain, ranged fire-breath splash, per-player cap, top of the tech tree). Icons, sprites, AI use, balance tests, tutorial/codex entries. Tracked in `docs/QUALITY_REVIEW.md` and `docs/progress.md`.
-1. **Tech tree** (concept: Configuration "Tech Tree", "Tech/Recruitment drawers"). Research with gold: e.g. Riding → Knights, Archery → Archers, Mining → Mine Gold, Farming → Farms, Mathematics → Siege. Knights/Archers locked until researched.
-2. **Azure Imperium "boosted early research"**: cheaper first techs (needs #1).
-3. **Siege engine unit** (Catapult: range 3, weak defence, bonus vs cities).
-4. **Path highlighting**: show the route a unit will take, terrain movement cost (forest/mountain cost 2), roads later.
-5. **Rohan riders**: +1 move on plains to make "masters of the plains" real.
-6. Turn summary: "Mordor captured X, your Warrior was attacked at (x,y)".
+## P1: Close the gaps with GAME_CONCEPT.md (done in v0.2.0, Nov 2026)
+- [x] **Special units** (owner request):
+  - Spartans: shield wall, Shield Bash, needs Phalanx.
+  - Dragons: fly, fire-breath splash, one per realm, needs Dragonlore.
+  - Both have their own icons, sprites and animations, AI use, balance tests and codex entries.
+- [x] **Tech tree:** 4 branches and 10 techs. Cost = tier × cities + 3, and each realm starts with one tech. Units and harvests are locked until researched.
+- [x] **Azure Imperium research bonus:** research costs 25% less.
+- [x] Turn summary card and Next-unit button.
+- [x] City level-up reward choices.
+- [x] Chronicle mode: a 30-turn score game with a local best score.
+- [x] AI difficulty Easy, Normal and Hard (Easy is the default).
+- [x] Interactive tutorial and codex.
+- [x] Ancient ruins and veterans.
+- [x] Settings: colour-blind palette and text size.
+- [x] Saves: versions, migration, and recovery of damaged saves.
+- [x] Offline PWA.
+- [x] CSP, CHANGELOG, privacy note and release checklist.
 
-## P2 — Polish
-- "Next unit" button, unit-done indicators, undo last move.
-- Animations for moves/attacks, damage numbers.
-- Sound effects + haptics (Capacitor Haptics plugin) with a mute toggle.
-- Settings screen (difficulty, number of rivals, map seed, sound).
+## Next (priority order; see `docs/QUALITY_REVIEW.md` "Remaining backlog")
+1. Device test on a real iPhone and iPad. Needs Xcode.
+2. **Smarter AI:** defend cities, focus weak units, retreat to heal.
+3. **Setup options:** number of opponents and map size. Pass-and-play is described below.
+4. **Siege engine unit** (Catapult: range 3, weak defence, bonus against cities). Also a unit cap per city (level + 1).
+5. **Path highlighting:** show the route and the movement cost of forests and mountains.
+6. **Rohan riders:** +1 move on plains.
+7. **Sound effects and haptics** (Capacitor Haptics plugin), with a mute toggle. Also undo last move.
+8. A VoiceOver list of units and cities, to use instead of the map canvas.
 
 ## P3 — Later
 - Online multiplayer (needs a server/back-end; not started on purpose).

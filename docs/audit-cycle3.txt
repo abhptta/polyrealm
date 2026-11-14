@@ -3,8 +3,8 @@ PASS [robustness] corrupt save (v1 with empty players) handled without errors ->
 PASS [robustness] corrupt save (v1 missing map) handled without errors -> continue shown=false
 PASS [robustness] corrupt save (unknown faction) handled without errors -> continue shown=false
 PASS [robustness] error boundary shows a friendly message -> error screen visible=true
-PASS [performance] drawFrame under 16ms (60fps) on iPad Retina (dpr2), 30x grid fully explored, zoomed out -> 11.62 ms
-PASS [performance] AI end turn under 50ms -> 2.1 ms
+PASS [performance] drawFrame under 16ms (60fps) on iPad Retina (dpr2), 30x grid fully explored, zoomed out -> 11.39 ms
+PASS [performance] AI end turn under 50ms -> 2.0 ms
 PASS [accessibility] all visible buttons have an accessible name -> none unnamed
 PASS [accessibility] game canvas has a role/label -> Game map. Tap tiles to select; the panel below describes the selection.
 PASS [accessibility] toasts are announced (aria-live) -> polite

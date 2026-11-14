@@ -104,3 +104,58 @@ Re-review of cycle 1 state found the depth gap was still the biggest (benchmark 
 | **Total** | **24** | **36/70** |
 
 Biggest remaining gaps: onboarding (1/10), performance, accessibility, release readiness.
+
+## Cycle 3: onboarding, accessibility, performance, release (commits 7583f61 to c4e0ef0)
+
+The re-review after cycle 2 put onboarding (1/10) and three weak areas first: performance, accessibility and release readiness.
+
+**Gate fix in this cycle.** The performance probe used to time only the `drawFrame()` calls, so the GPU raster work they queued was never counted. Each frame is now followed by a pixel readback, which forces the raster, so the probe measures real paint time. Measured that way, the old build takes 23.3 ms per frame, not 25.9.
+
+| Area | Cycle 2 | Cycle 3 | Evidence |
+|---|---|---|---|
+| Gameplay | 8 | 9 | Interactive 7-step tutorial on the first game, with skip and replay. Codex. Ancient ruins (gold, free tech, maps or a recruit; the AI seeks them too). Veterans (3 kills: +5 max HP). |
+| Code quality | 7 | 7 | Terrain cache is keyed on a tile signature, so there are no invalidation calls to forget. `renderSelectionPanel` is still too long (backlog). |
+| Tests | 8 | 9 | 28 unit tests. Smoke checks for settings, the tutorial and the menu. New offline e2e test: the service worker installs, a game starts with the network off, and there are no CSP errors. Single-file e2e passes. |
+| Performance | 4 | 8 | iPad dpr2, 30×30 board mid-game: 23.3 → 11.2 ms per frame (median of 3 audit runs). Not yet measured on a real device. |
+| Accessibility | 4 | 7 | Colour-blind realm palette and text size (100/115/130%), saved. Live regions on the toast, the panel and the summary. Labelled canvas, stats and End Turn. No overflow at 130% on iPhone. The board itself can't be navigated with VoiceOver (backlog). |
+| Robustness | 8 | 8 | Unchanged. New fields (`ruins`, `kills`, `veteran`) are optional, so old saves still load. |
+| Security | 7 | 9 | Strict CSP: only the app's own scripts, no remote connections, no objects or forms. The single-file build allows inline scripts only. No remote URLs. DEV_MODE is false. |
+| Release | 3 | 7 | Version 0.2.0 shown in Settings. CHANGELOG, PRIVACY, RELEASE_CHECKLIST. Service worker for offline PWA. CI file. Still missing: signing, and a TestFlight build (Xcode isn't installed on the Mac). |
+| **Total** | **49** | **64/80** | `docs/audit-cycle3.txt`: 27/27 probes pass |
+
+| Benchmark | C0 | C2 | C3 |
+|---|---|---|---|
+| Visual polish | 6 | 7 | 7 |
+| AI quality | 3 | 5 | 5 |
+| Depth | 2 | 6 | 7 (ruins, veterans) |
+| Game modes | 2 | 5 | 5 |
+| Onboarding | 1 | 1 | 6 (tutorial, codex, research hints) |
+| Performance | 5 | 5 | 8 |
+| Juice & feedback | 5 | 7 | 7 |
+| **Total** | **24** | **36** | **45/70** |
+
+## Scorecard: start to end of this run
+
+| Area | Cycle 0 (f7dc03f) | Cycle 3 (v0.2.0) |
+|---|---|---|
+| Gameplay | 4 | 9 |
+| Code quality | 6 | 7 |
+| Tests | 5 | 9 |
+| Performance | 4 | 8 |
+| Accessibility | 3 | 7 |
+| Robustness | 3 | 8 |
+| Security | 7 | 9 |
+| Release | 2 | 7 |
+| **Total** | **34/80** | **64/80** |
+| Benchmark | 24/70 | 45/70 |
+| Audit probes passing | 7/27 | 27/27 |
+
+## Remaining backlog (priority order)
+1. **Device test on a real iPhone and iPad** (needs Xcode on the Mac). Checks: frame time, VoiceOver pass, safe areas.
+2. **AI quality (5/10):** defend threatened cities, gang up on weak units, retreat damaged units to heal.
+3. **Game modes (5/10):** set the number of opponents and map size; local pass-and-play (hotseat).
+4. **Depth:** a siege unit, a unit cap per city (level + 1), fish and wild game resources, and walls that stop income when besieged.
+5. **Visual and juice:** a different look per realm for basic units, city growth visuals, a level-up celebration, and sound (with a mute setting).
+6. **Accessibility:** a VoiceOver-friendly list of units and cities as an alternative to the canvas; larger hit targets at minimum zoom.
+7. **Code:** split `renderSelectionPanel` (unit, city and tile panels). Consider ES modules with a build step once a bundler is acceptable; the no-build, file:// requirement is why plain scripts are used now.
+8. **Release:** TestFlight internal testing, following `docs/RELEASE_CHECKLIST.md`.

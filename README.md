@@ -3,6 +3,8 @@
 A turn-based 2.5D isometric strategy game (six fantasy realms, two maps) that runs in any browser and as an app on your own iPhone and iPad. Personal project — see `docs/GAME_CONCEPT.md` for the design.
 
 ## Play in a browser (quickest)
+With Node installed: `npm install`, then `npm start` and open http://localhost:8080. Or, with nothing installed:
+
 1. Open the `web` folder.
 2. Double-click `index.html`. It opens in Safari/Chrome — that's it, no install needed.
 3. Click **Open**, pick a realm and a map, then **Launch Campaign**.
@@ -30,31 +32,42 @@ After you change the game (anything in `web/`), run `npx cap sync ios` again and
 web/                 the game (plain HTML/CSS/JS, no build step)
   index.html
   css/style.css
-  js/config.js       factions (realm colours), units, terrain, APP_CONFIG (feedback link, DEV_MODE)
+  sw.js              offline service worker (home-screen web app)
+  js/config.js       error screen, factions, units, terrain, difficulty, APP_CONFIG (version, feedback link, DEV_MODE)
+  js/prefs.js        settings saved on the device (tutorial done, colour-blind palette, text size)
   js/icons.js        custom SVG icon set, shared by the HTML and the canvas
   js/state.js        game state + setup screen cards
   js/map.js          map generation and spawns
   js/game.js         units, cities, combat, harvesting, selection panel
-  js/ai.js           end turn, AI opponents, victory/defeat
+  js/tech.js         tech tree, research screen
+  js/rewards.js      city level-up rewards, Chronicle score, veterans, ancient ruins
+  js/ai.js           end turn, AI opponents (Easy/Normal/Hard), victory/defeat, turn summary
   js/render.js       2.5D isometric renderer
   js/anim.js         move/attack/capture/turn animations (off with reduced motion)
   js/input.js        tap / drag / pinch / wheel
-  js/save.js         auto-save + continue (localStorage)
+  js/save.js         auto-save + continue (localStorage), save versions + migration, damaged-save recovery
+  js/tutorial.js     first-game interactive tutorial
+  js/codex.js        how-to-play codex and the Settings sheet
   js/main.js         screens and app start
 ios/                 Xcode project made by Capacitor (don't edit ios/App/App/public — it's copied from web/)
+tests/unit.test.js   rule tests (balance, saves, tech, elite units, ruins, veterans)
 tests/smoke.js       headless test on iPhone + iPad screen sizes
+tests/offline.js     offline (service worker) + CSP test
+tests/feature-shots.js  screenshots of features -> tests/screenshots/features/
 tests/design-shots.js  before/after design screenshots -> tests/screenshots/design/
 design/icon.svg      app icon artwork (tools/make-icons.js renders all icon + splash sizes)
-tools/               single-file build, icon generator
+tools/               single-file build, icon generator, quality audit, local server
 docs/GAME_CONCEPT.md design source of truth
 reference/           the original single-file game and review screenshots
-REVIEW.md  PLAN.md  AGENTS.md  CLAUDE.md  STEPS_TO_IPHONE.md
+docs/                quality review, feature parity, release checklist, privacy, Herdr setup, progress
+REVIEW.md  PLAN.md  AGENTS.md  CLAUDE.md  STEPS_TO_IPHONE.md  CHANGELOG.md
 ```
 
 ## Test
 ```bash
 npm install
-npm test          # needs Google Chrome installed; set CHROME_PATH if it's somewhere unusual
+npm test          # lint + unit tests + e2e; needs Google Chrome installed (set CHROME_PATH if it's somewhere unusual)
+npm run audit:quality   # quality probes: performance, accessibility, security, release
 ```
 It plays both maps on an iPhone (390×844) and iPad landscape (1366×1024) screen with real touch input, checks saving, winning and losing, and fails on any console error. Screenshots land in `tests/screenshots/`.
 
