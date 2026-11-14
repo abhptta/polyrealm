@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-14T22:39:05.946Z",
+  "date": "2026-11-14T23:43:58.842Z",
   "turns": 60,
   "results": [
     {
@@ -9,61 +9,115 @@
       "stats": {
         "smart": {
           "seats": 400,
-          "wins": 107,
-          "survived": 303,
-          "cities": 2024,
-          "kills": 23172,
-          "lost": 21222,
-          "techs": 4219,
-          "winShare": 54
+          "wins": 93,
+          "survived": 286,
+          "cities": 1808,
+          "kills": 19184,
+          "lost": 17393,
+          "techs": 4543,
+          "winShare": 47
         },
         "classic": {
           "seats": 400,
-          "wins": 93,
-          "survived": 282,
-          "cities": 1647,
-          "kills": 19605,
-          "lost": 21629,
-          "techs": 4118,
-          "winShare": 47
+          "wins": 107,
+          "survived": 293,
+          "cities": 1873,
+          "kills": 18171,
+          "lost": 20130,
+          "techs": 4455,
+          "winShare": 54
         }
+      },
+      "naval": {
+        "harbours": 1,
+        "boardings": 2,
+        "warships": 0,
+        "landings": 0,
+        "returns": 2,
+        "atSea": 0,
+        "seafaring": 680
       }
     },
     {
       "name": "Easy vs Normal vs Hard",
       "games": 200,
-      "avgTurns": 55.9,
+      "avgTurns": 55.4,
       "stats": {
         "easy": {
           "seats": 200,
           "wins": 1,
-          "survived": 24,
-          "cities": 74,
-          "kills": 1769,
-          "lost": 4889,
-          "techs": 1158,
+          "survived": 36,
+          "cities": 96,
+          "kills": 1433,
+          "lost": 4398,
+          "techs": 1156,
           "winShare": 1
         },
         "normal": {
           "seats": 400,
-          "wins": 63,
-          "survived": 237,
-          "cities": 1407,
-          "kills": 19714,
-          "lost": 21508,
-          "techs": 4063,
-          "winShare": 32
+          "wins": 70,
+          "survived": 219,
+          "cities": 1557,
+          "kills": 16192,
+          "lost": 18087,
+          "techs": 4373,
+          "winShare": 35
         },
         "hard": {
           "seats": 200,
-          "wins": 136,
-          "survived": 182,
-          "cities": 2191,
-          "kills": 16927,
-          "lost": 12097,
-          "techs": 2172,
-          "winShare": 68
+          "wins": 129,
+          "survived": 168,
+          "cities": 2020,
+          "kills": 13934,
+          "lost": 9248,
+          "techs": 2356,
+          "winShare": 65
         }
+      },
+      "naval": {
+        "harbours": 0,
+        "boardings": 0,
+        "warships": 0,
+        "landings": 0,
+        "returns": 0,
+        "atSea": 0,
+        "seafaring": 504
+      }
+    },
+    {
+      "name": "Shattered Isles: Normal vs Hard at sea",
+      "games": 200,
+      "avgTurns": 59.9,
+      "stats": {
+        "normal": {
+          "seats": 400,
+          "wins": 90,
+          "survived": 349,
+          "cities": 782,
+          "kills": 6265,
+          "lost": 7029,
+          "techs": 4760,
+          "winShare": 45
+        },
+        "hard": {
+          "seats": 400,
+          "wins": 110,
+          "survived": 345,
+          "cities": 844,
+          "kills": 7954,
+          "lost": 7331,
+          "techs": 4793,
+          "winShare": 55
+        }
+      },
+      "naval": {
+        "harbours": 716,
+        "boardings": 7537,
+        "warships": 457,
+        "landings": 2637,
+        "returns": 1041,
+        "atSea": 782,
+        "seafaring": 789
       }
     }
   ]

@@ -3,6 +3,29 @@
 All notable changes to PolyRealm. Versions follow [Semantic Versioning](https://semver.org/):
 bump `package.json`, `APP_CONFIG.VERSION` in `web/js/config.js` and `CACHE` in `web/sw.js` together.
 
+## 0.4.0 (2026-11-15)
+
+Improvement round 3 (see `docs/QUALITY_REVIEW.md`, `docs/ai-sim.txt`, `docs/audit-r3.txt`).
+
+### Added
+- Live fog of war: enemy units outside your units' and cities' sight (2 tiles, 3 from a mountain or for flyers) are hidden, not selectable and not listed. Remembered land is dimmed. Battle effects and sounds out of sight do not play. Ranged units only shoot what your realm can see.
+- The AI plays by the same fog: per-realm map memory (kept in saves), scouts that explore, and it only reacts to enemies it can see.
+- Naval play: Seafaring tech, harbours built on water in your borders, land units board boats there (attack 1, defence 1, 3 moves) and go ashore with their own stats, Warships (range 2, stay on water), Fish to catch. The AI builds harbours, crosses the sea on a real sea route and keeps boats away from warships and dragons.
+- Shattered Isles map: every realm starts on its own island.
+- AI gathers before attacking a city held by 2+ visible defenders and escorts catapults with a guard (Normal and Hard).
+- Siege: an enemy unit next to a city stops that city's gold, unless it has Walls or the realm has Masonry.
+- One-time contextual tips (fog, enemy in sight, Seafaring, boats, warships, catapults, army cap, pass-and-play, Shattered Isles), with a Settings switch.
+- `tests/seas.js` e2e: harbour, warship, boarding, sea battle, fog and tips with real taps.
+
+### Changed
+- Faster drawing: CSS background gradient, terrain cache built at the exact zoom and copied pixel-aligned, territory drawn into the cache (30x30 board: 12.45 -> about 8.4 ms per frame).
+- Tests write screenshots to the gitignored `test-output/`; `npm run shots` refreshes the committed feature screenshots.
+
+### Known issues
+- Large board (36x36, 6 realms) frame time regressed to about 14 ms (target 12 ms) after the naval and fog drawing landed; next round's first task.
+- Under fog, smart AI tactics no longer win more games than the classic AI (200 games: 47% vs 54%), though they still trade units better (kills per loss 1.10 vs 0.90).
+- Island games rarely end in 60 turns (86% of realms survive).
+
 ## 0.3.0 (2026-11-15)
 
 Improvement round 2, cycles 1 to 3 (see `docs/QUALITY_REVIEW.md` and `docs/ai-sim.txt`).

@@ -49,7 +49,10 @@ web/                 the game (plain HTML/CSS/JS, no build step)
   js/input.js        tap / drag / pinch / wheel
   js/save.js         auto-save + continue (localStorage), save versions + migration, damaged-save recovery
   js/hotseat.js      pass-and-play: handoff screen, per-player fog and turn events
+  js/vision.js       live fog of war: sight, AI map memory
+  js/naval.js        harbours, boats, warships, landmasses, naval AI
   js/tutorial.js     first-game interactive tutorial
+  js/tips.js         one-time contextual tips
   js/codex.js        how-to-play codex and the Settings sheet
   js/realmlist.js    units and cities list (VoiceOver-friendly play)
   js/main.js         screens and app start
@@ -58,7 +61,9 @@ tests/unit.test.js   rule tests (balance, saves, tech, elite units, ruins, veter
 tests/smoke.js       headless test on iPhone + iPad screen sizes
 tests/hotseat.js     setup options + pass-and-play e2e
 tests/features.js    catapult, level-up, sound settings and units list e2e
+tests/seas.js        harbour, warship, boats, sea battle, fog and tips e2e
 tests/offline.js     offline (service worker) + CSP test
+tests/shots.js       where e2e screenshots go (gitignored test-output/; npm run shots refreshes tests/screenshots/features/)
 tests/feature-shots.js  screenshots of features -> tests/screenshots/features/
 tests/design-shots.js  before/after design screenshots -> tests/screenshots/design/
 design/icon.svg      app icon artwork (tools/make-icons.js renders all icon + splash sizes)
@@ -75,7 +80,7 @@ npm install
 npm test          # lint + unit tests + e2e; needs Google Chrome installed (set CHROME_PATH if it's somewhere unusual)
 npm run audit:quality   # quality probes: performance, accessibility, security, release
 ```
-It plays both maps on an iPhone (390×844) and iPad landscape (1366×1024) screen with real touch input, checks saving, winning and losing, and fails on any console error. Screenshots land in `tests/screenshots/`.
+It plays both maps on an iPhone (390×844) and iPad landscape (1366×1024) screen with real touch input, checks saving, winning and losing, and fails on any console error. Screenshots land in the gitignored `test-output/screenshots/`; `npm run shots` refreshes the committed ones in `tests/screenshots/features/`.
 
 ## Settings
 `web/js/config.js` → `APP_CONFIG`:

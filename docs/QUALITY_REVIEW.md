@@ -63,7 +63,7 @@ Biggest gaps, which set the cycle priorities: depth (tech tree), onboarding, AI 
 Gate fix in this cycle: the performance probe now measures a mid-game board (15 AI turns) on the 30×30 map at dpr2, median of 5 batches. The first version used an empty 24×24 board at dpr1 and passed or failed on noise (7.96–8.97 ms).
 
 | Area | Before | After | Evidence |
-|---|---|---|---|
+|---|---|---|---|---|
 | Gameplay | 4 | 5 | Easy/Normal/Hard, default Easy. Passive-player median survival: Easy 38, Normal 21, Hard 14 turns (seeded balance test). |
 | Code quality | 6 | 7 | ESLint with shared-globals detection, EditorConfig; `npm run lint` clean. |
 | Tests | 5 | 7 | 10 unit tests of rules, saves and balance (mutation check: removing the capital bonus fails a test); e2e unchanged and green; CI workflow file. |
@@ -81,7 +81,7 @@ Benchmark change: AI quality 3 → 4 (difficulty levels). Total 25/70.
 Re-review of cycle 1 state found the depth gap was still the biggest (benchmark 2/10), so this cycle went to the tech tree, the owner's special units, city rewards, a second mode, and turn feedback.
 
 | Area | Cycle 1 | Cycle 2 | Evidence |
-|---|---|---|---|
+|---|---|---|---|---|
 | Gameplay | 5 | 8 | Tech tree (10 techs, 4 branches, cost = tier × cities + 3), Spartans and Dragons, city level-up rewards, Chronicle 30-turn score mode, turn summary, Next unit. Seeded sims: passive median survival Easy 45, Normal 31, Hard 18; AI researches 6–8 techs and fields Spartans/Dragons on Normal/Hard. |
 | Code quality | 7 | 7 | New rules in their own files (`tech.js`, `rewards.js`); `renderSelectionPanel` keeps growing (backlog). |
 | Tests | 7 | 8 | 25 unit tests (research, elite units, balance duels, rewards, Chronicle) + new e2e checks (research screen, next unit, summary on-screen, reward pick). |
@@ -112,7 +112,7 @@ The re-review after cycle 2 put onboarding (1/10) and three weak areas first: pe
 **Gate fix in this cycle.** The performance probe used to time only the `drawFrame()` calls, so the GPU raster work they queued was never counted. Each frame is now followed by a pixel readback, which forces the raster, so the probe measures real paint time. Measured that way, the old build takes 23.3 ms per frame, not 25.9.
 
 | Area | Cycle 2 | Cycle 3 | Evidence |
-|---|---|---|---|
+|---|---|---|---|---|
 | Gameplay | 8 | 9 | Interactive 7-step tutorial on the first game, with skip and replay. Codex. Ancient ruins (gold, free tech, maps or a recruit; the AI seeks them too). Veterans (3 kills: +5 max HP). |
 | Code quality | 7 | 7 | Terrain cache is keyed on a tile signature, so there are no invalidation calls to forget. `renderSelectionPanel` is still too long (backlog). |
 | Tests | 8 | 9 | 28 unit tests. Smoke checks for settings, the tutorial and the menu. New offline e2e test: the service worker installs, a game starts with the network off, and there are no CSP errors. Single-file e2e passes. |
@@ -161,7 +161,7 @@ Ablation over 60 games, one tactic switched on at a time against classic (wins):
 4. Performance got slightly worse: city growth details and realm crests cost about 1.2 ms per frame on the 30×30 board (11.2 → 12.45 ms). The new Large board (36×36, 6 realms) is at 15.68 ms, just inside 16 ms. That is the first thing to optimise (cache city sprites per level and realm).
 
 | Area | Cycle 3 | Round 2 | Evidence |
-|---|---|---|---|
+|---|---|---|---|---|
 | Gameplay | 9 | 9 | Setup options, pass-and-play, catapult and unit cap. Still no naval play or live line of sight. |
 | Code quality | 7 | 8 | 119-line `renderSelectionPanel` split into unit, city and tile panels. AI tactics are data flags per difficulty. Turn flow handles several humans through `me()` and `isHuman()`. Classic globals remain, by design. |
 | Tests | 9 | 9 | 40 unit tests. 4 e2e suites (smoke, hotseat, features, offline), all passing on the web build and on the single-file build. Seeded AI-vs-AI simulator. Still no device run. |
@@ -183,28 +183,72 @@ Ablation over 60 games, one tactic switched on at a time against classic (wins):
 | Juice & feedback | 7 | 8 | Synthesised sound for every action, catapult stone arc and dust, city level-up burst. |
 | **Total** | **45** | **51/70** | |
 
+## Improvement round 3: performance, fog, naval, AI, tips (commits after 364f9ec to v0.4.0)
+
+| Cycle | Work |
+|---|---|
+| r3c1 | Frame-time work; live fog of war with fair AI (memory + scouts); naval play (Seafaring, harbour, boats, warships, fish) and the Shattered Isles map; tests write screenshots outside committed paths |
+| r3c2 | AI gather/escort; contextual tips; naval AI sea-route pathing and threat avoidance; siege income rule; codex entries |
+| r3c3 | Release 0.4.0: docs, sim, audit, single-file and e2e runs, Mac sync |
+
+**AI under fog, 200 seeded games (`docs/ai-sim.txt`).**
+
+| Matchup | Wins | Survived | Cities | Kills per loss |
+|---|---|---|---|---|
+| Smart / classic | 47% / 54% | 72% / 73% | 4.5 / 4.7 | 1.10 / 0.90 |
+| Easy / Normal / Hard | 1% / 35% / 65% | 18% / 55% / 84% | 0.5 / 3.9 / 10.1 | 0.33 / 0.90 / 1.51 |
+| Shattered Isles: Normal / Hard | 45% / 55% | 87% / 86% | 2.0 / 2.1 | 0.89 / 1.08 |
+
+Naval per isles game: 3.6 harbours, 37.7 boardings, 13.2 landings abroad, 5.2 back home, 15.4 boats sunk, 2.3 warships.
+
+**Proven findings.**
+1. Large-board frame was 15.5 ms: gradient fill 4.6 ms and rescaled cache copy 5.4 ms. Fixed mid-round (4.2 ms), but by release the Large board is back at 14.0-14.8 ms (3 audit runs) after naval/fog drawing; 30x30 stays at 8.3-8.5 ms. Not fixed in this round: first backlog item.
+2. Under fog the smart AI lost its win edge (it still wins trades). Gather-before-attack as first written made it worse (38/63); waiting only against 2+ visible defenders for one turn is neutral (54/46 alone).
+3. Boats were not "bobbing": half were sunk, 44% of them by dragons, and greedy steps landed them back on home headlands. Fixed with a sea-route distance field and threat avoidance (sunk 19.5 -> 15.4 per game); unit test fails on the old code.
+4. Fog leaks: enemy battle effects showed over unexplored land in a smoke screenshot. Effects and sounds are now gated by what the viewer sees, with a unit test.
+
+| Area | Round 2 | Round 3 | Evidence |
+|---|---|---|---|---|
+| Gameplay | 9 | 10 | Live fog, naval play, Shattered Isles, siege income |
+| Code quality | 8 | 8 | `vision.js`, `naval.js`, `tips.js` as small modules; AI tactics still data flags |
+| Tests | 9 | 9 | 52 unit tests, 5 e2e suites (new `seas.js`), green on web and single-file builds; no device run |
+| Performance | 7 | 7 | 30x30 8.4 ms (was 12.45); Large board 14.0-14.8 ms fails the 12 ms target (`docs/audit-r3.txt`) |
+| Accessibility | 8 | 8 | Tips are a live region with keyboard buttons; hidden enemies are also hidden from the units list |
+| Robustness | 8 | 8 | AI memory and boat state survive saves |
+| Security | 9 | 9 | Unchanged |
+| Release | 7 | 7 | 0.4.0 everywhere; tests leave the tree clean |
+| **Total** | **65** | **66/80** | audit: 27/29 probes (2 Large-board frame probes fail) |
+
+| Benchmark | Round 2 | Round 3 |
+|---|---|---|
+| Visual polish | 8 | 8 |
+| AI quality | 7 | 8 (fair fog, scouts, naval, gather/escort; win edge lost) |
+| Depth | 8 | 9 |
+| Game modes | 7 | 8 |
+| Onboarding | 6 | 7 |
+| Performance | 7 | 7 |
+| Juice & feedback | 8 | 8 |
+| **Total** | **51** | **55/70** |
+
 ## Scorecard: start to end
 
-| Area | Cycle 0 (f7dc03f) | Cycle 3 (v0.2.0) | Round 2 (v0.3.0) |
-|---|---|---|---|
-| Gameplay | 4 | 9 | 9 |
-| Code quality | 6 | 7 | 8 |
-| Tests | 5 | 9 | 9 |
-| Performance | 4 | 8 | 7 |
-| Accessibility | 3 | 7 | 8 |
-| Robustness | 3 | 8 | 8 |
-| Security | 7 | 9 | 9 |
-| Release | 2 | 7 | 7 |
-| **Total** | **34/80** | **64/80** | **65/80** |
-| Benchmark | 24/70 | 45/70 | 51/70 |
-| Audit probes passing | 7/27 | 27/27 | 29/29 |
+| Area | Cycle 0 (f7dc03f) | Cycle 3 (v0.2.0) | Round 2 (v0.3.0) | Round 3 (v0.4.0) |
+|---|---|---|---|---|
+| Gameplay | 4 | 9 | 9 | 10 |
+| Code quality | 6 | 7 | 8 | 8 |
+| Tests | 5 | 9 | 9 | 9 |
+| Performance | 4 | 8 | 7 | 7 |
+| Accessibility | 3 | 7 | 8 | 8 |
+| Robustness | 3 | 8 | 8 | 8 |
+| Security | 7 | 9 | 9 | 9 |
+| Release | 2 | 7 | 7 | 7 |
+| **Total** | **34/80** | **64/80** | **65/80** | **66/80** |
+| Benchmark | 24/70 | 45/70 | 51/70 | 55/70 |
+| Audit probes passing | 7/27 | 27/27 | 29/29 | 27/29 |
 
 ## Remaining backlog (priority order)
-1. **Device test on a real iPhone and iPad** (needs Xcode on the Mac): frame time, a VoiceOver pass using the units list, safe areas, and the sound on a phone speaker.
-2. **Performance headroom on Large boards:** cache city sprites per level and realm, and unit tokens per realm and type, to get back under 12 ms at 36×36.
-3. **Live line of sight:** hide enemy units outside current vision (FEATURE_PARITY re-rated fog of war to partial).
-4. **Naval:** a harbour building plus embark and disembark. This is a large change to movement, pathing and the AI.
-5. **AI:** coordinated attacks (gather before striking), deliberate use of terrain, and catapults escorted by melee units.
-6. **Onboarding:** in-game tips the first time a catapult, the army cap or pass-and-play comes up (the codex already explains them).
-7. **Depth:** more resources (fish, wild game), and walls that stop income when besieged.
-8. **Release:** TestFlight internal testing, following `docs/RELEASE_CHECKLIST.md`.
+1. **Large-board frame time** back under 12 ms (bisect the naval/fog draw cost; cache unit tokens and city sprites).
+2. **Device test on a real iPhone and iPad** (needs Xcode on the Mac).
+3. **AI win edge under fog:** better target memory, terrain use, and finishing island games (86% survival on Shattered Isles).
+4. **More resources** (wild game) and roads.
+5. **Release:** TestFlight internal testing, following `docs/RELEASE_CHECKLIST.md`.

@@ -8,7 +8,7 @@ Turn PolyRealm 2.5D into a complete, polished turn-based strategy game that the 
 - `ios/` — Capacitor 8 project (Swift Package Manager, no CocoaPods). Generated; only change it on purpose. Never edit `ios/App/App/public` (it is a copy of `web/`).
 - `web/sw.js` — offline service worker for the home-screen web app (http(s) only). Bump `CACHE` with the version.
 - `tests/unit.test.js` — rule tests (`node:test`) that call the real game functions in headless Chrome.
-- `tests/smoke.js` — headless Playwright test (iPhone 390×844 + iPad landscape 1366×1024, real touch events). `tests/hotseat.js` — setup options + pass-and-play. `tests/features.js` — catapult, level-up, sound settings, units list. `tests/offline.js` — PWA offline + CSP test.
+- `tests/smoke.js` — headless Playwright test (iPhone 390×844 + iPad landscape 1366×1024, real touch events). `tests/hotseat.js` — setup options + pass-and-play. `tests/features.js` — catapult, level-up, sound settings, units list. `tests/seas.js` — harbour, warship, boats, sea battle, fog, tips. `tests/offline.js` — PWA offline + CSP test. E2E screenshots go through `tests/shots.js` (`shotsDir`), never straight into committed folders.
 - `tools/ai-sim.js` — seeded AI-vs-AI games (`node tools/ai-sim.js 200`, writes `docs/ai-sim.txt` + `.json`); `tools/ai-sim-report.js` renders them to `docs/ai-sim.html` and a screenshot. Run it after any AI or balance change.
 - `tools/audit.js` — quality probes (`npm run audit:quality`); results go in `docs/QUALITY_REVIEW.md`.
 - `tools/serve.js` — `npm start` serves `web/` at http://localhost:8080.
@@ -62,3 +62,4 @@ Act as **ApexGame-AI**, a principal game director and engineer who has shipped m
 - **Cross-platform awareness**: touch vs mouse, small portrait phones vs iPad landscape, battery and thermal limits (render only when needed).
 - **Complete deliverables**: working code, updated docs (`README.md`, `PLAN.md`), and passing tests — no placeholders or pseudo-code.
 - The genre (turn-based 2.5D strategy), platforms (iPhone, iPad, browser), engine (HTML5 Canvas + Capacitor) and core mechanic are already decided; don't re-ask them. Explain decisions in plain English: the owner is a beginner.
+- **Fog rule**: anything the player sees or hears about another realm (drawing, effects, sounds, lists, tips, AI decisions) must pass `canSee`/`seenByViewer`; the AI uses `aiKnows`, never the full map.

@@ -22,18 +22,18 @@ Status as of improvement round 2 (v0.3.0). Status: **have** / **partial** / **mi
 | Cities | Level up from population; level n needs n pop | have | – | Pop bar → level |
 | Cities | Level-up reward choice (two options per level) | have | P1 | Choose: +1 gold/turn workshop or +3 gold / walls / free unit |
 | Cities | Unit capacity per city | have | – | Each city supports level + 1 units; AI obeys it too |
-| Cities | City walls / siege stops income | partial | P2 | Walls via reward choice |
+| Cities | City walls / siege stops income | have | – | An enemy next to a city stops its gold; Walls reward or Masonry keep it paid |
 | Units | Warrior, Rider, Archer, Knight | have | – | Same roles, own stats |
 | Units | Defender (high DEF) | have | P1 | Spartan (shield wall) fills this role, stronger |
 | Units | Swordsman, Catapult (siege), Giant (super unit) | partial | P3 | Catapult (Siegecraft): range 3, +50% vs city defenders; Dragon is our super unit; no swordsman |
-| Units | Naval: ports, rafts/boats, ships | missing | P3 | Harbour + boats (large change to movement) |
+| Units | Naval: ports, rafts/boats, ships | have | – | Seafaring: harbour, boats on boarding, Warships; Shattered Isles map; AI uses the sea |
 | Units | Explorer (auto scouting) | missing | P3 | Scout reward |
 | Units | Unit skills (dash, escape, fortify, splash, fly) | have | P1 | Fly + splash (Dragon), shield wall (Spartan), fortify in cities |
 | Units | Veteran promotion after kills | have | P2 | Veteran +HP after 3 kills |
 | Map | Villages to capture | have | – | Villages → cities |
 | Map | Ruins with random rewards | have | P2 | "Ancient ruins": gold, free tech, pop or a unit |
-| Map | Fog of war, exploration | partial | P2 | Explored/unexplored only; enemy units on explored tiles stay visible (no live line of sight) |
-| Map | Resources: fruit, crops, animals, fish, metal | partial | P2 | Gold ore, forest, farms; add more |
+| Map | Fog of war, exploration | have | – | Live sight (2 tiles, 3 from mountains/flyers); remembered land dimmed; AI plays by the same fog |
+| Map | Resources: fruit, crops, animals, fish, metal | partial | P2 | Gold ore, forest, farms, fish; no wild game yet |
 | Map | Monuments for achievements | missing | P3 | Later |
 | Map | Roads / city connections | missing | P3 | Later |
 | UX | Next-unit, turn summary, clear ready markers | have | P1 | Next-unit button, turn summary card |
@@ -67,3 +67,9 @@ Next, in priority order (original form):
 2. Naval: a harbour building and embark/disembark onto water (large change to movement and the AI).
 3. More resources: fish and wild game.
 4. Walls that stop income when besieged.
+
+## Status after improvement round 3 (v0.4.0)
+
+Moved to **have**: live fog of war, naval play (with the Shattered Isles map), siege stopping income. Fish added to resources. Deliberate difference: on Shattered Isles, Mordor's landlocked start is re-carved by channels so its dry land never bridges the sea.
+
+Next: wild game and roads (P3), monuments (P3).

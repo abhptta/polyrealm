@@ -1,11 +1,19 @@
 
 Smart vs classic tactics (same economy)  (200 games, 60-turn limit, avg 58.9 turns)
 level          wins%  survive%  cities  kills  lost  K/L   techs   (per seat; wins% = share of games won)
-smart            54       76     5.1   57.9  53.1  1.09   10.5
-classic          47       71     4.1   49.0  54.1  0.91   10.3
+smart            47       72     4.5   48.0  43.5  1.10   11.4
+classic          54       73     4.7   45.4  50.3  0.90   11.1
+naval per game: realms with Seafaring 3.4, harbours 0.0, boardings 0.0, landings abroad 0.0, back home 0.0, still at sea 0.0, sunk 0.0, warships 0.0
 
-Easy vs Normal vs Hard  (200 games, 60-turn limit, avg 55.9 turns)
+Easy vs Normal vs Hard  (200 games, 60-turn limit, avg 55.4 turns)
 level          wins%  survive%  cities  kills  lost  K/L   techs   (per seat; wins% = share of games won)
-easy              1       12     0.4    8.8  24.4  0.36    5.8
-normal           32       59     3.5   49.3  53.8  0.92   10.2
-hard             68       91    11.0   84.6  60.5  1.40   10.9
+easy              1       18     0.5    7.2  22.0  0.33    5.8
+normal           35       55     3.9   40.5  45.2  0.90   10.9
+hard             65       84    10.1   69.7  46.2  1.51   11.8
+naval per game: realms with Seafaring 2.5, harbours 0.0, boardings 0.0, landings abroad 0.0, back home 0.0, still at sea 0.0, sunk 0.0, warships 0.0
+
+Shattered Isles: Normal vs Hard at sea  (200 games, 60-turn limit, avg 59.9 turns)
+level          wins%  survive%  cities  kills  lost  K/L   techs   (per seat; wins% = share of games won)
+normal           45       87     2.0   15.7  17.6  0.89   11.9
+hard             55       86     2.1   19.9  18.3  1.08   12.0
+naval per game: realms with Seafaring 3.9, harbours 3.6, boardings 37.7, landings abroad 13.2, back home 5.2, still at sea 3.9, sunk 15.4, warships 2.3

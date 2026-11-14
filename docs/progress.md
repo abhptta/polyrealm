@@ -53,3 +53,6 @@
 - `renderSelectionPanel` is too long.
 
 **Next action.** Item 1 of the "Remaining backlog" in docs/QUALITY_REVIEW.md: install Xcode, then test on the device. After that, work on the AI.
+
+## Round 3 (v0.4.0)
+Fog of war, naval play, Shattered Isles, AI gather/escort and sea pathing, tips, siege income. 52 unit tests + 5 e2e suites green. Large-board frame regression (about 14 ms) open.
