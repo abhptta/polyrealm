@@ -197,8 +197,47 @@ function runAITurn(pid) {
     // Goals across the sea count as farther: they need a boat.
     const score = t => dist(t, unit) - (D.huntHuman && isHuman(t.owner) ? 3 : 0) + (needsSea(unit, t) ? 8 : 0);
     const goal = targets.reduce((best, t) => (score(t) < score(best) ? t : best));
+    if (D.escort && hasSkill(unit, 'siege') && aiEscortedStep(unit, goal)) return;
+    if (D.gather && !scouts.has(unit) && aiHoldForGroup(unit, goal)) return;
     aiMoveToward(unit, goal);
   });
+}
+
+// Gather before attacking: a unit closing on an enemy city it sees held by two or
+// more defenders waits one turn 3-4 tiles out, unless friends near it already
+// outnumber them, so the attack arrives together. Lightly held cities are rushed
+// (longer waits lost games in the simulator: tempo matters more than mass).
+const GATHER_MAX_WAIT = 1;
+function aiHoldForGroup(unit, goal) {
+  const city = state.cities.find(c => c.owner !== unit.owner && chebyshev(c.x, c.y, goal.x, goal.y) <= 1);
+  if (!city || afloat(unit)) return false;
+  const d = chebyshev(unit.x, unit.y, city.x, city.y);
+  if (d > 4 || d <= 2) { unit.waited = 0; return false; }
+  const defenders = enemiesOf(unit.owner).filter(e => chebyshev(e.x, e.y, city.x, city.y) <= 1).length;
+  if (defenders < 2) { unit.waited = 0; return false; }
+  const friends = state.units.filter(u => u !== unit && u.owner === unit.owner && !afloat(u) && chebyshev(u.x, u.y, unit.x, unit.y) <= 2).length;
+  if (friends + 1 > defenders) { unit.waited = 0; return false; }
+  unit.waited = (unit.waited || 0) + 1;
+  return unit.waited <= GATHER_MAX_WAIT;
+}
+
+// Escort: a catapult only moves to tiles next to a friendly fighter (which also
+// spots targets for its long range); without one in reach it walks to the nearest.
+function aiEscortedStep(unit, goal) {
+  const guards = state.units.filter(u => u.owner === unit.owner && u !== unit && !hasSkill(u, 'siege') && !afloat(u));
+  if (!guards.length) return false;
+  const d = t => chebyshev(t.x, t.y, goal.x, goal.y);
+  const covered = getReachableTiles(unit).filter(t => !isWater(t.x, t.y) && guards.some(g => chebyshev(g.x, g.y, t.x, t.y) === 1));
+  const guardedNow = guards.some(g => chebyshev(g.x, g.y, unit.x, unit.y) === 1);
+  if (covered.length) {
+    const best = covered.reduce((a, b) => (d(b) < d(a) ? b : a));
+    if (d(best) < d(unit) || !guardedNow) { moveUnit(unit, best.x, best.y); aiAttack(unit); }
+    return true;
+  }
+  if (guardedNow) return true; // stay with the guard rather than walk out alone
+  const near = guards.reduce((a, b) => (chebyshev(b.x, b.y, unit.x, unit.y) < chebyshev(a.x, a.y, unit.x, unit.y) ? b : a));
+  aiStepToward(unit, near);
+  return true;
 }
 
 // Toward a goal by land, or by sea when it lies across the water

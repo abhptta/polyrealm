@@ -504,8 +504,8 @@ test('Hard plans research: walls when its city is threatened, Mining when it own
 
 test('AI-vs-AI: smart tactics trade units better than classic ones with the same economy (seeded, 40 games)', async () => {
   const r = await world(() => {
-    DIFFICULTY.classic = { ...DIFFICULTY.normal, defend: false, focus: false, retreat: false, plan: false };
-    DIFFICULTY.smart = { ...DIFFICULTY.normal, defend: true, focus: true, retreat: true, plan: true };
+    DIFFICULTY.classic = { ...DIFFICULTY.normal, defend: false, focus: false, retreat: false, plan: false, gather: false, escort: false };
+    DIFFICULTY.smart = { ...DIFFICULTY.normal, defend: true, focus: true, retreat: true, plan: true, gather: true, escort: true };
     window.requestRender = () => {}; window.saveGame = () => {};
     const score = { smart: 0, classic: 0 }, kills = { smart: 0, classic: 0 }, lost = { smart: 0, classic: 0 };
     const ck = creditKill, su = spawnUnit;
@@ -808,4 +808,46 @@ test('naval AI: with its target across the sea it builds a harbour, boards a boa
     return { harbour, boarded, landed };
   });
   assert.deepEqual(r, { harbour: true, boarded: true, landed: true });
+});
+
+test('AI gathers: a lone unit near a city held by 2 visible defenders waits one turn, then goes; with friends or vs 1 defender it goes at once', async () => {
+  const r = await world(() => {
+    state.settings.difficulty = 'normal';
+    const target = state.cities.find(c => c.owner === 0); // (1,1)
+    spawnUnit(0, 'warrior', 2, 1); spawnUnit(0, 'warrior', 2, 2);
+    spawnUnit(1, 'warrior', 4, 1);
+    const u = getUnitAt(4, 1);
+    const first = aiHoldForGroup(u, target), second = aiHoldForGroup(u, target);
+    u.waited = 0;
+    spawnUnit(1, 'warrior', 4, 2); spawnUnit(1, 'warrior', 5, 1);
+    const withFriends = aiHoldForGroup(u, target);
+    state.units = state.units.filter(x => x.owner === 0 ? !(x.x === 2 && x.y === 2) : x === u);
+    u.waited = 0;
+    const oneDefender = aiHoldForGroup(u, target);
+    return { first, second, withFriends, oneDefender, flags: [DIFFICULTY.easy.gather, DIFFICULTY.normal.gather, DIFFICULTY.hard.gather] };
+  });
+  assert.equal(r.first, true, 'waits for friends');
+  assert.equal(r.second, false, 'but only one turn');
+  assert.equal(r.withFriends, false);
+  assert.equal(r.oneDefender, false, 'lightly held cities are rushed');
+  assert.deepEqual(r.flags, [false, true, true]);
+});
+
+test('AI escorts catapults: a catapult moves next to a guard and never walks ahead alone', async () => {
+  const r = await world(() => {
+    state.settings.difficulty = 'normal';
+    const target = state.cities.find(c => c.owner === 0);
+    spawnUnit(1, 'catapult', 8, 4); spawnUnit(1, 'warrior', 6, 4);
+    const cat = getUnitAt(8, 4), guard = getUnitAt(6, 4);
+    aiEscortedStep(cat, target);
+    const nextToGuard = chebyshev(cat.x, cat.y, guard.x, guard.y) === 1;
+    // Guard far away: the catapult heads to the guard, not to the enemy
+    state.units = []; spawnUnit(1, 'catapult', 8, 4); spawnUnit(1, 'warrior', 3, 9);
+    const cat2 = getUnitAt(8, 4), far = getUnitAt(3, 9);
+    const before = chebyshev(cat2.x, cat2.y, far.x, far.y);
+    aiEscortedStep(cat2, target);
+    return { nextToGuard, closerToGuard: chebyshev(cat2.x, cat2.y, far.x, far.y) < before };
+  });
+  assert.equal(r.nextToGuard, true);
+  assert.equal(r.closerToGuard, true);
 });

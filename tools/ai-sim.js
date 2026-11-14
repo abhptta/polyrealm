@@ -28,10 +28,10 @@ async function run() {
   for (const exp of EXPERIMENTS) {
     const r = await page.evaluate(([exp, GAMES, TURNS]) => {
       // Two test-only levels with Normal's economy: tactics on vs off
-      DIFFICULTY.classic = { ...DIFFICULTY.normal, label: 'Classic', defend: false, focus: false, retreat: false, plan: false };
-      DIFFICULTY.smart = { ...DIFFICULTY.normal, label: 'Smart', defend: true, focus: true, retreat: true, plan: true };
+      DIFFICULTY.classic = { ...DIFFICULTY.normal, label: 'Classic', defend: false, focus: false, retreat: false, plan: false, gather: false, escort: false };
+      DIFFICULTY.smart = { ...DIFFICULTY.normal, label: 'Smart', defend: true, focus: true, retreat: true, plan: true, gather: true, escort: true };
       // Ablations: one tactic on its own
-      ['defend', 'focus', 'retreat', 'plan'].forEach(k => { DIFFICULTY['only_' + k] = { ...DIFFICULTY.classic, label: k, [k]: true }; });
+      ['defend', 'focus', 'retreat', 'plan', 'gather', 'escort'].forEach(k => { DIFFICULTY['only_' + k] = { ...DIFFICULTY.classic, label: k, [k]: true }; });
       window.requestRender = () => {}; window.saveGame = () => {};
       const stats = {};
       exp.seats.forEach(l => { stats[l] = stats[l] || { seats: 0, wins: 0, survived: 0, cities: 0, kills: 0, lost: 0, techs: 0 }; });
