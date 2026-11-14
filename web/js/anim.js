@@ -35,10 +35,12 @@ function tileCenter(x, y) {
 }
 
 function animateMove(unit, fromX, fromY) {
+  if (unit.owner === me()) sfx('move');
   addAnim({ kind: 'move', unitId: unit.id, from: tileCenter(fromX, fromY), dur: 220 });
 }
 
 function animateAttack(attacker, tx, ty, damage) {
+  sfx('attack');
   const from = tileCenter(attacker.x, attacker.y), to = tileCenter(tx, ty);
   addAnim({ kind: 'lunge', unitId: attacker.id, dx: (to.x - from.x) * 0.3, dy: (to.y - from.y) * 0.3, dur: 260 });
   addAnim({ kind: 'hit', at: to, dur: 420 });
@@ -47,6 +49,7 @@ function animateAttack(attacker, tx, ty, damage) {
 
 // Spartan shield bash: hard shove, a bright shield arc and a shockwave at the target
 function animateBash(attacker, tx, ty, damage) {
+  sfx('bash');
   const from = tileCenter(attacker.x, attacker.y), to = tileCenter(tx, ty);
   addAnim({ kind: 'lunge', unitId: attacker.id, dx: (to.x - from.x) * 0.45, dy: (to.y - from.y) * 0.45, dur: 300 });
   addAnim({ kind: 'bash', at: to, angle: Math.atan2(to.y - from.y, to.x - from.x), dur: 480 });
@@ -55,6 +58,7 @@ function animateBash(attacker, tx, ty, damage) {
 
 // Dragon fire breath: a stream of flame to the target, then fire on it and on every splashed tile
 function animateFireBreath(attacker, tx, ty, damage, splash) {
+  sfx('fire');
   const from = tileCenter(attacker.x, attacker.y), to = tileCenter(tx, ty);
   addAnim({ kind: 'lunge', unitId: attacker.id, dx: (to.x - from.x) * 0.12, dy: (to.y - from.y) * 0.12, dur: 520 });
   addAnim({ kind: 'breath', from: { x: from.x + 10, y: from.y - DRAGON_HOVER - 18 }, to: { x: to.x, y: to.y - 12 }, dur: 560 });
@@ -65,6 +69,22 @@ function animateFireBreath(attacker, tx, ty, damage, splash) {
     addAnim({ kind: 'burn', at, delay: 0.45, dur: 950 });
     addAnim({ kind: 'damage', at, text: `-${s.dmg}`, dur: 1000 });
   });
+}
+
+// Catapult: a stone flies in a high arc, then a dust burst where it lands
+function animateSiege(attacker, tx, ty, damage) {
+  sfx('siege');
+  const from = tileCenter(attacker.x, attacker.y), to = tileCenter(tx, ty);
+  addAnim({ kind: 'lunge', unitId: attacker.id, dx: (to.x - from.x) * 0.05 + 3, dy: (to.y - from.y) * 0.05, dur: 380 });
+  addAnim({ kind: 'stone', from: { x: from.x, y: from.y - 26 }, to: { x: to.x, y: to.y - 10 }, dur: 520 });
+  addAnim({ kind: 'dust', at: to, dur: 900, delay: 0.55 });
+  addAnim({ kind: 'damage', at: to, text: `-${damage}`, dur: 1100, delay: 0.45 });
+}
+
+// A city levels up: golden rays rise from it with a "Level n" banner
+function animateLevelUp(city) {
+  if (city.owner === me()) sfx('levelup');
+  addAnim({ kind: 'levelup', at: tileCenter(city.x, city.y), text: `Level ${city.level}`, dur: 1600 });
 }
 
 function animateCapture(x, y, color) {
@@ -91,7 +111,52 @@ function unitLunge(unit) {
 function drawEffects() {
   const now = performance.now();
   anims.forEach(a => {
-    const t = progress(a, now);
+    let t = progress(a, now);
+    if (a.delay) { if (t < a.delay) return; t = (t - a.delay) / (1 - a.delay); }
+    if (a.kind === 'stone') {
+      const x = a.from.x + (a.to.x - a.from.x) * t, y = a.from.y + (a.to.y - a.from.y) * t - Math.sin(t * Math.PI) * 60;
+      ctx.beginPath(); ctx.ellipse(a.to.x + (x - a.to.x) * 0.2, a.to.y + 2, 4 * t, 2 * t, 0, 0, Math.PI * 2); ctx.fillStyle = `rgba(0,0,0,${0.3 * t})`; ctx.fill();
+      // Short dusty trail behind the stone
+      for (let i = 1; i <= 4; i++) {
+        const tt = Math.max(0, t - i * 0.05);
+        const tx = a.from.x + (a.to.x - a.from.x) * tt, ty = a.from.y + (a.to.y - a.from.y) * tt - Math.sin(tt * Math.PI) * 60;
+        ctx.beginPath(); ctx.arc(tx, ty, 5 - i, 0, Math.PI * 2); ctx.fillStyle = `rgba(214, 196, 160, ${0.5 - i * 0.1})`; ctx.fill();
+      }
+      ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fillStyle = '#57534e'; ctx.fill();
+      ctx.strokeStyle = '#1c1917'; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x - 2, y - 2, 2, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fill();
+      return;
+    }
+    if (a.kind === 'dust') {
+      const k = 1 - t;
+      for (let i = 0; i < 7; i++) {
+        const ang = (i / 7) * Math.PI * 2, r = 6 + ease(t) * 20;
+        ctx.beginPath(); ctx.arc(a.at.x + Math.cos(ang) * r, a.at.y - 6 + Math.sin(ang) * r * 0.5, 5 * k + 1, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(214, 196, 160, ${0.7 * k})`; ctx.fill();
+      }
+      return;
+    }
+    if (a.kind === 'levelup') {
+      const k = t < 0.8 ? 1 : (1 - t) / 0.2;
+      for (let i = 0; i < 9; i++) {
+        const x = a.at.x + (i - 4) * 5, h = 20 + ((i * 37) % 17) + ease(t) * 30;
+        const g = ctx.createLinearGradient(x, a.at.y, x, a.at.y - h);
+        g.addColorStop(0, `rgba(251, 191, 36, ${0.55 * k})`);
+        g.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x - 1.5, a.at.y - h, 3, h);
+      }
+      const y = a.at.y - 52 - ease(Math.min(1, t * 2)) * 10;
+      ctx.font = '800 15px -apple-system, Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = `rgba(40, 24, 0, ${0.85 * k})`;
+      ctx.fillStyle = `rgba(253, 230, 138, ${k})`;
+      ctx.strokeText(a.text, a.at.x, y);
+      ctx.fillText(a.text, a.at.x, y);
+      drawIcon('star', a.at.x, y - 16, 12 + Math.sin(t * Math.PI) * 4, `rgba(251, 191, 36, ${k})`);
+      return;
+    }
     if (a.kind === 'hit') {
       ctx.beginPath();
       ctx.arc(a.at.x, a.at.y - 12, 6 + t * 16, 0, Math.PI * 2);
@@ -174,6 +239,7 @@ function drawEffects() {
 }
 
 function showTurnBanner(turn) {
+  sfx('turn');
   if (motionQuery.matches) { showToast(`Turn ${turn}`, 'turn'); return; }
   const el = document.getElementById('turn-banner');
   document.getElementById('turn-banner-num').textContent = turn;

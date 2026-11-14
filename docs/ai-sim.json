@@ -1,68 +1,68 @@
 {
-  "date": "2026-11-14T22:15:43.324Z",
+  "date": "2026-11-14T22:39:05.946Z",
   "turns": 60,
   "results": [
     {
       "name": "Smart vs classic tactics (same economy)",
       "games": 200,
-      "avgTurns": 58.6,
+      "avgTurns": 58.9,
       "stats": {
         "smart": {
           "seats": 400,
-          "wins": 105,
-          "survived": 302,
-          "cities": 1995,
-          "kills": 23859,
-          "lost": 21617,
-          "techs": 3797,
-          "winShare": 53
+          "wins": 107,
+          "survived": 303,
+          "cities": 2024,
+          "kills": 23172,
+          "lost": 21222,
+          "techs": 4219,
+          "winShare": 54
         },
         "classic": {
           "seats": 400,
-          "wins": 95,
-          "survived": 280,
-          "cities": 1676,
-          "kills": 20544,
-          "lost": 22900,
-          "techs": 3637,
-          "winShare": 48
+          "wins": 93,
+          "survived": 282,
+          "cities": 1647,
+          "kills": 19605,
+          "lost": 21629,
+          "techs": 4118,
+          "winShare": 47
         }
       }
     },
     {
       "name": "Easy vs Normal vs Hard",
       "games": 200,
-      "avgTurns": 53.4,
+      "avgTurns": 55.9,
       "stats": {
         "easy": {
           "seats": 200,
-          "wins": 0,
-          "survived": 21,
-          "cities": 47,
-          "kills": 1896,
-          "lost": 4820,
-          "techs": 1120,
-          "winShare": 0
+          "wins": 1,
+          "survived": 24,
+          "cities": 74,
+          "kills": 1769,
+          "lost": 4889,
+          "techs": 1158,
+          "winShare": 1
         },
         "normal": {
           "seats": 400,
-          "wins": 57,
-          "survived": 210,
-          "cities": 1277,
-          "kills": 18815,
-          "lost": 20549,
-          "techs": 3581,
-          "winShare": 29
+          "wins": 63,
+          "survived": 237,
+          "cities": 1407,
+          "kills": 19714,
+          "lost": 21508,
+          "techs": 4063,
+          "winShare": 32
         },
         "hard": {
           "seats": 200,
-          "wins": 143,
-          "survived": 184,
-          "cities": 2347,
-          "kills": 16677,
-          "lost": 12083,
-          "techs": 1967,
-          "winShare": 72
+          "wins": 136,
+          "survived": 182,
+          "cities": 2191,
+          "kills": 16927,
+          "lost": 12097,
+          "techs": 2172,
+          "winShare": 68
         }
       }
     }

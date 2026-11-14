@@ -1,11 +1,11 @@
 
-Smart vs classic tactics (same economy)  (200 games, 60-turn limit, avg 58.6 turns)
+Smart vs classic tactics (same economy)  (200 games, 60-turn limit, avg 58.9 turns)
 level          wins%  survive%  cities  kills  lost  K/L   techs   (per seat; wins% = share of games won)
-smart            53       76     5.0   59.6  54.0  1.10    9.5
-classic          48       70     4.2   51.4  57.3  0.90    9.1
+smart            54       76     5.1   57.9  53.1  1.09   10.5
+classic          47       71     4.1   49.0  54.1  0.91   10.3
 
-Easy vs Normal vs Hard  (200 games, 60-turn limit, avg 53.4 turns)
+Easy vs Normal vs Hard  (200 games, 60-turn limit, avg 55.9 turns)
 level          wins%  survive%  cities  kills  lost  K/L   techs   (per seat; wins% = share of games won)
-easy              0       11     0.2    9.5  24.1  0.39    5.6
-normal           29       53     3.2   47.0  51.4  0.92    9.0
-hard             72       92    11.7   83.4  60.4  1.38    9.8
+easy              1       12     0.4    8.8  24.4  0.36    5.8
+normal           32       59     3.5   49.3  53.8  0.92   10.2
+hard             68       91    11.0   84.6  60.5  1.40   10.9

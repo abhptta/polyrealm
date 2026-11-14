@@ -160,6 +160,7 @@ function exploreRuins(unit) {
   animateCapture(t.x, t.y, '#fbbf24');
   if (pid === me()) {
     showToast(`Ancient ruins: ${detail}!`, 'ruins');
+    sfx('ruins');
     if (typeof updateHUD === 'function' && state.players.length) updateHUD();
   }
   return find;

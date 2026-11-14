@@ -87,8 +87,13 @@ const UNIT_TYPES = {
   // Elite shield-wall infantry: +1 DEF per adjacent friendly unit (max +2); its attack bashes the target back a tile
   spartan: { name: 'Spartan', cost: 7, hp: 14, maxHp: 14, atk: 3, def: 4, move: 1, range: 1, skills: ['shieldwall', 'bash'] },
   // Rare flyer: crosses water and mountains, fire breath at range 2 also scorches enemies next to the target
-  dragon:  { name: 'Dragon',  cost: 14, hp: 20, maxHp: 20, atk: 4, def: 2, move: 3, range: 2, skills: ['fly', 'splash'] }
+  dragon:  { name: 'Dragon',  cost: 14, hp: 20, maxHp: 20, atk: 4, def: 2, move: 3, range: 2, skills: ['fly', 'splash'] },
+  // Siege engine: hurls stones 3 tiles; +50% damage against units standing in a city, fragile up close
+  catapult:{ name: 'Catapult', cost: 7, hp: 10, maxHp: 10, atk: 3, def: 1, move: 1, range: 3, skills: ['siege'] }
 };
+// Units a realm can field: each city supports (its level + 1). Free units from ruins
+// and rewards may go over the cap; training stops until the army shrinks.
+const unitCap = pid => state.cities.filter(c => c.owner === pid).reduce((s, c) => s + c.level + 1, 0);
 const DRAGON_CAP = 1; // dragons per realm alive at once
 
 // AI strength. income: change to AI gold per turn; budget: units per city the AI keeps;
@@ -99,9 +104,9 @@ const DIFFICULTY = {
   easy:   { label: 'Easy',   income: -1, budget: 1, calmTurns: 25, huntHuman: false, knightChance: 0.15, defend: false, focus: false, retreat: false, plan: false,
     research: ['farming', 'mining', 'archery', 'forestry', 'riding', 'masonry'] },
   normal: { label: 'Normal', income: 0,  budget: 2, calmTurns: 0,  huntHuman: false, knightChance: 0.4, defend: true, focus: true, retreat: false, plan: false,
-    research: ['mining', 'farming', 'riding', 'archery', 'chivalry', 'forestry', 'bronzework', 'masonry', 'phalanx', 'dragonlore'] },
+    research: ['mining', 'farming', 'riding', 'archery', 'chivalry', 'forestry', 'bronzework', 'masonry', 'phalanx', 'siegecraft', 'dragonlore'] },
   hard:   { label: 'Hard',   income: 2,  budget: 3, calmTurns: 0,  huntHuman: true,  knightChance: 0.55, defend: true, focus: true, retreat: true, plan: true,
-    research: ['riding', 'mining', 'chivalry', 'bronzework', 'phalanx', 'dragonlore', 'archery', 'forestry', 'farming', 'masonry'] }
+    research: ['riding', 'mining', 'chivalry', 'bronzework', 'phalanx', 'dragonlore', 'farming', 'masonry', 'siegecraft', 'archery', 'forestry'] }
 };
 
 // Per-game settings stored in the save. New games start on Easy so beginners can win.
@@ -128,7 +133,7 @@ const APP_CONFIG = {
   FEEDBACK_URL: 'mailto:?subject=PolyRealm%20feedback',
   // Developer tools (reveal map, +gold). MUST stay false in any build you
   // give to friends: players get no debug or cheat controls.
-  VERSION: '0.2.0', // keep in step with package.json and CHANGELOG.md
+  VERSION: '0.3.0', // keep in step with package.json and CHANGELOG.md
   DEV_MODE: false,
   SAVE_KEY: 'polyrealm.save.v1'
 };

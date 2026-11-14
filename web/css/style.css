@@ -141,7 +141,7 @@ button { font: inherit; color: inherit; }
 }
 
 /* ---------- Full-screen overlays ---------- */
-#launcher-screen, #setup-screen, #gameover-screen, #error-screen, #research-screen, #menu-screen, #codex-screen, #settings-screen, #handoff-screen {
+#launcher-screen, #setup-screen, #gameover-screen, #error-screen, #research-screen, #menu-screen, #codex-screen, #settings-screen, #handoff-screen, #realm-list-screen {
   position: fixed;
   inset: 0;
   display: none;
@@ -254,6 +254,8 @@ button { font: inherit; color: inherit; }
 }
 .seg-2 { grid-template-columns: repeat(2, 1fr); margin-top: var(--sp-2); }
 .seg-5 { grid-template-columns: repeat(5, 1fr); }
+.volume-row input[type=range] { flex: 1; max-width: 60%; height: 44px; accent-color: var(--gold); }
+.volume-row input:disabled { opacity: 0.4; }
 .seg-5 .seg-btn { align-items: center; text-align: center; }
 .seg-gap { margin-top: var(--sp-2); }
 .seg-btn b { font-size: var(--fs-md); }
@@ -585,3 +587,15 @@ button { font: inherit; color: inherit; }
   color: var(--realm-dark); background: radial-gradient(circle at 35% 30%, #fff, var(--realm) 60%); box-shadow: 0 0 40px color-mix(in srgb, var(--realm) 45%, transparent); }
 .handoff-kicker { font-size: var(--fs-sm); color: var(--text-2); text-transform: uppercase; letter-spacing: 0.08em; }
 #handoff-screen .btn { width: 100%; }
+
+/* ---------- Units and cities list ---------- */
+#realm-list-screen { z-index: 93; background: rgba(6, 8, 13, 0.9); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+#realm-list-body h4 { margin: var(--sp-3) 0 var(--sp-2); font-size: var(--fs-md); color: var(--gold); }
+.list-group { display: flex; flex-direction: column; gap: var(--sp-1); }
+.list-item { display: flex; align-items: center; gap: var(--sp-2); min-height: 48px; padding: var(--sp-2) var(--sp-3); text-align: left;
+  border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
+.list-item:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.list-item .ic { flex: none; width: 22px; height: 22px; }
+.list-item span { display: flex; flex-direction: column; gap: 2px; }
+.list-item b { font-size: var(--fs-sm); }
+.list-item small { font-size: var(--fs-xs); color: var(--text-2); }

@@ -116,7 +116,7 @@ function runAITurn(pid) {
   const myCities = state.cities.filter(c => c.owner === pid);
   const myUnitCount = state.units.filter(u => u.owner === pid).length;
   const D = difficulty(pid);
-  let unitBudget = Math.max(0, 2 + myCities.length * D.budget - myUnitCount);
+  let unitBudget = Math.max(0, Math.min(2 + myCities.length * D.budget, unitCap(pid)) - myUnitCount);
 
   // Train units at empty cities (capped so the AI doesn't flood the map)
   myCities.forEach(city => {
@@ -232,10 +232,13 @@ function aiPickUnit(pid, city) {
   const gold = state.players[pid].gold;
   if (canTrain(pid, 'dragon') && dragonCount(pid) < DRAGON_CAP && gold >= unitCost(pid, 'dragon')) return 'dragon';
   const threatened = state.units.some(u => u.owner !== pid && chebyshev(u.x, u.y, city.x, city.y) <= 3);
+  // Catapults when an enemy city is within reach of this one
+  const siegeTarget = state.cities.some(c => c.owner !== pid && chebyshev(c.x, c.y, city.x, city.y) <= 6);
   const weights = {
     warrior: 3, archer: 2, rider: 2,
     knight: gold >= 5 ? D.knightChance * 6 : 0,
-    spartan: threatened ? 4 : 1
+    spartan: threatened ? 4 : 1,
+    catapult: siegeTarget && !threatened ? 2 : 0.3
   };
   const options = Object.keys(weights).filter(t => canTrain(pid, t) && gold >= unitCost(pid, t) && weights[t] > 0);
   if (!options.length) return null;
@@ -262,7 +265,7 @@ function aiPlanResearch(pid) {
   const value = id => {
     const t = TECHS[id];
     let v = 0;
-    if (t.unit) v += { rider: 2, archer: 2, knight: 4, spartan: 4, dragon: 6 }[t.unit] || 2;
+    if (t.unit) v += { rider: 2, archer: 2, knight: 4, spartan: 4, dragon: 6, catapult: 3 }[t.unit] || 2;
     if (id === 'phalanx' && foeRiders >= 2) v += 3;                       // shield wall against cavalry
     if (id === 'masonry' && threatened) v += 4;                           // walls when under pressure
     if (id === 'farming') v += Math.min(3, mine.filter(t => t.terrain === TERRAIN.PLAINS && !t.farm).length / 2);

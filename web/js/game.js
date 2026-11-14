@@ -106,6 +106,7 @@ function captureCity(unit, city) {
   city.owner = unit.owner;
   claimTerritory(unit.owner, city.x, city.y);
   animateCapture(city.x, city.y, state.players[unit.owner].faction.color);
+  if (unit.owner === me() || previous === me()) sfx('capture');
   unit.moved = true;
   unit.attacked = true;
   revealFog(me());
@@ -264,7 +265,9 @@ function defenceBonus(defender) {
 }
 
 function attackDamage(attacker, defender) {
-  return Math.max(1, Math.round((attacker.atk * (attacker.hp / attacker.maxHp)) * 2.4 - unitDefence(defender) * defenceBonus(defender) * 0.6));
+  // Siege engines hit units holding a city 50% harder
+  const siege = hasSkill(attacker, 'siege') && getCityAt(defender.x, defender.y) ? 1.5 : 1;
+  return Math.max(1, Math.round((attacker.atk * (attacker.hp / attacker.maxHp)) * 2.4 * siege - unitDefence(defender) * defenceBonus(defender) * 0.6));
 }
 
 // Counter-attack from a defender that survived (uses its remaining HP)
@@ -319,6 +322,8 @@ function attackTile(attacker, tx, ty) {
     } else {
       defender.hp -= 1;
     }
+  } else if (hasSkill(attacker, 'siege')) {
+    animateSiege(attacker, tx, ty, dmgToDef);
   } else {
     animateAttack(attacker, tx, ty, dmgToDef);
   }
@@ -396,6 +401,7 @@ function addCityPop(city, amount) {
     city.level += 1;
     city.maxPop += 1;
     if (city.owner === me()) showToast(`${city.name} reached level ${city.level}! Choose a reward.`, 'star');
+    animateLevelUp(city);
     offerCityReward(city);
   }
 }

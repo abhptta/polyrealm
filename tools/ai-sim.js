@@ -40,7 +40,7 @@ async function run() {
         Math.random = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
         selectedMapMode = g % 2 ? 'continental' : 'sw_mountains';
         selectedFactionId = FACTIONS[g % FACTIONS.length].id;
-        setupSettings.difficulty = 'normal'; setupSettings.mode = 'domination';
+        Object.assign(setupSettings, { difficulty: 'normal', mode: 'domination', opponents: 3, size: 'm', humans: 1 });
         initGame();
         state.simulation = true;
         const level = pid => exp.seats[(pid + g) % exp.seats.length];

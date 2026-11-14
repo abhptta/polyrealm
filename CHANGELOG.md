@@ -3,6 +3,31 @@
 All notable changes to PolyRealm. Versions follow [Semantic Versioning](https://semver.org/):
 bump `package.json`, `APP_CONFIG.VERSION` in `web/js/config.js` and `CACHE` in `web/sw.js` together.
 
+## 0.3.0 (2026-11-15)
+
+Improvement round 2, cycles 1 to 3 (see `docs/QUALITY_REVIEW.md` and `docs/ai-sim.txt`).
+
+### Added
+- Smarter AI tactics, switched on per difficulty:
+  - Normal and Hard: defend threatened empty cities, and focus fire (sure kills first, no suicidal attacks, ranged units shoot first).
+  - Hard: also pulls wounded units back to heal and plans research around what it needs.
+  - Measured with seeded AI-vs-AI games (`node tools/ai-sim.js`). Over 200 games, smart tactics win 54% vs 47% for the same AI without them. They also hold more cities (5.1 vs 4.1) and lose fewer units per kill (kill/loss ratio 1.09 vs 0.91). Hard wins 68%, Normal 32% and Easy 1%.
+- Setup options: 1 to 5 rival realms, and Small, Medium or Large maps. Medium keeps the original sizes.
+- Pass-and-play for 2 to 4 people on one device. A full-screen handoff card hides the board between turns, each player keeps their own fog of war, and saves resume on the handoff card.
+- Catapult siege unit (Siegecraft tech): shoots 3 tiles away and does 50% more damage to units holding a city, but is fragile up close.
+- Army cap: each city supports its level + 1 units. The panel shows "Army n/cap", and the AI follows the same cap.
+- Each realm's units carry their own crest. Cities visibly grow: houses, a tower, a tree and stone walls.
+- A level-up burst when a city grows.
+- Sound effects, synthesised in the browser (no audio files). Settings has a sound switch and a volume slider, and sound starts only after your first tap.
+- "Units and cities" list in the menu. It's a VoiceOver-friendly way to play: every unit, city, visible enemy, move and attack is a button with a description, including direction and a battle preview.
+- New end-to-end suites: `tests/hotseat.js` and `tests/features.js`.
+- A release-hygiene unit test that keeps the offline cache list and version numbers in step.
+
+### Changed
+- The selection panel code moved to `web/js/panel.js`, split into unit, city and tile panels.
+- Turn flow (`endTurn` / `finishRound`) was rewritten to support several human players.
+- The offline cache now includes every script (the new files were missing from it).
+
 ## 0.2.0 (2026-11-14)
 
 Quality cycles 0 to 3 (see `docs/QUALITY_REVIEW.md`).

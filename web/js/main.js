@@ -42,6 +42,7 @@ $('btn-menu-new').onclick = () => {
   showScreen('setup-screen');
 };
 $('btn-menu-codex').onclick = () => { closeMenu(); openCodex(); };
+$('btn-realm-list').addEventListener('click', closeMenu);
 $('btn-launcher-codex').onclick = openCodex;
 $('btn-launcher-settings').onclick = openSettings;
 $('btn-menu-settings').onclick = () => { closeMenu(); openSettings(); };
@@ -67,6 +68,7 @@ $('btn-view-map').onclick = () => showScreen(null);
 
 function showGameOver() {
   const won = state.gameOver === 'victory';
+  sfx(won ? 'victory' : 'defeat');
   // Pass-and-play: the screen celebrates the winning player
   const hero = hotseat() && state.winner != null ? state.players[state.winner] : state.players[0];
   const emblem = $('gameover-emblem');

@@ -1,6 +1,6 @@
 {
   "name": "polyrealm",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "PolyRealm 2.5D - turn-based strategy game for iPhone and iPad (personal use)",
   "scripts": {
@@ -8,7 +8,7 @@
     "serve": "node tools/serve.js",
     "test": "npm run lint && npm run test:unit && npm run test:e2e",
     "test:unit": "node --test tests/*.test.js",
-    "test:e2e": "node tests/smoke.js && node tests/hotseat.js && node tests/offline.js",
+    "test:e2e": "node tests/smoke.js && node tests/hotseat.js && node tests/features.js && node tests/offline.js",
     "lint": "eslint .",
     "audit:quality": "node tools/audit.js",
     "build:single": "node tools/build-single-file.js",

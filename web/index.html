@@ -143,11 +143,20 @@
     <div class="setup-container menu-card">
       <div class="setup-title"><span id="menu-title">Menu</span><span class="chip" id="menu-difficulty"></span></div>
       <button class="btn btn-primary" id="btn-menu-resume"><i data-icon="play"></i>Resume</button>
+      <button class="btn" id="btn-realm-list"><i data-icon="menu"></i>Units and cities list</button>
       <button class="btn" id="btn-menu-codex"><i data-icon="codex"></i>Codex</button>
       <button class="btn" id="btn-menu-tutorial"><i data-icon="flag"></i>Replay tutorial</button>
       <button class="btn" id="btn-menu-settings"><i data-icon="settings"></i>Settings</button>
       <button class="btn" id="btn-feedback"><i data-icon="feedback"></i>Send feedback</button>
       <button class="btn btn-ghost" id="btn-menu-new"><i data-icon="flag"></i>New campaign</button>
+    </div>
+  </div>
+
+  <!-- Units and cities list (screen-reader friendly alternative to the map) -->
+  <div id="realm-list-screen" role="dialog" aria-modal="true" aria-labelledby="list-title">
+    <div class="setup-container codex-card">
+      <div class="setup-title"><span id="list-title">Units and cities</span><button class="icon-btn" id="btn-list-close" aria-label="Close list"><i data-icon="close"></i></button></div>
+      <div id="realm-list-body"></div>
     </div>
   </div>
 
@@ -164,6 +173,10 @@
       <div class="setup-title"><span id="settings-title">Settings</span><button class="icon-btn" id="btn-settings-close" aria-label="Close settings"><i data-icon="close"></i></button></div>
       <div class="setting-row"><div><b id="lbl-cb">Colour-blind palette</b><small>Realm colours that stay distinct with red-green colour blindness</small></div>
         <button class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-cb" id="set-colorblind"></button></div>
+      <div class="setting-row"><div><b id="lbl-sound">Sound effects</b><small>Short synthesised sounds for moves, battles and level-ups</small></div>
+        <button class="switch" role="switch" aria-checked="true" aria-labelledby="lbl-sound" id="set-sound"></button></div>
+      <div class="setting-row volume-row"><label for="set-volume"><b>Volume</b></label>
+        <input type="range" id="set-volume" min="0" max="100" step="5" value="60" aria-label="Sound volume" /></div>
       <div class="setting-row"><div><b>Text size</b><small>Menus, panels and labels</small></div></div>
       <div class="seg" role="radiogroup" aria-label="Text size" id="textscale-seg">
         <button class="seg-btn" role="radio" data-ts="1"><b>Standard</b></button>
@@ -236,7 +249,7 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <canvas id="gameCanvas" role="img" aria-label="Game map. Tap tiles to select; the panel below describes the selection."></canvas>
+  <canvas id="gameCanvas" role="img" aria-label="Game map. Tap tiles to select; the panel below describes the selection. For a screen-reader friendly list of units, cities and moves, open Menu, then Units and cities list."></canvas>
   <script src="js/config.js"></script>
   <script src="js/prefs.js"></script>
   <script src="js/icons.js"></script>
@@ -249,11 +262,13 @@
   <script src="js/ai.js"></script>
   <script src="js/render.js"></script>
   <script src="js/anim.js"></script>
+  <script src="js/sound.js"></script>
   <script src="js/input.js"></script>
   <script src="js/save.js"></script>
   <script src="js/hotseat.js"></script>
   <script src="js/tutorial.js"></script>
   <script src="js/codex.js"></script>
+  <script src="js/realmlist.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

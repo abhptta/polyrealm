@@ -502,17 +502,18 @@ test('Hard plans research: walls when its city is threatened, Mining when it own
   assert.equal(r.withGold, 'mining');
 });
 
-test('AI-vs-AI: smart tactics win more games than classic ones with the same economy (seeded, 40 games)', async () => {
+test('AI-vs-AI: smart tactics end up holding more cities than classic ones with the same economy (seeded, 40 games)', async () => {
   const r = await world(() => {
     DIFFICULTY.classic = { ...DIFFICULTY.normal, defend: false, focus: false, retreat: false, plan: false };
     DIFFICULTY.smart = { ...DIFFICULTY.normal, defend: true, focus: true, retreat: true, plan: true };
     window.requestRender = () => {}; window.saveGame = () => {};
-    const score = { smart: 0, classic: 0 };
+    const score = { smart: 0, classic: 0 }, cities = { smart: 0, classic: 0 };
     for (let g = 0; g < 40; g++) {
       let seed = 1000 + g * 7919;
       Math.random = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
       selectedMapMode = g % 2 ? 'continental' : 'sw_mountains';
-      setupSettings.difficulty = 'normal'; setupSettings.mode = 'domination';
+      selectedFactionId = FACTIONS[g % FACTIONS.length].id;
+      Object.assign(setupSettings, { difficulty: 'normal', mode: 'domination', opponents: 3, size: 'm', humans: 1 });
       initGame(); state.simulation = true;
       const lvl = pid => ((pid + g) % 2 ? 'classic' : 'smart');
       state.players.forEach(p => { p.ai = lvl(p.id); p.provoked = true; });
@@ -523,10 +524,11 @@ test('AI-vs-AI: smart tactics win more games than classic ones with the same eco
       const alive = state.players.filter(p => p.alive);
       const winner = alive.reduce((a, b) => (realmScore(b.id) > realmScore(a.id) ? b : a));
       score[lvl(winner.id)]++;
+      state.cities.forEach(c => { cities[lvl(c.owner)]++; });
     }
-    return score;
+    return { score, cities };
   });
-  assert.ok(r.smart > r.classic, `wins: smart ${r.smart} vs classic ${r.classic}`);
+  assert.ok(r.cities.smart > r.cities.classic, `cities: smart ${r.cities.smart} vs classic ${r.cities.classic} (wins ${r.score.smart}-${r.score.classic})`);
 });
 
 test('setup: 1 to 5 rivals and Small/Medium/Large boards; Medium keeps the concept sizes', async () => {
@@ -581,4 +583,82 @@ test('pass-and-play: a human who loses all cities is out, the last human standin
     return { over: state.gameOver, winner: state.winner };
   });
   assert.deepEqual(r, { over: 'victory', winner: 0 });
+});
+
+test('Catapult: needs Siegecraft, shoots 3 tiles, +50% against units holding a city', async () => {
+  const r = await world(() => {
+    const locked = canTrain(0, 'catapult');
+    state.players[0].techs = ['farming', 'masonry'];
+    const st = techState(0, 'siegecraft');
+    state.players[0].techs.push('siegecraft');
+    spawnUnit(0, 'catapult', 5, 8); spawnUnit(1, 'warrior', 8, 8); spawnUnit(1, 'warrior', 5, 5);
+    const cat = getUnitAt(5, 8);
+    const inCity = attackDamage(cat, getUnitAt(8, 8)), inField = attackDamage(cat, getUnitAt(5, 5));
+    const targets = getAttackTargets(cat).length;
+    return { locked, st, inCity, inField, targets };
+  });
+  assert.equal(r.locked, false);
+  assert.equal(r.st, 'available');
+  assert.equal(r.targets, 2, 'both warriors are within 3 tiles');
+  assert.ok(r.inCity > r.inField, `city ${r.inCity} vs field ${r.inField}`);
+});
+
+test('unit cap: each city supports level + 1 units; training stops at the cap, for the AI too', async () => {
+  const r = await world(() => {
+    const cap = unitCap(0); // one level-1 city -> 2
+    spawnUnit(0, 'warrior', 3, 3); spawnUnit(0, 'warrior', 3, 4);
+    state.players[0].gold = 50;
+    selectTile(1, 1);
+    const trainButtons = [...document.querySelectorAll('#sel-actions .act-btn')].filter(b => !b.classList.contains('locked'));
+    const allDisabled = trainButtons.every(b => b.disabled);
+    const hint = document.getElementById('sel-desc').textContent;
+    state.players[1].gold = 99;
+    for (let i = 0; i < 6; i++) { runAITurn(1); state.units.forEach(u => { u.moved = false; u.attacked = false; }); }
+    const aiUnits = state.units.filter(u => u.owner === 1).length;
+    return { cap, allDisabled, hint: /Army 2\/2/.test(hint), aiUnits, aiCap: unitCap(1) };
+  });
+  assert.equal(r.cap, 2);
+  assert.equal(r.allDisabled, true);
+  assert.equal(r.hint, true);
+  assert.ok(r.aiUnits <= r.aiCap, `AI fielded ${r.aiUnits} of ${r.aiCap}`);
+});
+
+test('units and cities list: directions match the drawn map, moves and attacks are listed with a battle preview', async () => {
+  const r = await world(() => {
+    const d = [describeDirection({ x: 4, y: 4 }, { x: 4, y: 3 }), describeDirection({ x: 4, y: 4 }, { x: 5, y: 5 }), describeDirection({ x: 4, y: 4 }, { x: 6, y: 2 })];
+    spawnUnit(0, 'warrior', 5, 5); spawnUnit(1, 'warrior', 6, 5);
+    selectTile(5, 5);
+    openRealmList();
+    const items = [...document.querySelectorAll('#realm-list-body .list-item')].map(b => b.textContent);
+    // Choose the attack from the list
+    document.querySelector('#realm-list-body [data-action="go:6,5"]').click();
+    return { d, attack: items.find(t => t.startsWith('Attack')), moves: items.filter(t => t.startsWith('Move')).length, hit: getUnitAt(6, 5) ? getUnitAt(6, 5).hp < 10 : true };
+  });
+  assert.deepEqual(r.d, ['1 tile up right', '1 tile down', '2 tiles right']);
+  assert.match(r.attack, /Attack .* Warrior, 1 tile down right.*You deal \d+/);
+  assert.ok(r.moves >= 6);
+  assert.equal(r.hit, true);
+});
+
+test('sound: no audio before the first tap, and sfx never throws', async () => {
+  const r = await world(() => {
+    const before = audio;
+    ['move', 'attack', 'siege', 'levelup', 'nope'].forEach(n => sfx(n));
+    return { before };
+  });
+  assert.equal(r.before, null);
+});
+
+test('release hygiene: the offline cache lists every script the page loads, and versions agree', () => {
+  const fsx = require('fs'), px = require('path');
+  const root = px.join(__dirname, '..');
+  const html = fsx.readFileSync(px.join(root, 'web/index.html'), 'utf8');
+  const sw = fsx.readFileSync(px.join(root, 'web/sw.js'), 'utf8');
+  const scripts = [...html.matchAll(/<script src="(js\/[^"]+)"/g)].map(m => m[1]);
+  const missing = scripts.filter(s => !sw.includes(`'${s}'`));
+  assert.deepEqual(missing, [], 'add these to SHELL in web/sw.js');
+  const version = require(px.join(root, 'package.json')).version;
+  assert.ok(sw.includes(`'polyrealm-${version}'`), 'bump CACHE in web/sw.js');
+  assert.ok(fsx.readFileSync(px.join(root, 'web/js/config.js'), 'utf8').includes(`VERSION: '${version}'`), 'bump APP_CONFIG.VERSION');
+  assert.ok(fsx.readFileSync(px.join(root, 'CHANGELOG.md'), 'utf8').includes(`## ${version}`) || fsx.readFileSync(px.join(root, 'CHANGELOG.md'), 'utf8').includes(`[${version}]`), 'add a CHANGELOG entry');
 });

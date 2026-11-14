@@ -469,6 +469,9 @@ function drawCity(x, y, faction, city) {
   ctx.beginPath(); ctx.moveTo(x - 18, y - 2); ctx.lineTo(x, y + 7); ctx.lineTo(x, y + 7 - wallH); ctx.lineTo(x - 18, y - 2 - wallH); ctx.closePath(); ctx.fill();
   ctx.fillStyle = faction.dark;
   ctx.beginPath(); ctx.moveTo(x + 18, y - 2); ctx.lineTo(x, y + 7); ctx.lineTo(x, y + 7 - wallH); ctx.lineTo(x + 18, y - 2 - wallH); ctx.closePath(); ctx.fill();
+  // The town grows around the keep: houses at level 2 and 3 behind it
+  if (lvl >= 2) drawHouse(x - 13, y - 4, 0.75);
+  if (lvl >= 3) drawHouse(x + 13, y - 4, 0.75);
   // Keep grows with level
   const keepH = 12 + lvl * 4;
   ctx.fillStyle = faction.color;
@@ -482,6 +485,20 @@ function drawCity(x, y, faction, city) {
   // Door
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
   ctx.fillRect(x - 2.5, y - 10, 5, 6);
+  // Level 4: a watch tower; level 5+: a garden tree in front
+  if (lvl >= 4) {
+    ctx.fillStyle = faction.color; ctx.fillRect(x + 11, y - 18, 5, 16);
+    ctx.fillStyle = faction.dark; ctx.fillRect(x + 16, y - 18, 3, 16);
+    ctx.beginPath(); ctx.moveTo(x + 10, y - 18); ctx.lineTo(x + 14.5, y - 25); ctx.lineTo(x + 20, y - 18); ctx.closePath(); ctx.fillStyle = faction.accent; ctx.fill();
+  }
+  if (lvl >= 5) drawTree(x - 14, y + 6, 0.7);
+  // Walls reward: a grey stone ring in front
+  if (city.walls) {
+    ctx.strokeStyle = '#9ca3af'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(x - 21, y + 1); ctx.lineTo(x, y + 11); ctx.lineTo(x + 21, y + 1); ctx.stroke();
+    ctx.fillStyle = '#d1d5db';
+    for (let i = -3; i <= 3; i++) ctx.fillRect(x + i * 6 - 1.5, y + 9 - Math.abs(i) * 3.2 - 3, 3, 3);
+  }
   // Banner
   ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.moveTo(x, y - 7 - keepH); ctx.lineTo(x, y - 17 - keepH); ctx.stroke();
@@ -506,7 +523,7 @@ function drawUnit(x, y, unit, faction) {
   x += lunge.x; y += lunge.y;
   ctx.save();
   if (done) ctx.globalAlpha = 0.65;
-  if (unit.type === 'spartan' || unit.type === 'dragon') {
+  if (unit.type === 'spartan' || unit.type === 'dragon' || unit.type === 'catapult') {
     drawEliteUnit(x, y, unit, faction);
     ctx.restore();
     return;
@@ -531,6 +548,7 @@ function drawUnit(x, y, unit, faction) {
   ctx.fillStyle = g;
   ctx.fill();
   drawIcon(UNIT_ICON[unit.type], x, cy - 1, 14, faction.dark);
+  drawRealmMark(faction, x, cy - 12.5);
   // Own unit that can still act: bright ring
   if (unit.owner === me() && !unit.moved && !unit.attacked) {
     ctx.beginPath();
@@ -574,11 +592,90 @@ function drawEliteUnit(x, y, unit, faction) {
     if (ready) readyRing(x, y + 1, 15, 6.5);
     drawSpartan(x, y, faction);
     drawHealthBar(x, y + 5, unit);
+  } else if (unit.type === 'catapult') {
+    ctx.beginPath();
+    ctx.ellipse(x, y + 1, 15, 6, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fill();
+    if (ready) readyRing(x, y + 1, 17, 7);
+    drawCatapult(x, y, faction, unitLunge(unit));
+    drawHealthBar(x, y + 5, unit);
   } else {
     drawDragon(x, y, faction);
     if (ready) readyRing(x, y + 1, 17, 7);
     drawHealthBar(x, y + 5, unit);
   }
+}
+
+// Each realm marks its soldiers with its own crest on top of the token
+function drawRealmMark(f, x, y) {
+  ctx.save();
+  ctx.fillStyle = f.accent || '#fff';
+  ctx.strokeStyle = f.dark;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  switch (f.id) {
+    case 'gondor': // tower crenels
+      ctx.rect(x - 4.5, y - 3, 9, 3); ctx.rect(x - 4.5, y - 5, 2.4, 2); ctx.rect(x - 1.2, y - 5, 2.4, 2); ctx.rect(x + 2.1, y - 5, 2.4, 2);
+      break;
+    case 'rohan': // horse-hair plume
+      ctx.moveTo(x - 1, y); ctx.quadraticCurveTo(x + 2, y - 8, x + 8, y - 6); ctx.quadraticCurveTo(x + 3, y - 4, x + 2, y);
+      break;
+    case 'elves': // leaf
+      ctx.moveTo(x, y); ctx.quadraticCurveTo(x - 5, y - 4, x, y - 8); ctx.quadraticCurveTo(x + 5, y - 4, x, y);
+      break;
+    case 'dwarves': // horns
+      ctx.moveTo(x - 3, y - 1); ctx.quadraticCurveTo(x - 8, y - 3, x - 7, y - 8); ctx.quadraticCurveTo(x - 5, y - 4, x - 1, y - 2);
+      ctx.moveTo(x + 3, y - 1); ctx.quadraticCurveTo(x + 8, y - 3, x + 7, y - 8); ctx.quadraticCurveTo(x + 5, y - 4, x + 1, y - 2);
+      break;
+    case 'mordor': // spikes
+      ctx.moveTo(x - 5, y); ctx.lineTo(x - 3.5, y - 6); ctx.lineTo(x - 2, y); ctx.lineTo(x, y - 8); ctx.lineTo(x + 2, y); ctx.lineTo(x + 3.5, y - 6); ctx.lineTo(x + 5, y);
+      break;
+    default: // star gem
+      for (let i = 0; i < 8; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 4, r = i % 2 ? 2 : 4.5;
+        ctx.lineTo(x + Math.cos(a) * r, y - 4 + Math.sin(a) * r);
+      }
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+// Siege engine: wheeled timber frame with a throwing arm in realm colours
+function drawCatapult(x, y, f, lunge) {
+  const wood = '#8b5a2b', woodDark = '#5c3a1a';
+  // base beams
+  ctx.fillStyle = woodDark;
+  ctx.beginPath(); ctx.moveTo(x - 13, y - 4); ctx.lineTo(x + 3, y + 3); ctx.lineTo(x + 13, y - 2); ctx.lineTo(x - 3, y - 9); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = wood;
+  ctx.beginPath(); ctx.moveTo(x - 13, y - 7); ctx.lineTo(x + 3, y); ctx.lineTo(x + 13, y - 5); ctx.lineTo(x - 3, y - 12); ctx.closePath(); ctx.fill();
+  // wheels
+  [[-9, -2], [6, 2], [9, -6]].forEach(([dx, dy]) => {
+    ctx.beginPath(); ctx.ellipse(x + dx, y + dy, 3.6, 4.2, 0, 0, Math.PI * 2); ctx.fillStyle = '#3b2a1a'; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + dx, y + dy, 1.4, 1.6, 0, 0, Math.PI * 2); ctx.fillStyle = '#a16207'; ctx.fill();
+  });
+  // A-frame uprights in realm colour
+  ctx.fillStyle = f.color;
+  ctx.fillRect(x - 4, y - 22, 3.5, 14);
+  ctx.fillStyle = f.dark;
+  ctx.fillRect(x + 1, y - 20, 3.5, 13);
+  // throwing arm: swings forward when the engine attacks
+  const swing = Math.min(1, Math.hypot(lunge.x, lunge.y) / 4);
+  const ang = -2.2 + swing * 1.6;
+  const ax = x, ay = y - 19;
+  ctx.strokeStyle = wood; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(ax - Math.cos(ang) * 6, ay - Math.sin(ang) * 6); ctx.lineTo(ax + Math.cos(ang) * 17, ay + Math.sin(ang) * 17); ctx.stroke();
+  // bucket with a stone
+  const bx = ax + Math.cos(ang) * 17, by = ay + Math.sin(ang) * 17;
+  ctx.beginPath(); ctx.arc(bx, by, 3.4, 0, Math.PI * 2); ctx.fillStyle = woodDark; ctx.fill();
+  if (swing < 0.5) { ctx.beginPath(); ctx.arc(bx, by - 1, 2.2, 0, Math.PI * 2); ctx.fillStyle = '#9ca3af'; ctx.fill(); }
+  // counterweight box with the realm accent
+  const cx = ax - Math.cos(ang) * 6, cy = ay - Math.sin(ang) * 6;
+  ctx.fillStyle = f.accent || '#fbbf24';
+  ctx.fillRect(cx - 3.5, cy, 7, 6);
+  ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1; ctx.strokeRect(cx - 3.5, cy, 7, 6);
 }
 
 // Hoplite: greaves, tunic, big round shield with the realm's chevron, crested helmet, spear

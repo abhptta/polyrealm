@@ -7,6 +7,7 @@
 const ICONS = {
   // Units
   warrior: { d: 'M20 4v3.5L10 17.5 6.5 14 16.5 4z M5 12.5l6.5 6.5 M7.5 16.5 4 20' },
+  catapult: { d: 'M4 19.5h16 M7 19.5l3-6.5h4l3 6.5 M10.5 16.5 18.5 5 M18.5 5h-3 M18.5 5v3 M12 13 8.5 9.5' },
   archer: { d: 'M6 3.5c8 0 14.5 6.5 14.5 14.5 M6 3.5 20.5 18 M3.5 20.5 13 11 M13 11h-3.5 M13 11v3.5' },
   rider: { d: 'M8 21v-5.5C5.5 14 5 9.5 8 6.5L11.5 3l1 3.2 5 3 1.5 3.3-3 1.2-3-2V21 M12.6 8.6h.01' },
   knight: { d: 'M12 3l8 3v6c0 4.8-3.4 8.2-8 9-4.6-.8-8-4.2-8-9V6z M12 7.5v9 M8 11h8' },
@@ -49,7 +50,7 @@ const ICONS = {
   map: { d: 'M3 6l6-2.5 6 2.5 6-2.5v14.5l-6 2.5-6-2.5-6 2.5z M9 3.5V18 M15 6v14.5' }
 };
 
-const UNIT_ICON = { warrior: 'warrior', archer: 'archer', rider: 'rider', knight: 'knight', spartan: 'spartan', dragon: 'dragon' };
+const UNIT_ICON = { warrior: 'warrior', archer: 'archer', rider: 'rider', knight: 'knight', spartan: 'spartan', dragon: 'dragon', catapult: 'catapult' };
 
 // HTML: <svg> markup for an icon (inherits the text colour)
 function icon(name, cls = '') {

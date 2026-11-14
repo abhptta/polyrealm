@@ -2,7 +2,7 @@
 // 1b. PLAYER PREFERENCES (separate from the game save, survive new campaigns)
 // ==========================================
 const PREFS_KEY = APP_CONFIG.SAVE_KEY.replace(/\.save\.v\d+$/, '') + '.prefs';
-const PREF_DEFAULTS = { tutorialDone: false, colorblind: false, textScale: 1 };
+const PREF_DEFAULTS = { tutorialDone: false, colorblind: false, textScale: 1, sound: true, volume: 0.6 };
 const prefs = (() => {
   try { return { ...PREF_DEFAULTS, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; } catch (e) { return { ...PREF_DEFAULTS }; }
 })();

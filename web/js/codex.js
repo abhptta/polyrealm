@@ -7,6 +7,7 @@ const UNIT_NOTES = {
   rider: 'Moves 2 tiles. Good for grabbing villages early.',
   knight: 'Heavy cavalry: strong attack and 2 moves.',
   spartan: 'Shield wall: +1 defence for each friendly unit next to it (up to +2). Shield bash shoves the target back a tile, so it can\'t strike back; if the tile behind is blocked, the target is pinned and takes +1 damage.',
+  catapult: 'Siege engine: hurls stones 3 tiles away and deals 50% more damage to units holding a city. Fragile if enemies reach it.',
   dragon: 'Flies over water, mountains and units. Fire breath hits 2 tiles away and scorches every enemy next to the target for half damage. Only one Dragon per realm at a time.'
 };
 
@@ -42,6 +43,10 @@ document.getElementById('btn-codex-close').onclick = () => { document.getElement
 // ---- Settings ----
 function renderSettings() {
   document.getElementById('set-colorblind').setAttribute('aria-checked', String(!!prefs.colorblind));
+  document.getElementById('set-sound').setAttribute('aria-checked', String(!!prefs.sound));
+  const vol = document.getElementById('set-volume');
+  vol.value = Math.round(prefs.volume * 100);
+  vol.disabled = !prefs.sound;
   document.querySelectorAll('#textscale-seg .seg-btn').forEach(b => {
     const on = Number(b.dataset.ts) === Number(prefs.textScale);
     b.classList.toggle('selected', on);
@@ -58,5 +63,8 @@ function changePrefs(change) {
   requestRender();
 }
 document.getElementById('set-colorblind').onclick = () => changePrefs({ colorblind: !prefs.colorblind });
+document.getElementById('set-sound').onclick = () => { changePrefs({ sound: !prefs.sound }); setVolume(); sfx('tap'); };
+document.getElementById('set-volume').oninput = e => { prefs.volume = Number(e.target.value) / 100; setVolume(); };
+document.getElementById('set-volume').onchange = () => { savePrefs(); sfx('tap'); };
 document.querySelectorAll('#textscale-seg .seg-btn').forEach(b => { b.onclick = () => changePrefs({ textScale: Number(b.dataset.ts) }); });
 document.getElementById('btn-settings-close').onclick = () => { document.getElementById('settings-screen').style.display = 'none'; };

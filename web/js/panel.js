@@ -89,6 +89,8 @@ function cityPanel(ui, city) {
     ui.stat('farm', `${city.pop}/${city.maxPop}`) + ui.stat('gold', `+${city.level + (city.isCapital ? 1 : 0) + (city.bonus || 0)}/turn`) +
     (city.walls ? ui.stat('shield', 'Walls') : '');
   if (city.owner !== pid) return;
+  const army = state.units.filter(u => u.owner === pid).length, cap = unitCap(pid);
+  ui.desc.innerHTML += ui.stat('warrior', `Army ${army}/${cap}`);
 
   if (city.pendingRewards && city.pendingRewards.length) {
     ui.desc.innerHTML += `<div class="sel-hint">Level ${city.pendingRewards[0]} reward: choose one</div>`;
@@ -111,8 +113,9 @@ function cityPanel(ui, city) {
       state.selectedUnit = getUnitAt(city.x, city.y);
       computeUnitActions(state.selectedUnit);
       showToast(`Trained ${spec.name}!`);
-    }, { disabled: state.players[pid].gold < cost || (typeKey === 'dragon' && dragonCount(pid) >= DRAGON_CAP) });
+    }, { disabled: state.players[pid].gold < cost || army >= cap || (typeKey === 'dragon' && dragonCount(pid) >= DRAGON_CAP) });
   });
+  if (army >= cap) ui.desc.innerHTML += '<div class="sel-hint">Army at its limit: grow or found cities to support more units</div>';
 }
 
 const TILE_TEXT = {
