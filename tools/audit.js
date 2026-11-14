@@ -1,4 +1,5 @@
 // Adversarial probes used by docs/QUALITY_REVIEW.md. Each probe prints PASS/FAIL
+/* global prefs */
 // with the observed value. Run: node tools/audit.js
 const { chromium } = require('playwright-core');
 const fs = require('fs'), path = require('path');
@@ -75,9 +76,9 @@ async function fresh(browser, save, viewport = { width: 390, height: 844 }) {
     report('accessibility', 'game canvas has a role/label', !!canvasLabel, String(canvasLabel));
     const live = await page.evaluate(() => document.getElementById('toast').getAttribute('aria-live'));
     report('accessibility', 'toasts are announced (aria-live)', !!live, String(live));
-    const cb = await page.evaluate(() => typeof settings !== 'undefined' && 'colorblind' in settings);
+    const cb = await page.evaluate(() => typeof prefs !== 'undefined' && 'colorblind' in prefs);
     report('accessibility', 'colour-blind palette option exists', cb, String(cb));
-    const ts = await page.evaluate(() => typeof settings !== 'undefined' && 'textScale' in settings);
+    const ts = await page.evaluate(() => typeof prefs !== 'undefined' && 'textScale' in prefs);
     report('accessibility', 'text scale option exists', ts, String(ts));
     await ctx.close();
   }

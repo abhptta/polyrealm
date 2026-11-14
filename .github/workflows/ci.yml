@@ -1,0 +1,30 @@
+# CI for PolyRealm. Not connected to any remote yet: it runs once the repo is pushed to GitHub.
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Lint, unit tests, e2e (uses the runner's Google Chrome)
+        run: npm test
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+      - name: Single-file build passes the same e2e
+        run: npm run build:single && POLYREALM_FILE=dist/polyrealm.html npm run test:e2e
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+      - name: Player build has no dev tools
+        run: grep -q "DEV_MODE: false" web/js/config.js
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: screenshots
+          path: tests/screenshots/

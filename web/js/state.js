@@ -3,9 +3,9 @@
 // ==========================================
 let selectedFactionId = 'gondor';
 let selectedMapMode = 'sw_mountains';
-let setupSettings = {}; // choices made on the setup screen (difficulty, mode)
+const setupSettings = {}; // choices made on the setup screen (difficulty, mode)
 
-let state = {
+const state = {
   gridSize: 30,
   map: [],
   units: [],

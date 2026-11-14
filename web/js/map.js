@@ -41,7 +41,7 @@ function initGame() {
   const playerFaction = FACTIONS.find(f => f.id === selectedFactionId);
   const otherFactions = FACTIONS.filter(f => f.id !== selectedFactionId);
   // Ensure Dwarves or Mordor are present on Southwest Mountains for mountain rivalry
-  let aiPool = [...otherFactions].sort(() => Math.random() - 0.5).slice(0, 3);
+  const aiPool = [...otherFactions].sort(() => Math.random() - 0.5).slice(0, 3);
   if (isSWMountains && !aiPool.some(f => f.id === 'dwarves' || f.id === 'mordor')) {
     aiPool[0] = FACTIONS.find(f => f.id === (selectedFactionId === 'mordor' ? 'dwarves' : 'mordor'));
   }
@@ -63,7 +63,7 @@ function initGame() {
       const elev = smoothNoise(x * 0.16, y * 0.16, seed) * 0.7 + smoothNoise(x * 0.35, y * 0.35, seed + 5) * 0.3;
       let terrain = TERRAIN.PLAINS;
       let hasGold = false;
-      let hasVillage = false;
+      const hasVillage = false;
 
       if (isSWMountains) {
         // Southwest quadrant (low x, high y in isometric screen space -> x < N*0.52 && y > N*0.45)
