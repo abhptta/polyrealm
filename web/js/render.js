@@ -245,6 +245,8 @@ function drawTerrain(x, y, tile, px, cy) {
     drawMountainPeak(px, cy, tile.hasGold, v);
   } else if (tile.hasVillage) {
     drawVillage(px, cy);
+  } else if (tile.ruins) {
+    drawRuins(px, cy, v);
   } else if (tile.farm) {
     drawFarm(px, cy);
   }
@@ -263,7 +265,7 @@ function terrainSignature() {
   let h = state.gridSize;
   for (const row of state.map) {
     for (const t of row) {
-      const bits = (t.explored ? 1 : 0) | (t.farm ? 2 : 0) | (t.hasGold ? 4 : 0) | (t.hasVillage ? 8 : 0);
+      const bits = (t.explored ? 1 : 0) | (t.farm ? 2 : 0) | (t.hasGold ? 4 : 0) | (t.hasVillage ? 8 : 0) | (t.ruins ? 16 : 0);
       h = (Math.imul(h, 31) + bits * 7 + t.terrain.length + t.terrain.charCodeAt(0)) | 0;
     }
   }
@@ -421,6 +423,29 @@ function drawVillage(x, y) {
   drawHouse(x + 7, y + 2, 1);
 }
 
+// Ancient ruins: a broken arch and toppled pillars in weathered stone
+function drawRuins(x, y, v) {
+  ctx.beginPath(); ctx.ellipse(x, y + 1, 16, 6.5, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.fill();
+  const pillar = (px, py, h) => {
+    ctx.fillStyle = '#cbd5e1'; ctx.fillRect(px - 3, py - h, 3, h);
+    ctx.fillStyle = '#94a3b8'; ctx.fillRect(px, py - h, 3, h);
+    ctx.fillStyle = '#e2e8f0'; ctx.fillRect(px - 3.5, py - h - 2, 7, 2);
+  };
+  pillar(x - 8, y + 1, 15);
+  pillar(x + 6, y - 2, v % 2 ? 9 : 13);
+  // Lintel resting on the tall pillar, broken off
+  ctx.save(); ctx.translate(x - 8, y - 16); ctx.rotate(0.18);
+  ctx.fillStyle = '#e2e8f0'; ctx.fillRect(-4, -3, 13, 3);
+  ctx.fillStyle = '#94a3b8'; ctx.fillRect(-4, 0, 13, 1.5);
+  ctx.restore();
+  // Toppled drum and rubble
+  ctx.fillStyle = '#94a3b8'; ctx.beginPath(); ctx.ellipse(x + 2, y + 6, 5, 2.4, -0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.ellipse(x - 1, y + 5, 2.4, 2.2, -0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#64748b'; ctx.fillRect(x + 9, y + 3, 3, 2); ctx.fillRect(x - 13, y + 4, 2.5, 2);
+  // A glint of something left behind
+  ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(x + 1, y - 1, 1.6, 0, Math.PI * 2); ctx.fill();
+}
+
 function drawFarm(x, y) {
   ctx.strokeStyle = 'rgba(120, 90, 20, 0.55)';
   ctx.lineWidth = 1.6;
@@ -525,6 +550,7 @@ function drawHealthBar(x, by, unit) {
   ctx.fillRect(bx - 1, by - 1, bw + 2, 5);
   ctx.fillStyle = ratio > 0.6 ? '#34d399' : (ratio > 0.3 ? '#fbbf24' : '#f87171');
   ctx.fillRect(bx, by, bw * ratio, 3);
+  if (unit.veteran) drawIcon('star', bx - 5, by + 1.5, 9, '#fbbf24'); // veteran badge
 }
 
 // ---- Elite units: full 2.5D sprites instead of tokens ----

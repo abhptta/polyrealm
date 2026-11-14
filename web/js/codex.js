@@ -27,6 +27,8 @@ function codexHTML() {
       <li>${icon('village')}Move onto a village, then found a city there next turn. Capture enemy cities the same way.</li>
       <li>${icon('gold')}Cities pay gold every turn (level + capital bonus + rewards). Harvesting grows the nearest city.</li>
       <li>${icon('mountain')}Mountains give +50% defence, forests +25% (+50% for Elves or with Forestry).</li>
+      <li>${icon('ruins')}Ancient ruins: the first unit to step on them finds gold, a free tech, old maps or a new warrior.</li>
+      <li>${icon('star')}Veterans: a unit that destroys ${VETERAN_KILLS} enemies gains +${VETERAN_HP} max HP and heals fully.</li>
       <li>${icon('heart')}Units that rest a turn in your land heal 2 HP.</li>
       <li>${icon('crown')}Conquest: last realm standing wins. Chronicle: highest score after ${CHRONICLE_TURNS} turns.</li></ul>`;
 }

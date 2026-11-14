@@ -15,6 +15,7 @@ const ICONS = {
   // Buildings & resources
   castle: { d: 'M4 21V9h3v2.5h3V9h4v2.5h3V9h3v12z M10 21v-4a2 2 0 0 1 4 0v4' },
   crown: { d: 'M3.5 18 5 7l4.5 5L12 5l2.5 7L19 7l1.5 11z M4 21h16', fill: true },
+  ruins: { d: 'M3.5 20.5h17 M6 20.5V9.5 M10.5 20.5V9.5 M4.5 9.5h7.5 M15 20.5v-5 M19 20.5v-8.5 M13.5 15.5h3' },
   village: { d: 'M3 11.5 12 4l9 7.5 M5.5 10v10h13V10 M10 20v-5h4v5' },
   gold: { d: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z' },
   turn: { d: 'M6 3h12 M6 21h12 M7.5 3c0 5 9 5 9 9s-9 4-9 9 M16.5 3c0 5-9 5-9 9s9 4 9 9' },

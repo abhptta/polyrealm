@@ -133,7 +133,7 @@ function runAITurn(pid) {
     const targets = [];
     for (let y = 0; y < state.gridSize; y++) {
       for (let x = 0; x < state.gridSize; x++) {
-        if (state.map[y][x].hasVillage) targets.push({ x, y });
+        if (state.map[y][x].hasVillage || state.map[y][x].ruins) targets.push({ x, y });
       }
     }
     state.cities.filter(c => c.owner !== pid && aiMayTarget(pid, c)).forEach(c => targets.push(c));

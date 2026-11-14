@@ -99,3 +99,64 @@ function recordBestScore(score) {
   if (score > prev) localStorage.setItem(key, String(score));
   return Math.max(prev, score);
 }
+
+// ---- Veterans ----
+// A unit that destroys 3 enemies becomes a Veteran: +5 max HP and fully healed.
+const VETERAN_KILLS = 3;
+const VETERAN_HP = 5;
+
+function creditKill(unit) {
+  if (!unit || !state.units.includes(unit)) return;
+  unit.kills = (unit.kills || 0) + 1;
+  if (unit.veteran || unit.kills < VETERAN_KILLS) return;
+  unit.veteran = true;
+  unit.maxHp += VETERAN_HP;
+  unit.hp = unit.maxHp;
+  if (unit.owner === 0) {
+    showToast(`Your ${unit.name} is now a Veteran: +${VETERAN_HP} max HP, fully healed`, 'star');
+    logEvent('star', `Your ${unit.name} became a Veteran`, 'good');
+  }
+}
+
+// ---- Ancient ruins ----
+// The first unit to step onto ruins explores them and gets one random find.
+const RUIN_FINDS = {
+  gold:    { text: '+10 gold' },
+  tech:    { text: 'a free tech' },
+  maps:    { text: 'old maps reveal the land around' },
+  recruit: { text: 'a warrior joins you' }
+};
+
+function exploreRuins(unit) {
+  const t = state.map[unit.y][unit.x];
+  if (!t.ruins) return null;
+  t.ruins = false;
+  const pid = unit.owner, p = state.players[pid];
+  const techs = Object.keys(TECHS).filter(id => techState(pid, id) === 'available').sort((a, b) => TECHS[a].tier - TECHS[b].tier);
+  const spot = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]
+    .map(([dx, dy]) => ({ x: unit.x + dx, y: unit.y + dy }))
+    .find(s => inBounds(s.x, s.y) && state.map[s.y][s.x].terrain !== TERRAIN.WATER && !getUnitAt(s.x, s.y));
+  const finds = ['gold', 'maps'];
+  if (techs.length) finds.push('tech');
+  if (spot) finds.push('recruit');
+  const find = finds[Math.floor(Math.random() * finds.length)];
+  let detail = RUIN_FINDS[find].text;
+  if (find === 'gold') p.gold += 10;
+  if (find === 'tech') { p.techs.push(techs[0]); detail = `the secrets of ${TECHS[techs[0]].name}`; }
+  if (find === 'maps') {
+    if (pid === 0) {
+      for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (inBounds(t.x + dx, t.y + dy)) state.map[t.y + dy][t.x + dx].explored = true;
+    } else p.gold += 5; // rivals don't use fog, so maps are worth gold to them
+  }
+  if (find === 'recruit') {
+    spawnUnit(pid, 'warrior', spot.x, spot.y);
+    const w = state.units[state.units.length - 1];
+    w.moved = true; w.attacked = true;
+  }
+  animateCapture(t.x, t.y, '#fbbf24');
+  if (pid === 0) {
+    showToast(`Ancient ruins: ${detail}!`, 'ruins');
+    if (typeof updateHUD === 'function' && state.players.length) updateHUD();
+  }
+  return find;
+}

@@ -235,6 +235,7 @@ function moveUnit(unit, nx, ny) {
   unit.x = nx;
   unit.y = ny;
   unit.moved = true;
+  exploreRuins(unit);
   revealFog(unit.owner);
   if (unit.owner === 0) {
     computeUnitActions(unit);
@@ -269,6 +270,7 @@ function attackTile(attacker, tx, ty) {
     splash.forEach(u => { u.hp -= Math.max(1, Math.ceil(dmgToDef / 2)); });
     animateFireBreath(attacker, tx, ty, dmgToDef, splash.map(u => ({ x: u.x, y: u.y, dmg: Math.max(1, Math.ceil(dmgToDef / 2)) })));
     const burnt = splash.filter(u => u.hp <= 0);
+    burnt.forEach(() => creditKill(attacker));
     if (burnt.length) {
       state.units = state.units.filter(u => !burnt.includes(u));
       if (burnt.some(u => u.owner === 0) && attacker.owner !== 0) {
@@ -293,10 +295,12 @@ function attackTile(attacker, tx, ty) {
 
   if (defender.hp <= 0) {
     state.units = state.units.filter(u => u.id !== defender.id);
+    creditKill(attacker);
     if (attacker.range === 1) {
       animateMove(attacker, attacker.x, attacker.y);
       attacker.x = tx;
       attacker.y = ty;
+      exploreRuins(attacker);
     }
     if (attacker.owner === 0) showToast(`Defeated enemy ${defender.name}!`);
     else if (defender.owner === 0) {
@@ -308,6 +312,7 @@ function attackTile(attacker, tx, ty) {
     attacker.hp -= dmgToAtk;
     if (attacker.hp <= 0) {
       state.units = state.units.filter(u => u.id !== attacker.id);
+      creditKill(defender);
       if (defender.owner === 0) logEvent('shield', `Your ${defender.name} held and destroyed an attacking ${attacker.name}`, 'good');
       if (state.selectedUnit === attacker) state.selectedUnit = null;
     }
@@ -373,7 +378,7 @@ function renderSelectionPanel() {
     titleEl.textContent = `${unit.name} · ${faction.name}`;
     const status = unit.owner === 0 ? (unit.moved && unit.attacked ? 'Done' : (unit.moved ? 'Moved' : 'Ready')) : '';
     descEl.innerHTML = stat('heart', `${unit.hp}/${unit.maxHp}`) + stat('warrior', unit.atk) + stat('shield', unitDefence(unit)) +
-      stat('range', unit.range) + (status ? `<span class="sel-status ${status.toLowerCase()}">${status}</span>` : '');
+      stat('range', unit.range) + (unit.veteran ? stat('star', 'Veteran') : (unit.kills ? stat('skull', `${unit.kills}/${VETERAN_KILLS}`) : '')) + (status ? `<span class="sel-status ${status.toLowerCase()}">${status}</span>` : '');
 
     // Found a city on a village, or capture an enemy city. Like Polytopia,
     // the unit must start its turn on the tile (it can't move and capture together).
@@ -420,9 +425,9 @@ function renderSelectionPanel() {
   } else {
     const terrainLabel = t.terrain.charAt(0).toUpperCase() + t.terrain.slice(1);
     const terrainIcon = { water: 'water', forest: 'tree', mountain: 'mountain' }[t.terrain] || 'map';
-    setBadge(t.hasVillage ? 'village' : (t.hasGold ? 'gold' : (t.farm ? 'farm' : terrainIcon)), t.owner !== null ? state.players[t.owner].faction : null);
-    titleEl.textContent = `${terrainLabel}${t.hasGold ? ' · Gold Ore' : ''}${t.hasVillage ? ' · Village' : ''}`;
-    descEl.textContent = t.hasGold
+    setBadge(t.ruins ? 'ruins' : t.hasVillage ? 'village' : (t.hasGold ? 'gold' : (t.farm ? 'farm' : terrainIcon)), t.owner !== null ? state.players[t.owner].faction : null);
+    titleEl.textContent = `${terrainLabel}${t.hasGold ? ' · Gold Ore' : ''}${t.hasVillage ? ' · Village' : ''}${t.ruins ? ' · Ancient Ruins' : ''}`;
+    descEl.textContent = t.ruins ? 'Move a unit here to explore. Ruins hold gold, lost knowledge, maps or recruits.' : t.hasGold
       ? 'Rich gold vein! Mine for +4 Gold & +2 City Pop.'
       : (t.terrain === TERRAIN.FOREST ? 'Dense woodland. Harvest for +1 City Pop.'
         : (t.hasVillage ? 'Move a unit here, then found a city next turn.'
@@ -442,14 +447,14 @@ function renderSelectionPanel() {
 
 // What can be harvested on a tile (null if nothing). Shared by player and AI.
 function harvestOption(t, pid) {
-  if (getCityAt(t.x, t.y) || t.hasVillage) return null;
+  if (getCityAt(t.x, t.y) || t.hasVillage || t.ruins) return null;
   const option = harvestKind(t);
   return option && hasTech(pid, option.tech) ? option : null;
 }
 
 // What the tile offers regardless of research (null if nothing)
 function harvestKind(t) {
-  if (getCityAt(t.x, t.y) || t.hasVillage) return null;
+  if (getCityAt(t.x, t.y) || t.hasVillage || t.ruins) return null;
   if (t.hasGold) return { cost: 2, pop: 2, icon: 'pick', label: 'Mine Gold', done: 'Gold Ore mined!', tech: 'mining' };
   if (t.terrain === TERRAIN.FOREST) return { cost: 1, pop: 1, icon: 'axe', label: 'Harvest Timber', done: 'Timber harvested!', tech: 'forestry' };
   if (t.terrain === TERRAIN.PLAINS && !t.farm) return { cost: 2, pop: 1, icon: 'farm', label: 'Build Farm', done: 'Farm built!', tech: 'farming' };

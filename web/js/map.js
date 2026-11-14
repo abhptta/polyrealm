@@ -158,6 +158,19 @@ function initGame() {
     }
   }
 
+  // Ancient ruins on open land away from cities and villages (a few per map)
+  const ruinCap = Math.max(2, Math.floor(N / 5));
+  let ruins = 0;
+  for (let y = 1; y < N - 1 && ruins < ruinCap; y++) {
+    for (let x = 1; x < N - 1 && ruins < ruinCap; x++) {
+      const t = state.map[y][x];
+      if (t.terrain !== TERRAIN.PLAINS && t.terrain !== TERRAIN.ASHLAND) continue;
+      if (t.owner !== null || t.hasVillage) continue;
+      if (state.cities.some(c => chebyshev(c.x, c.y, x, y) < 3)) continue;
+      if (Math.random() < 0.025) { t.ruins = true; ruins++; }
+    }
+  }
+
   revealFog(0);
   centerCameraOnCapital();
   updateHUD();

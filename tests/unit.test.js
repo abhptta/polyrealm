@@ -365,3 +365,74 @@ test('Conquest has no turn limit', async () => {
   const r = await world(() => { state.turn = 30; endTurn(); return state.gameOver; });
   assert.equal(r, null);
 });
+
+test('a unit that destroys 3 enemies becomes a Veteran: +5 max HP, fully healed; it survives a save', async () => {
+  const r = await world(() => {
+    spawnUnit(0, 'knight', 4, 4);
+    const k = getUnitAt(4, 4);
+    k.atk = 50; // one hit kills, so this tests the rule, not the dice
+    const kills = [];
+    for (let i = 0; i < 3; i++) {
+      spawnUnit(1, 'warrior', k.x + 1, k.y);
+      k.attacked = false; k.moved = false; k.hp = 5;
+      attackTile(k, k.x + 1, k.y);
+      kills.push(k.kills);
+    }
+    saveGame();
+    const loaded = readSave().units.find(u => u.id === k.id);
+    return { kills, veteran: k.veteran, maxHp: k.maxHp - UNIT_TYPES.knight.maxHp, hp: k.hp === k.maxHp, saved: [loaded.veteran, loaded.maxHp === k.maxHp] };
+  });
+  assert.deepEqual(r.kills, [1, 2, 3]);
+  assert.equal(r.veteran, true);
+  assert.equal(r.maxHp, 5);
+  assert.equal(r.hp, true);
+  assert.deepEqual(r.saved, [true, true]);
+});
+
+test('ancient ruins give one find to the first unit that steps on them, then are gone', async () => {
+  const r = await world(() => {
+    const finds = {};
+    for (let i = 0; i < 60; i++) {
+      state.units = []; state.players[0].gold = 0; state.players[0].techs = [];
+      state.map.forEach(row => row.forEach(t => { t.explored = false; }));
+      state.map[4][5].ruins = true;
+      spawnUnit(0, 'warrior', 4, 4);
+      const w = getUnitAt(4, 4);
+      moveUnit(w, 5, 4);
+      const kind = (state.players[0].gold === 10 ? 'gold'
+        : state.players[0].techs.length === 1 ? 'tech'
+          : state.units.length === 2 ? 'recruit'
+            : state.map[0][0].explored ? 'maps' : 'none');
+      finds[kind] = (finds[kind] || 0) + 1;
+      if (state.map[4][5].ruins) return { error: 'ruins still there' };
+    }
+    // A second visit finds nothing
+    const gold = state.players[0].gold, units = state.units.length;
+    const w = state.units[0]; w.moved = false;
+    moveUnit(w, 4, 4); w.moved = false; moveUnit(w, 5, 4);
+    return { finds, again: state.players[0].gold === gold && state.units.length === units };
+  });
+  assert.equal(r.error, undefined);
+  assert.deepEqual(Object.keys(r.finds).sort(), ['gold', 'maps', 'recruit', 'tech']);
+  assert.equal(r.again, true);
+});
+
+test('new maps have a few ruins away from cities, and AI units go for them', async () => {
+  const r = await world(() => {
+    initGame();
+    const ruins = state.map.flat().filter(t => t.ruins);
+    const nearCity = ruins.some(t => state.cities.some(c => chebyshev(c.x, c.y, t.x, t.y) < 3));
+    // An AI warrior next to ruins with nothing else around steps onto them
+    state.gridSize = 10;
+    state.map = Array.from({ length: 10 }, (_, y) => Array.from({ length: 10 }, (_, x) => ({ x, y, terrain: TERRAIN.PLAINS, owner: null, explored: true })));
+    state.cities = [{ id: 'a', name: 'A', x: 0, y: 0, owner: 0, level: 1, pop: 0, maxPop: 2, isCapital: true }, { id: 'b', name: 'B', x: 9, y: 9, owner: 1, level: 1, pop: 0, maxPop: 2, isCapital: true }];
+    state.units = []; state.map[5][6].ruins = true;
+    state.players.forEach(p => { p.provoked = true; });
+    spawnUnit(1, 'warrior', 5, 5);
+    runAITurn(1);
+    return { count: ruins.length, nearCity, explored: !state.map[5][6].ruins };
+  });
+  assert.ok(r.count >= 1 && r.count <= 6, `ruins on the map: ${r.count}`);
+  assert.equal(r.nearCity, false);
+  assert.equal(r.explored, true);
+});
