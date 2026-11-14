@@ -1,0 +1,20 @@
+{
+  "name": "polyrealm",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PolyRealm 2.5D - turn-based strategy game for iPhone and iPad (personal use)",
+  "scripts": {
+    "serve": "npx --yes http-server web -p 8080 -c-1",
+    "test": "node tests/smoke.js",
+    "ios:sync": "npx cap sync ios",
+    "ios:open": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^8.6.2",
+    "@capacitor/ios": "^8.6.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.2",
+    "playwright-core": "^1.65.1"
+  }
+}

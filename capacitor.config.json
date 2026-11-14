@@ -1,0 +1,10 @@
+{
+  "appId": "ch.polyrealm.game",
+  "appName": "PolyRealm",
+  "webDir": "web",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#050507",
+    "scrollEnabled": false
+  }
+}
