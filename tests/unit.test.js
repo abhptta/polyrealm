@@ -528,3 +528,19 @@ test('AI-vs-AI: smart tactics win more games than classic ones with the same eco
   });
   assert.ok(r.smart > r.classic, `wins: smart ${r.smart} vs classic ${r.classic}`);
 });
+
+test('setup: 1 to 5 rivals and Small/Medium/Large boards; Medium keeps the concept sizes', async () => {
+  const r = await world(() => {
+    const out = [];
+    for (const [map, size, opponents] of [['sw_mountains', 'm', 3], ['continental', 'm', 3], ['sw_mountains', 's', 1], ['continental', 'l', 5], ['continental', 's', 5]]) {
+      selectedMapMode = map; Object.assign(setupSettings, { size, opponents });
+      initGame();
+      const caps = state.cities.filter(c => c.isCapital);
+      const onLand = caps.every(c => state.map[c.y][c.x].terrain !== TERRAIN.WATER);
+      const apart = caps.every(a => caps.every(b => a === b || a.x !== b.x || a.y !== b.y));
+      out.push([state.gridSize, state.players.length, onLand && apart]);
+    }
+    return out;
+  });
+  assert.deepEqual(r, [[30, 4, true], [24, 4, true], [22, 2, true], [32, 6, true], [18, 6, true]]);
+});

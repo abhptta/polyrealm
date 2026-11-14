@@ -20,10 +20,12 @@ function smoothNoise(x, y, seed) {
 
 function initGame() {
   const isSWMountains = selectedMapMode === 'sw_mountains';
-  // Rule: First pre-made map is ALWAYS 30x30
-  const N = isSWMountains ? 30 : 24;
-  state.gridSize = N;
   state.settings = { ...DEFAULT_SETTINGS, ...setupSettings };
+  // Medium keeps the concept's sizes (Southwest Mountains 30×30)
+  const N = (MAP_SIZES[selectedMapMode] || MAP_SIZES.continental)[state.settings.size] || 24;
+  state.gridSize = N;
+  const rivals = Math.min(FACTIONS.length - 1, Math.max(1, state.settings.opponents));
+  const humans = 1; // pass-and-play comes in the next commit
   state.map = [];
   state.units = [];
   state.cities = [];
@@ -41,7 +43,7 @@ function initGame() {
   const playerFaction = FACTIONS.find(f => f.id === selectedFactionId);
   const otherFactions = FACTIONS.filter(f => f.id !== selectedFactionId);
   // Ensure Dwarves or Mordor are present on Southwest Mountains for mountain rivalry
-  const aiPool = [...otherFactions].sort(() => Math.random() - 0.5).slice(0, 3);
+  const aiPool = [...otherFactions].sort(() => Math.random() - 0.5).slice(0, rivals);
   if (isSWMountains && !aiPool.some(f => f.id === 'dwarves' || f.id === 'mordor')) {
     aiPool[0] = FACTIONS.find(f => f.id === (selectedFactionId === 'mordor' ? 'dwarves' : 'mordor'));
   }
@@ -50,7 +52,7 @@ function initGame() {
   state.players = activeFactions.map((f, idx) => ({
     id: idx,
     faction: f,
-    isHuman: idx === 0,
+    isHuman: idx < humans, // pass-and-play: the first realms after yours are the other players
     gold: f.id === 'azure' ? 8 : 5,
     alive: true,
     techs: [START_TECH[f.id]]

@@ -53,14 +53,14 @@
           <div class="map-card selected" data-map="sw_mountains">
             <div class="map-icon"><i data-icon="mountain"></i></div>
             <div>
-              <div class="map-title">Southwest Mountains <span class="chip">30×30</span></div>
+              <div class="map-title">Southwest Mountains <span class="chip" data-chip="sw_mountains">30×30</span></div>
               <div class="map-sub">Pre-made realm. 50% of mountains hold gold ore. Only Mordor &amp; Dwarves spawn in mountains.</div>
             </div>
           </div>
           <div class="map-card" data-map="continental">
             <div class="map-icon"><i data-icon="map"></i></div>
             <div>
-              <div class="map-title">Continental Pangaea <span class="chip">24×24</span></div>
+              <div class="map-title">Continental Pangaea <span class="chip" data-chip="continental">24×24</span></div>
               <div class="map-sub">Low sea level, vast connected continents, landlocked Mordor spawns.</div>
             </div>
           </div>
@@ -68,7 +68,28 @@
       </div>
 
       <div>
-        <div class="section-label">3 · Rules</div>
+        <div class="section-label">3 · Rivals and size</div>
+        <div class="seg seg-5" role="radiogroup" aria-label="Number of rival realms" id="opponents-seg">
+          <button class="seg-btn" role="radio" aria-checked="false" data-opponents="1"><b>1</b><small>rival</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-opponents="2"><b>2</b><small>rivals</small></button>
+          <button class="seg-btn selected" role="radio" aria-checked="true" data-opponents="3"><b>3</b><small>rivals</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-opponents="4"><b>4</b><small>rivals</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-opponents="5"><b>5</b><small>rivals</small></button>
+        </div>
+        <div class="seg seg-gap" role="radiogroup" aria-label="Map size" id="size-seg">
+          <button class="seg-btn" role="radio" aria-checked="false" data-size="s"><b>Small</b><small id="size-s">18×18 · quick</small></button>
+          <button class="seg-btn selected" role="radio" aria-checked="true" data-size="m"><b>Medium</b><small id="size-m">30×30</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-size="l"><b>Large</b><small id="size-l">36×36 · epic</small></button>
+        </div>
+        <div class="seg seg-gap" role="radiogroup" aria-label="Players on this device" id="humans-seg" hidden>
+          <button class="seg-btn selected" role="radio" aria-checked="true" data-humans="1"><b>Solo</b><small>You against the AI</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-humans="2"><b>2 players</b><small>Pass and play</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-humans="3"><b>3 players</b><small>Pass and play</small></button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">4 · Rules</div>
         <div class="seg" role="radiogroup" aria-label="AI difficulty" id="difficulty-seg">
           <button class="seg-btn selected" role="radio" aria-checked="true" data-difficulty="easy"><b>Easy</b><small>Rivals grow slowly and leave you alone at first</small></button>
           <button class="seg-btn" role="radio" aria-checked="false" data-difficulty="normal"><b>Normal</b><small>A fair fight</small></button>

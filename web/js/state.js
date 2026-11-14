@@ -68,13 +68,31 @@ function bindSeg(groupId, key) {
   if (!group) return;
   group.querySelectorAll('.seg-btn').forEach(btn => {
     btn.onclick = () => {
-      setupSettings[key] = btn.dataset[key];
+      const v = btn.dataset[key];
+      setupSettings[key] = /^\d+$/.test(v) ? Number(v) : v;
+      updateSetupChips();
       group.querySelectorAll('.seg-btn').forEach(b => { b.classList.toggle('selected', b === btn); b.setAttribute('aria-checked', String(b === btn)); });
     };
   });
 }
 bindSeg('difficulty-seg', 'difficulty');
 bindSeg('mode-seg', 'mode');
+bindSeg('opponents-seg', 'opponents');
+bindSeg('size-seg', 'size');
+bindSeg('humans-seg', 'humans');
+
+// Board sizes shown on the map cards and the size buttons follow the choices
+function updateSetupChips() {
+  const size = setupSettings.size || DEFAULT_SETTINGS.size;
+  document.querySelectorAll('[data-chip]').forEach(c => { const n = MAP_SIZES[c.dataset.chip][size]; c.textContent = `${n}×${n}`; });
+  ['s', 'm', 'l'].forEach(k => {
+    const n = MAP_SIZES[selectedMapMode][k];
+    document.getElementById('size-' + k).textContent = `${n}×${n}` + ({ s: ' · quick', l: ' · epic' }[k] || '');
+  });
+  // Every human needs a realm: pass-and-play players count against the rivals
+  const opp = setupSettings.opponents || DEFAULT_SETTINGS.opponents;
+  document.querySelectorAll('#humans-seg .seg-btn').forEach(b => { b.disabled = Number(b.dataset.humans) > opp + 1; });
+}
 
 // Map Selector
 document.querySelectorAll('.map-card').forEach(card => {
@@ -82,5 +100,8 @@ document.querySelectorAll('.map-card').forEach(card => {
     selectedMapMode = card.dataset.map;
     document.querySelectorAll('.map-card').forEach(c => c.classList.remove('selected'));
     card.classList.add('selected');
+    updateSetupChips();
   };
 });
+
+updateSetupChips();

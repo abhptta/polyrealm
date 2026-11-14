@@ -105,7 +105,11 @@ const DIFFICULTY = {
 };
 
 // Per-game settings stored in the save. New games start on Easy so beginners can win.
-const DEFAULT_SETTINGS = { difficulty: 'easy', mode: 'domination' };
+const DEFAULT_SETTINGS = { difficulty: 'easy', mode: 'domination', opponents: 3, size: 'm', humans: 1 };
+
+// Board size per map and size choice. Medium is the concept's size for each map
+// (Southwest Mountains 30×30); Small and Large are setup options.
+const MAP_SIZES = { sw_mountains: { s: 22, m: 30, l: 36 }, continental: { s: 18, m: 24, l: 32 } };
 
 const TERRAIN = {
   WATER: 'water',
