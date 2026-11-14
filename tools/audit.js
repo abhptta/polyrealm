@@ -50,10 +50,12 @@ async function fresh(browser, save, viewport = { width: 390, height: 844 }, dpr 
     await ctx.close();
   }
 
-  // Performance: render cost per frame on the biggest map, zoomed out
-  {
+  // Performance: render cost per frame, zoomed out: the default board, then the biggest one
+  for (const [size, opponents] of [['m', 3], ['l', 5]]) {
     const { page, ctx } = await fresh(browser, undefined, { width: 1366, height: 1024 }, 2);
-    await page.tap('#btn-open-launcher'); await page.tap('.map-card[data-map=sw_mountains]'); await page.tap('#btn-start-battle');
+    await page.tap('#btn-open-launcher'); await page.tap('.map-card[data-map=sw_mountains]');
+    await page.tap(`#size-seg [data-size="${size}"]`); await page.tap(`#opponents-seg [data-opponents="${opponents}"]`);
+    await page.tap('#btn-start-battle');
     const ms = await page.evaluate(() => {
       // Mid-game board: AI turns put units and cities everywhere, then show the whole map
       for (let i = 0; i < 15 && !state.gameOver; i++) endTurn();
@@ -64,9 +66,9 @@ async function fresh(browser, save, viewport = { width: 390, height: 844 }, dpr 
       for (let b = 0; b < 5; b++) { const t0 = performance.now(); for (let i = 0; i < 20; i++) { drawFrame(); ctx.getImageData(0, 0, 1, 1); } batches.push((performance.now() - t0) / 20); }
       return batches.sort((a, b) => a - b)[2];
     });
-    report('performance', `drawFrame under 16ms (60fps) on iPad Retina (dpr2), ${await page.evaluate(() => state.gridSize)}x grid fully explored, zoomed out`, ms < 16, ms.toFixed(2) + ' ms');
+    report('performance', `drawFrame under 16ms (60fps) on iPad Retina (dpr2), ${await page.evaluate(() => state.gridSize)}x grid, ${opponents + 1} realms, fully explored, zoomed out`, ms < 16, ms.toFixed(2) + ' ms');
     const turnMs = await page.evaluate(() => { state.gameOver = null; const t0 = performance.now(); for (let i = 0; i < 10 && !state.gameOver; i++) endTurn(); return (performance.now() - t0) / 10; });
-    report('performance', 'AI end turn under 50ms', turnMs < 50, turnMs.toFixed(1) + ' ms');
+    report('performance', `AI end turn under 50ms (${opponents} rivals)`, turnMs < 50, turnMs.toFixed(1) + ' ms');
     await ctx.close();
   }
 

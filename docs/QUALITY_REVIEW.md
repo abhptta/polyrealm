@@ -134,28 +134,77 @@ The re-review after cycle 2 put onboarding (1/10) and three weak areas first: pe
 | Juice & feedback | 5 | 7 | 7 |
 | **Total** | **24** | **36** | **45/70** |
 
-## Scorecard: start to end of this run
+## Improvement round 2: AI, modes, siege, juice, accessibility (commits 42142ff to a9326c7, v0.3.0)
 
-| Area | Cycle 0 (f7dc03f) | Cycle 3 (v0.2.0) |
+The priorities came from the cycle-3 backlog and the owner's list: AI quality (5/10), game modes (5/10), depth, juice, accessibility and code. Three cycles:
+
+| Cycle | Work | Commits |
 |---|---|---|
-| Gameplay | 4 | 9 |
-| Code quality | 6 | 7 |
-| Tests | 5 | 9 |
-| Performance | 4 | 8 |
-| Accessibility | 3 | 7 |
-| Robustness | 3 | 8 |
-| Security | 7 | 9 |
-| Release | 2 | 7 |
-| **Total** | **34/80** | **64/80** |
-| Benchmark | 24/70 | 45/70 |
-| Audit probes passing | 7/27 | 27/27 |
+| r2c1 | Smarter AI with per-difficulty tactics, AI-vs-AI simulator; selection panel split into `panel.js` | 42142ff, 8cbd4a6 |
+| r2c2 | Setup options (1–5 rivals, S/M/L maps); pass-and-play with handoff screen and per-player fog | 37f9cd8, 5ec569c |
+| r2c3 | Catapult, unit cap, realm crests, city growth, level-up burst, sound with mute/volume, units-and-cities list | a9326c7 |
+
+**AI measured, not guessed.** `node tools/ai-sim.js 200` runs seeded 4-realm games, 60-turn limit (`docs/ai-sim.txt`, chart in `docs/ai-sim.html`):
+
+| Matchup (200 games) | Wins | Survived | Cities at end | Kills per loss |
+|---|---|---|---|---|
+| Smart tactics | 54% | 76% | 5.1 | 1.09 |
+| Classic (same economy, no tactics) | 47% | 71% | 4.1 | 0.91 |
+| Easy / Normal / Hard | 1% / 32% / 68% | 12% / 59% / 91% | 0.4 / 3.5 / 11.0 | 0.36 / 0.92 / 1.40 |
+
+Ablation over 60 games, one tactic switched on at a time against classic (wins): focus fire 60/40, planned research 58/42, retreat 52/48, defend 50/50. Defend matters less in AI-vs-AI because AIs rarely leave cities empty, but it is what stops a human sniping an empty capital, so it stays on.
+
+**Proven findings this round.**
+1. The offline cache (`web/sw.js` SHELL) was missing `panel.js` and `hotseat.js` after r2c1 and r2c2. An offline install of those builds would have broken. Fixed in a9326c7, and a unit test now fails if any script in `index.html` is missing from SHELL or if the version numbers disagree.
+2. At ATK 4 the catapult one-shot a full-HP warrior in a walled city (13 damage). It is now ATK 3: 9 damage there, 6 in the field. The e2e test asserts there is no one-shot.
+3. With 40 seeds, the smart-vs-classic unit test flipped (16–24) after the catapult landed, while the 200-game simulation still favoured smart. The test had not pinned setup settings and faction the way the tool does. Now it does, and it compares cities held, which is the steadier signal.
+4. Performance got slightly worse: city growth details and realm crests cost about 1.2 ms per frame on the 30×30 board (11.2 → 12.45 ms). The new Large board (36×36, 6 realms) is at 15.68 ms, just inside 16 ms. That is the first thing to optimise (cache city sprites per level and realm).
+
+| Area | Cycle 3 | Round 2 | Evidence |
+|---|---|---|---|
+| Gameplay | 9 | 9 | Setup options, pass-and-play, catapult and unit cap. Still no naval play or live line of sight. |
+| Code quality | 7 | 8 | 119-line `renderSelectionPanel` split into unit, city and tile panels. AI tactics are data flags per difficulty. Turn flow handles several humans through `me()` and `isHuman()`. Classic globals remain, by design. |
+| Tests | 9 | 9 | 40 unit tests. 4 e2e suites (smoke, hotseat, features, offline), all passing on the web build and on the single-file build. Seeded AI-vs-AI simulator. Still no device run. |
+| Performance | 8 | 7 | 30×30: 12.45 ms per frame; 36×36 with 6 realms: 15.68 ms; AI turn with 5 rivals: 4.0 ms (`docs/audit-r2.txt`). There is very little headroom on the Large board. |
+| Accessibility | 7 | 8 | Units-and-cities list: every unit, city, visible enemy, move and attack is a real button with a description (direction on the drawn map, HP, battle preview), so the game can be played without the canvas. Sound has a mute switch and volume. Not yet tried with VoiceOver on a device. |
+| Robustness | 8 | 8 | The new save fields (`current`, `handoff`, `fog`, `goldMark`) are optional. `validateSave` rejects a `current` that isn't a human. A saved game resumes on the handoff card, never on another player's board. |
+| Security | 9 | 9 | Unchanged: strict CSP, no remote URLs, DEV_MODE false. Sound is synthesised, so there are no media files. |
+| Release | 7 | 7 | 0.3.0 everywhere, with a test that checks the version numbers agree. CHANGELOG updated. No TestFlight yet (needs Xcode). |
+| **Total** | **64** | **65/80** | `docs/audit-r2.txt`: 29/29 probes pass (2 new: Large-board frame time, 5-rival AI turn) |
+
+| Benchmark | C3 | Round 2 | Why |
+|---|---|---|---|
+| Visual polish | 7 | 8 | Realm crests on every unit token. Cities gain houses, a tower, a tree and walls as they grow. Catapult sprite. |
+| AI quality | 5 | 7 | Defends, focuses fire, retreats, plans research, and is measured. It doesn't coordinate attacks or use terrain on purpose. |
+| Depth | 7 | 8 | Catapult siege role, unit cap. No naval play. |
+| Game modes | 5 | 7 | Custom setup and pass-and-play. No online play (by design: no server). |
+| Onboarding | 6 | 6 | The codex now explains the army cap, pass-and-play and the units list, and has a catapult entry. The interactive tutorial is unchanged. |
+| Performance | 8 | 7 | See above. |
+| Juice & feedback | 7 | 8 | Synthesised sound for every action, catapult stone arc and dust, city level-up burst. |
+| **Total** | **45** | **51/70** | |
+
+## Scorecard: start to end
+
+| Area | Cycle 0 (f7dc03f) | Cycle 3 (v0.2.0) | Round 2 (v0.3.0) |
+|---|---|---|---|
+| Gameplay | 4 | 9 | 9 |
+| Code quality | 6 | 7 | 8 |
+| Tests | 5 | 9 | 9 |
+| Performance | 4 | 8 | 7 |
+| Accessibility | 3 | 7 | 8 |
+| Robustness | 3 | 8 | 8 |
+| Security | 7 | 9 | 9 |
+| Release | 2 | 7 | 7 |
+| **Total** | **34/80** | **64/80** | **65/80** |
+| Benchmark | 24/70 | 45/70 | 51/70 |
+| Audit probes passing | 7/27 | 27/27 | 29/29 |
 
 ## Remaining backlog (priority order)
-1. **Device test on a real iPhone and iPad** (needs Xcode on the Mac). Checks: frame time, VoiceOver pass, safe areas.
-2. **AI quality (5/10):** defend threatened cities, gang up on weak units, retreat damaged units to heal.
-3. **Game modes (5/10):** set the number of opponents and map size; local pass-and-play (hotseat).
-4. **Depth:** a siege unit, a unit cap per city (level + 1), fish and wild game resources, and walls that stop income when besieged.
-5. **Visual and juice:** a different look per realm for basic units, city growth visuals, a level-up celebration, and sound (with a mute setting).
-6. **Accessibility:** a VoiceOver-friendly list of units and cities as an alternative to the canvas; larger hit targets at minimum zoom.
-7. **Code:** split `renderSelectionPanel` (unit, city and tile panels). Consider ES modules with a build step once a bundler is acceptable; the no-build, file:// requirement is why plain scripts are used now.
+1. **Device test on a real iPhone and iPad** (needs Xcode on the Mac): frame time, a VoiceOver pass using the units list, safe areas, and the sound on a phone speaker.
+2. **Performance headroom on Large boards:** cache city sprites per level and realm, and unit tokens per realm and type, to get back under 12 ms at 36×36.
+3. **Live line of sight:** hide enemy units outside current vision (FEATURE_PARITY re-rated fog of war to partial).
+4. **Naval:** a harbour building plus embark and disembark. This is a large change to movement, pathing and the AI.
+5. **AI:** coordinated attacks (gather before striking), deliberate use of terrain, and catapults escorted by melee units.
+6. **Onboarding:** in-game tips the first time a catapult, the army cap or pass-and-play comes up (the codex already explains them).
+7. **Depth:** more resources (fish, wild game), and walls that stop income when besieged.
 8. **Release:** TestFlight internal testing, following `docs/RELEASE_CHECKLIST.md`.

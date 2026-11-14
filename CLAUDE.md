@@ -4,11 +4,12 @@
 Turn PolyRealm 2.5D into a complete, polished turn-based strategy game that the owner (a beginner coder) plays on his own iPhone and iPad, and that friends can play as players only. **`docs/GAME_CONCEPT.md` is the design source of truth** — read it before changing gameplay, and note in `PLAN.md` whenever the game deliberately differs from it. Priorities live in `PLAN.md`; known issues in `REVIEW.md`.
 
 ## Structure
-- `web/` — the whole game: plain HTML/CSS/JS, **no build step, no dependencies, no frameworks, no ES modules**. Scripts are classic `<script>` tags loaded in order (config → prefs → icons → state → map → game → panel → tech → rewards → ai → render → anim → input → save → tutorial → codex → main) and share globals, so the game still opens by double-clicking `index.html` (file://) — keep it that way.
+- `web/` — the whole game: plain HTML/CSS/JS, **no build step, no dependencies, no frameworks, no ES modules**. Scripts are classic `<script>` tags loaded in order (config → prefs → icons → state → map → game → panel → tech → rewards → ai → render → anim → sound → input → save → hotseat → tutorial → codex → realmlist → main) and share globals, so the game still opens by double-clicking `index.html` (file://) — keep it that way.
 - `ios/` — Capacitor 8 project (Swift Package Manager, no CocoaPods). Generated; only change it on purpose. Never edit `ios/App/App/public` (it is a copy of `web/`).
 - `web/sw.js` — offline service worker for the home-screen web app (http(s) only). Bump `CACHE` with the version.
 - `tests/unit.test.js` — rule tests (`node:test`) that call the real game functions in headless Chrome.
-- `tests/smoke.js` — headless Playwright test (iPhone 390×844 + iPad landscape 1366×1024, real touch events). `tests/offline.js` — PWA offline + CSP test.
+- `tests/smoke.js` — headless Playwright test (iPhone 390×844 + iPad landscape 1366×1024, real touch events). `tests/hotseat.js` — setup options + pass-and-play. `tests/features.js` — catapult, level-up, sound settings, units list. `tests/offline.js` — PWA offline + CSP test.
+- `tools/ai-sim.js` — seeded AI-vs-AI games (`node tools/ai-sim.js 200`, writes `docs/ai-sim.txt` + `.json`); `tools/ai-sim-report.js` renders them to `docs/ai-sim.html` and a screenshot. Run it after any AI or balance change.
 - `tools/audit.js` — quality probes (`npm run audit:quality`); results go in `docs/QUALITY_REVIEW.md`.
 - `tools/serve.js` — `npm start` serves `web/` at http://localhost:8080.
 - `docs/` — `QUALITY_REVIEW.md` (scorecard + backlog), `FEATURE_PARITY.md`, `progress.md` (where work stands), `checks.md`, `decisions.tsv` (append with `tools/log-decision.sh`), `RELEASE_CHECKLIST.md`, `PRIVACY.md`, `HERDR.md`.
@@ -21,7 +22,7 @@ The owner's concept (`docs/GAME_CONCEPT.md`) is themed on *The Battle of Polytop
 
 ## Rules
 1. Keep the visual style (dark UI, isometric low-poly tiles, realm palettes in `FACTIONS` colour/dark/accent). Use CSS tokens in `style.css` (type scale, spacing) instead of new one-off sizes.
-2. Human player is `state.players[0]`. Player and AI must use the same rule functions (`foundCity`, `captureCity`, `harvestTile`, `getReachableTiles`, `attackTile`) — no AI-only shortcuts.
+2. The player whose turn it is on this device is `me()` (pass-and-play can have several humans; use `isHuman(pid)`, never `pid === 0`). Player and AI must use the same rule functions (`foundCity`, `captureCity`, `harvestTile`, `getReachableTiles`, `attackTile`) — no AI-only shortcuts.
 3. Every state change the player can make must end with `saveGame()`; anything visual must call `requestRender()` (the renderer only redraws when asked).
 4. Touch first: tap targets ≥ 44px, respect `env(safe-area-inset-*)`, test portrait and landscape.
 5. Players-only builds: dev/cheat/debug controls only behind `APP_CONFIG.DEV_MODE` (default `false`). Never add secrets, API keys, analytics or back-ends. Never deploy anything publicly without the owner asking.
@@ -29,6 +30,9 @@ The owner's concept (`docs/GAME_CONCEPT.md`) is themed on *The Battle of Polytop
 7. Write plain-English commit messages; small commits, each passing `npm test`.
 8. No emoji in the UI. Icons come from `web/js/icons.js`: `icon(name)` for HTML (or `<i data-icon="name">`), `drawIcon()` on the canvas. Add new icons there on the 24×24, 2px-stroke grid.
 9. Animations go through `web/js/anim.js` and must be skipped under `prefers-reduced-motion`; they are visual only and never change game state.
+10. Sounds go through `sfx(name)` in `web/js/sound.js`. Never create an `AudioContext` outside the first-tap unlock (it logs a console warning, and the tests treat warnings as errors).
+11. A new script must be added to `index.html` **and** to `SHELL` in `web/sw.js`; a unit test enforces this and that the versions agree.
+12. AI tactics are flags per difficulty in `DIFFICULTY` (`defend`, `focus`, `retreat`, `plan`). Check any AI change with `tools/ai-sim.js` before and after.
 
 ## How to test
 ```bash

@@ -31,6 +31,9 @@ function codexHTML() {
       <li>${icon('ruins')}Ancient ruins: the first unit to step on them finds gold, a free tech, old maps or a new warrior.</li>
       <li>${icon('star')}Veterans: a unit that destroys ${VETERAN_KILLS} enemies gains +${VETERAN_HP} max HP and heals fully.</li>
       <li>${icon('heart')}Units that rest a turn in your land heal 2 HP.</li>
+      <li>${icon('castle')}Army size: each city supports its level + 1 units. Grow cities to train more; gifts from ruins and rewards may go over.</li>
+      <li>${icon('flag')}Pass-and-play: choose 2 or 3 players in setup. A cover screen hides the board until the next player taps Start my turn.</li>
+      <li>${icon('menu')}Menu, then Units and cities list: every unit, city, move and attack as a button, for VoiceOver or one-handed play.</li>
       <li>${icon('crown')}Conquest: last realm standing wins. Chronicle: highest score after ${CHRONICLE_TURNS} turns.</li></ul>`;
 }
 

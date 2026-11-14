@@ -13,7 +13,7 @@ Improvement round 2, cycles 1 to 3 (see `docs/QUALITY_REVIEW.md` and `docs/ai-si
   - Hard: also pulls wounded units back to heal and plans research around what it needs.
   - Measured with seeded AI-vs-AI games (`node tools/ai-sim.js`). Over 200 games, smart tactics win 54% vs 47% for the same AI without them. They also hold more cities (5.1 vs 4.1) and lose fewer units per kill (kill/loss ratio 1.09 vs 0.91). Hard wins 68%, Normal 32% and Easy 1%.
 - Setup options: 1 to 5 rival realms, and Small, Medium or Large maps. Medium keeps the original sizes.
-- Pass-and-play for 2 to 4 people on one device. A full-screen handoff card hides the board between turns, each player keeps their own fog of war, and saves resume on the handoff card.
+- Pass-and-play for 2 or 3 people on one device. A full-screen handoff card hides the board between turns, each player keeps their own fog of war, and saves resume on the handoff card.
 - Catapult siege unit (Siegecraft tech): shoots 3 tiles away and does 50% more damage to units holding a city, but is fragile up close.
 - Army cap: each city supports its level + 1 units. The panel shows "Army n/cap", and the AI follows the same cap.
 - Each realm's units carry their own crest. Cities visibly grow: houses, a tower, a tree and stone walls.

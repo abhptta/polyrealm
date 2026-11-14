@@ -31,15 +31,26 @@ P0 = needed to play a complete game on iPhone/iPad (done in phase C). P1 = close
 - [x] Offline PWA.
 - [x] CSP, CHANGELOG, privacy note and release checklist.
 
+## Improvement round 2 (done in v0.3.0, Nov 2026)
+- [x] **Smarter AI:** defends cities, focuses fire, retreats to heal (Hard), plans research (Hard). Measured with `tools/ai-sim.js`.
+- [x] **Setup options:** 1–5 rivals, Small/Medium/Large maps, and pass-and-play for 2 or 3 people.
+- [x] **Catapult** (Siegecraft) and a unit cap per city (level + 1).
+- [x] Per-realm unit crests, city growth visuals, a level-up burst, and sound effects with mute and volume.
+- [x] A VoiceOver-friendly units-and-cities list.
+- [x] `renderSelectionPanel` split into `web/js/panel.js`.
+
 ## Next (priority order; see `docs/QUALITY_REVIEW.md` "Remaining backlog")
 1. Device test on a real iPhone and iPad. Needs Xcode.
-2. **Smarter AI:** defend cities, focus weak units, retreat to heal.
-3. **Setup options:** number of opponents and map size. Pass-and-play is described below.
-4. **Siege engine unit** (Catapult: range 3, weak defence, bonus against cities). Also a unit cap per city (level + 1).
-5. **Path highlighting:** show the route and the movement cost of forests and mountains.
-6. **Rohan riders:** +1 move on plains.
-7. **Sound effects and haptics** (Capacitor Haptics plugin), with a mute toggle. Also undo last move.
-8. A VoiceOver list of units and cities, to use instead of the map canvas.
+2. **Live line of sight:** hide enemy units outside current vision.
+3. **Naval:** a harbour building plus embark and disembark (large change to movement and the AI).
+4. **Path highlighting:** show the route and the movement cost of forests and mountains.
+5. **Rohan riders:** +1 move on plains.
+6. **Haptics** (Capacitor Haptics plugin) and undo last move.
+7. More resources (fish, wild game), and walls that stop income when besieged.
+
+## Deliberate differences from GAME_CONCEPT.md
+- **Map size:** the concept fixes Southwest Mountains at 30×30. That stays the default (Medium), and Continental Medium stays 24×24. Small (22 / 18) and Large (36 / 32) are opt-in choices in setup.
+- **Unit cap:** not in the concept. Each city supports level + 1 units, which keeps late games readable and rewards growing cities. Free units from ruins and rewards may go over the cap.
 
 ## P3 — Later
 - Online multiplayer (needs a server/back-end; not started on purpose).
@@ -62,7 +73,7 @@ Options (nothing is deployed until you decide):
 | **C. TestFlight** | Apple Developer Program (paid, yearly) | Upload the Capacitor build from Xcode to App Store Connect, invite friends by email; they install via the TestFlight app. | Real native app, up to the TestFlight tester limits; testers can send feedback/screenshots through TestFlight. |
 | Free Apple ID (Personal Team) | Free | Not suitable for friends: only your own registered devices, and the app stops opening after 7 days. | Use this only for yourself (see `STEPS_TO_IPHONE.md`). |
 
-- **Pass-and-play (hotseat)**: not done yet. Fog of war, the HUD and the selection logic assume "player 0 is the only human" in about 30 places, so it isn't a cheap change. Plan: per-player fog, a "Pass the device to <realm>" screen between human turns, human/AI toggle per realm in setup. Estimate: medium (P2).
+- **Pass-and-play (hotseat)**: done in v0.3.0. Pick 2 or 3 people in setup. A full-screen card hides the board between turns, and each player keeps their own fog of war.
 - **Online multiplayer**: roadmap only (P3); needs a server.
 
 ## Suggested improvements (prioritised)

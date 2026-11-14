@@ -34,30 +34,35 @@ web/                 the game (plain HTML/CSS/JS, no build step)
   css/style.css
   sw.js              offline service worker (home-screen web app)
   js/config.js       error screen, factions, units, terrain, difficulty, APP_CONFIG (version, feedback link, DEV_MODE)
-  js/prefs.js        settings saved on the device (tutorial done, colour-blind palette, text size)
+  js/prefs.js        settings saved on the device (tutorial done, colour-blind palette, text size, sound, volume)
   js/icons.js        custom SVG icon set, shared by the HTML and the canvas
   js/state.js        game state + setup screen cards
   js/map.js          map generation and spawns
-  js/game.js         units, cities, combat, harvesting, selection panel
+  js/game.js         units, cities, combat, harvesting
   js/panel.js        selection panel: unit, city and tile actions
   js/tech.js         tech tree, research screen
   js/rewards.js      city level-up rewards, Chronicle score, veterans, ancient ruins
-  js/ai.js           end turn, AI opponents (Easy/Normal/Hard), victory/defeat, turn summary
+  js/ai.js           turn order, AI opponents (Easy/Normal/Hard tactics), victory/defeat, turn summary
   js/render.js       2.5D isometric renderer
-  js/anim.js         move/attack/capture/turn animations (off with reduced motion)
+  js/anim.js         move/attack/siege/level-up/turn animations (off with reduced motion)
+  js/sound.js        synthesised sound effects (WebAudio, starts on the first tap)
   js/input.js        tap / drag / pinch / wheel
   js/save.js         auto-save + continue (localStorage), save versions + migration, damaged-save recovery
+  js/hotseat.js      pass-and-play: handoff screen, per-player fog and turn events
   js/tutorial.js     first-game interactive tutorial
   js/codex.js        how-to-play codex and the Settings sheet
+  js/realmlist.js    units and cities list (VoiceOver-friendly play)
   js/main.js         screens and app start
 ios/                 Xcode project made by Capacitor (don't edit ios/App/App/public — it's copied from web/)
 tests/unit.test.js   rule tests (balance, saves, tech, elite units, ruins, veterans)
 tests/smoke.js       headless test on iPhone + iPad screen sizes
+tests/hotseat.js     setup options + pass-and-play e2e
+tests/features.js    catapult, level-up, sound settings and units list e2e
 tests/offline.js     offline (service worker) + CSP test
 tests/feature-shots.js  screenshots of features -> tests/screenshots/features/
 tests/design-shots.js  before/after design screenshots -> tests/screenshots/design/
 design/icon.svg      app icon artwork (tools/make-icons.js renders all icon + splash sizes)
-tools/               single-file build, icon generator, quality audit, local server
+tools/               single-file build, icon generator, quality audit, AI-vs-AI simulator + report, local server
 docs/GAME_CONCEPT.md design source of truth
 reference/           the original single-file game and review screenshots
 docs/                quality review, feature parity, release checklist, privacy, Herdr setup, progress

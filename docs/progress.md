@@ -1,4 +1,25 @@
-# Progress: continuous-improvement run
+# Progress: continuous-improvement runs
+
+## Round 2 (v0.3.0): started 23:06 CET on Sat 14 Nov 2026, cap 3 cycles or about 2.5 h
+
+**Completed.** All 3 cycles are done (r2c1 to r2c3; see docs/QUALITY_REVIEW.md "Improvement round 2").
+- **Scorecard:** 64 → 65 out of 80.
+- **Benchmark:** 45 → 51 out of 70.
+- **Audit probes:** 29 out of 29 pass.
+- **r2c1:** smarter AI with per-difficulty tactics, measured by `tools/ai-sim.js`; selection panel split into panel.js.
+- **r2c2:** setup options (1–5 rivals, S/M/L maps); pass-and-play with a handoff screen and per-player fog.
+- **r2c3:** catapult and unit cap, realm crests, city growth visuals, level-up burst, sound with mute and volume, units-and-cities list, a release-hygiene test.
+
+**Open issues.**
+- There is still no device run, because Xcode is missing.
+- The Large board renders at 15.7 ms per frame, which is very little headroom.
+- Fog of war has no live line of sight.
+- There are no naval units.
+
+**Next action.** Item 1 of "Remaining backlog" in docs/QUALITY_REVIEW.md (device test), then item 2 (sprite caching for Large boards).
+
+## Round 1 (v0.2.0)
+
 
 **Task.** Raise PolyRealm toward product quality, using a Polytopia-level bar and keeping everything original. The plan was up to 3 review, fix and re-score cycles, capped at about 2.5 h: started 22:11 CET on Sat 14 Nov 2026, stop by about 00:40 CET. Each unit of work is one commit, with `npm test` passing and zero console errors.
 

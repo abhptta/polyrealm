@@ -25,3 +25,23 @@ There is one row per requirement. The verdict is pass, fail or unresolved. The e
 | Synced to the Mac fast-forward only, clean tree checked | see final report | Mac `git log -1` | |
 | Mac: npm install and npm test pass; npm start script | see final report | Mac command output | |
 | docs/HERDR.md | pass | docs/HERDR.md | |
+
+## Round 2 (v0.3.0)
+
+| requirement | verdict | evidence | correction |
+|---|---|---|---|
+| Smarter AI: defends cities, focuses fire, retreats to heal, uses tech sensibly by difficulty | pass | 42142ff; 4 unit tests; docs/ai-sim.txt (200 games: smart 54% vs classic 47%, Hard 68% / Normal 32% / Easy 1%) | The win gap is noisy between seed sets, so the unit test checks cities held (5.1 vs 4.1). |
+| Measured with AI-vs-AI simulations | pass | tools/ai-sim.js, docs/ai-sim.json, docs/ai-sim.html, tests/screenshots/features/ai-vs-ai.png | |
+| Setup: 1–5 opponents, map size S/M/L | pass | 37f9cd8; unit test for sizes 30/24/22/32/18 with 2–6 realms; features/setup-options.png | Medium keeps the concept sizes (PLAN.md "Deliberate differences"). |
+| Pass-and-play with a handoff screen that hides the board | pass | 5ec569c; tests/hotseat.js; 2 unit tests; features/pass-and-play-handoff.png | Setup offers up to 3 humans. |
+| Catapult siege unit | pass | a9326c7; unit test for the siege bonus; tests/features.js; features/catapult.png | ATK lowered from 4 to 3 after a measured one-shot. |
+| Unit cap per city | pass | a9326c7; unit test: training disabled at the cap, AI stays within it; smoke "AI army stays capped" | |
+| Per-realm unit looks, city growth visuals, level-up moment | pass | a9326c7; features/catapult.png (Mordor crest, walls), features/city-levelup.png | Looks are crests on the shared token, not new sprites per realm. |
+| Sound effects (original), mute and volume | pass | a9326c7; web/js/sound.js is synthesised WebAudio; tests/features.js checks the setting is saved and applied | |
+| VoiceOver-friendly list of units and cities | pass | a9326c7; web/js/realmlist.js; unit test; e2e moves a unit from the list; features/units-list.png | Not tried with real VoiceOver (no device). |
+| Refactor the long selection-panel function | pass | 8cbd4a6; web/js/panel.js | |
+| Naval / fog-of-war parity | unresolved | FEATURE_PARITY.md "Next" | Not started: the 3-cycle cap was reached. |
+| All tests green, zero console errors | pass | npm test: 40 unit tests and 4 e2e suites; single-file build passes smoke, hotseat and features | |
+| QUALITY_REVIEW re-scored, CHANGELOG v0.3.0 | pass | docs/QUALITY_REVIEW.md; CHANGELOG.md; versions checked by a unit test | |
+| Mac synced fast-forward only, npm install and npm test there | see final report | Mac `git log -1` | |
+
