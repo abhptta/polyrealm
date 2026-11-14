@@ -23,7 +23,9 @@ const state = {
 };
 
 const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
+// The renderer points ctx at an offscreen canvas while it builds the terrain cache
+// eslint-disable-next-line prefer-const
+let ctx = canvas.getContext('2d');
 
 function showToast(msg, iconName) {
   const el = document.getElementById('toast');

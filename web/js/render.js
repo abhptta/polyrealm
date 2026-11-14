@@ -176,24 +176,18 @@ function drawFrame() {
   const minX = -view.w / 2 / z - state.camera.x - TILE_W, maxX = view.w / 2 / z - state.camera.x + TILE_W;
   const minY = -view.h / 2 / z - state.camera.y - TILE_H, maxY = view.h / 2 / z - state.camera.y + TILE_H * 2;
 
+  const cache = terrainCache();
+  if (cache) ctx.drawImage(cache.canvas, cache.x, cache.y, cache.w, cache.h);
+
   const unitsToDraw = [];
   for (let y = 0; y < N; y++) {
     for (let x = 0; x < N; x++) {
       const tile = state.map[y][x];
       const pos = gridToScreen(x, y);
       if (pos.x < minX || pos.x > maxX || pos.y < minY || pos.y > maxY) continue;
-      const v = tileVariant(x, y);
-      const yOff = tileYOffset(tile);
-      const cy = pos.y + yOff;
-
-      if (!tile.explored) {
-        drawTile(pos.x, cy, TERRAIN_STYLE.fog, TERRAIN_STYLE.fog.top[v % 3]);
-        continue;
-      }
-
-      const style = TERRAIN_STYLE[tile.terrain] || TERRAIN_STYLE.plains;
-      drawTile(pos.x, cy, style, tile.farm ? FARM_TOP : style.top[v % 3]);
-      if (tile.terrain === TERRAIN.WATER) drawWaves(pos.x, cy, v);
+      const cy = pos.y + tileYOffset(tile);
+      if (!cache) drawTerrain(x, y, tile, pos.x, cy);
+      if (!tile.explored) continue;
 
       // Territory: light tint + outline only on the border edges
       if (tile.owner !== null) {
@@ -214,19 +208,6 @@ function drawFrame() {
       if (moves.has(key(x, y))) drawMoveTarget(pos.x, cy);
       if (attacks.has(key(x, y))) drawAttackTarget(pos.x, cy);
 
-      // Terrain props
-      if (tile.terrain === TERRAIN.FOREST) {
-        drawTree(pos.x - 9, cy - 1, 1);
-        drawTree(pos.x + 9, cy + 1, 0.9);
-        if (v % 2) drawTree(pos.x, cy + 6, 0.8);
-      } else if (tile.terrain === TERRAIN.MOUNTAIN) {
-        drawMountainPeak(pos.x, cy, tile.hasGold, v);
-      } else if (tile.hasVillage) {
-        drawVillage(pos.x, cy);
-      } else if (tile.farm) {
-        drawFarm(pos.x, cy);
-      }
-
       const city = cityAt.get(key(x, y));
       if (city) drawCity(pos.x, cy, state.players[city.owner].faction, city);
 
@@ -244,6 +225,76 @@ function drawFrame() {
   drawEffects();
 
   ctx.restore();
+}
+
+// Static terrain of one tile: the block, water waves and props (trees, peaks, villages, farms)
+function drawTerrain(x, y, tile, px, cy) {
+  const v = tileVariant(x, y);
+  if (!tile.explored) {
+    drawTile(px, cy, TERRAIN_STYLE.fog, TERRAIN_STYLE.fog.top[v % 3]);
+    return;
+  }
+  const style = TERRAIN_STYLE[tile.terrain] || TERRAIN_STYLE.plains;
+  drawTile(px, cy, style, tile.farm ? FARM_TOP : style.top[v % 3]);
+  if (tile.terrain === TERRAIN.WATER) drawWaves(px, cy, v);
+  if (tile.terrain === TERRAIN.FOREST) {
+    drawTree(px - 9, cy - 1, 1);
+    drawTree(px + 9, cy + 1, 0.9);
+    if (v % 2) drawTree(px, cy + 6, 0.8);
+  } else if (tile.terrain === TERRAIN.MOUNTAIN) {
+    drawMountainPeak(px, cy, tile.hasGold, v);
+  } else if (tile.hasVillage) {
+    drawVillage(px, cy);
+  } else if (tile.farm) {
+    drawFarm(px, cy);
+  }
+}
+
+// ---- Terrain cache ----
+// Terrain only changes when tiles are explored, harvested or settled, so it is
+// drawn once into an offscreen canvas and reused every frame. The cache is keyed
+// on a signature of every tile, so no code has to remember to invalidate it.
+// When zoomed in so far that the cache would be too big, tiles are drawn directly
+// (few tiles are visible then, so that is cheap).
+const CACHE_MAX_PIXELS = 12e6; // stay well under iOS Safari's canvas memory limit
+let terrainCacheData = null;
+
+function terrainSignature() {
+  let h = state.gridSize;
+  for (const row of state.map) {
+    for (const t of row) {
+      const bits = (t.explored ? 1 : 0) | (t.farm ? 2 : 0) | (t.hasGold ? 4 : 0) | (t.hasVillage ? 8 : 0);
+      h = (Math.imul(h, 31) + bits * 7 + t.terrain.length + t.terrain.charCodeAt(0)) | 0;
+    }
+  }
+  return h;
+}
+
+function terrainCache() {
+  const N = state.gridSize;
+  const want = Math.min(3, Math.ceil(state.camera.zoom * view.dpr * 2) / 2); // round up to the next 0.5 for sharpness
+  // World bounds of the whole board, with room for tall props above and block sides below
+  const bx = -N * TILE_W / 2 - 4, by = -TILE_H - 50, bw = N * TILE_W + 8, bh = N * TILE_H + TILE_H + 80;
+  if (bw * bh * want * want > CACHE_MAX_PIXELS) return null;
+  const sig = terrainSignature();
+  const c = terrainCacheData;
+  if (c && c.sig === sig && c.scale === want && c.N === N) return c;
+  const off = (c && c.canvas) || document.createElement('canvas');
+  off.width = Math.ceil(bw * want);
+  off.height = Math.ceil(bh * want);
+  const main = ctx;
+  ctx = off.getContext('2d');
+  ctx.setTransform(want, 0, 0, want, -bx * want, -by * want);
+  ctx.clearRect(bx, by, bw, bh);
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const tile = state.map[y][x], pos = gridToScreen(x, y);
+      drawTerrain(x, y, tile, pos.x, pos.y + tileYOffset(tile));
+    }
+  }
+  ctx = main;
+  terrainCacheData = { canvas: off, sig, scale: want, N, x: bx, y: by, w: bw, h: bh };
+  return terrainCacheData;
 }
 
 function drawWaves(cx, cy, v) {

@@ -61,7 +61,7 @@ async function fresh(browser, save, viewport = { width: 390, height: 844 }, dpr 
       state.map.forEach(r => r.forEach(t => { t.explored = true; }));
       state.camera.zoom = MIN_ZOOM;
       const batches = [];
-      for (let b = 0; b < 5; b++) { const t0 = performance.now(); for (let i = 0; i < 20; i++) drawFrame(); batches.push((performance.now() - t0) / 20); }
+      for (let b = 0; b < 5; b++) { const t0 = performance.now(); for (let i = 0; i < 20; i++) { drawFrame(); ctx.getImageData(0, 0, 1, 1); } batches.push((performance.now() - t0) / 20); }
       return batches.sort((a, b) => a - b)[2];
     });
     report('performance', `drawFrame under 16ms (60fps) on iPad Retina (dpr2), ${await page.evaluate(() => state.gridSize)}x grid fully explored, zoomed out`, ms < 16, ms.toFixed(2) + ' ms');
