@@ -72,6 +72,7 @@ test('harvesting costs gold and grows the nearest city', async () => {
   const r = await world(() => {
     const t = state.map[2][2];
     t.terrain = TERRAIN.FOREST;
+    state.players[0].techs = ['archery', 'forestry'];
     const ok = harvestTile(0, t);
     return { ok, gold: state.players[0].gold, pop: state.cities[0].pop, terrain: t.terrain };
   });
@@ -155,4 +156,164 @@ test('new games default to Easy', async () => {
   const d = await page.evaluate(() => { localStorage.clear(); initGame(); return state.settings.difficulty; });
   await page.close();
   assert.equal(d, 'easy');
+});
+
+// ---- Research ----
+test('research cost grows with cities and tier; Azure pays 25% less', async () => {
+  const r = await world(() => {
+    const a = techCost(0, 'riding');
+    state.cities.push({ id: 'x', name: 'X', x: 3, y: 3, owner: 0, level: 1, pop: 0, maxPop: 2 });
+    state.cities.push({ id: 'y', name: 'Y', x: 5, y: 3, owner: 0, level: 1, pop: 0, maxPop: 2 });
+    const b = techCost(0, 'chivalry');
+    state.players[0].faction = FACTIONS.find(f => f.id === 'azure');
+    return [a, b, techCost(0, 'chivalry')];
+  });
+  assert.deepEqual(r, [4, 9, 7]);
+});
+
+test('a tech needs the one before it, and costs gold', async () => {
+  const r = await world(() => {
+    const p = state.players[0];
+    p.techs = []; p.gold = 50;
+    const early = research(0, 'chivalry');
+    const ok1 = research(0, 'riding');
+    const ok2 = research(0, 'chivalry');
+    return { early, ok1, ok2, gold: p.gold, techs: p.techs };
+  });
+  assert.deepEqual(r, { early: false, ok1: true, ok2: true, gold: 50 - 4 - 5, techs: ['riding', 'chivalry'] });
+});
+
+test('units and harvests are locked until researched', async () => {
+  const r = await world(() => {
+    const p = state.players[0];
+    p.techs = [];
+    state.map[2][2].terrain = TERRAIN.FOREST;
+    const before = [canTrain(0, 'warrior'), canTrain(0, 'archer'), !!harvestOption(state.map[2][2], 0)];
+    p.techs = ['archery', 'forestry'];
+    return [before, [canTrain(0, 'archer'), !!harvestOption(state.map[2][2], 0)]];
+  });
+  assert.deepEqual(r, [[true, false, false], [true, true]]);
+});
+
+test('every realm starts with one tier-1 tech', async () => {
+  const page = await browser.newPage();
+  await page.goto(URL);
+  const r = await page.evaluate(() => FACTIONS.map(f => { selectedFactionId = f.id; initGame(); return state.players[0].techs.length === 1 && TECHS[state.players[0].techs[0]].tier === 1 && canTrain(0, f.startUnit); }));
+  await page.close();
+  assert.ok(r.every(Boolean), JSON.stringify(r));
+});
+
+// ---- Spartans ----
+test('Spartan shield wall: +1 defence per adjacent friend, at most +2', async () => {
+  const r = await world(() => {
+    spawnUnit(0, 'spartan', 5, 5);
+    const s = getUnitAt(5, 5);
+    const alone = unitDefence(s);
+    spawnUnit(0, 'warrior', 4, 5);
+    const one = unitDefence(s);
+    spawnUnit(0, 'warrior', 6, 5); spawnUnit(0, 'warrior', 5, 6);
+    return [alone, one, unitDefence(s)];
+  });
+  assert.deepEqual(r, [4, 5, 6]);
+});
+
+test('Spartan shield bash pushes the target back, or pins it for +1 damage', async () => {
+  const r = await world(() => {
+    spawnUnit(0, 'spartan', 4, 5); spawnUnit(1, 'knight', 5, 5);
+    attackTile(getUnitAt(4, 5), 5, 5);
+    const pushed = state.units.find(u => u.owner === 1);
+    const free = { x: pushed.x, y: pushed.y, counter: getUnitAt(4, 5).hp };
+    state.units = [];
+    spawnUnit(0, 'spartan', 4, 5); spawnUnit(1, 'knight', 5, 5); spawnUnit(1, 'warrior', 6, 5);
+    attackTile(getUnitAt(4, 5), 5, 5);
+    return { free, pinnedHp: getUnitAt(5, 5).hp };
+  });
+  assert.deepEqual([r.free.x, r.free.y], [6, 5], 'pushed one tile away');
+  assert.equal(r.free.counter, 14, 'a pushed target is out of reach and cannot hit back');
+  assert.ok(r.pinnedHp < 15 - 1, 'pinned target took the extra damage');
+});
+
+// ---- Dragons ----
+test('Dragons fly over water; other units cannot', async () => {
+  const r = await world(() => {
+    for (let y = 0; y < 10; y++) state.map[y][5].terrain = TERRAIN.WATER;
+    spawnUnit(0, 'dragon', 4, 4); spawnUnit(0, 'rider', 4, 7);
+    const d = getReachableTiles(getUnitAt(4, 4)), w = getReachableTiles(getUnitAt(4, 7));
+    return { dragonOverWater: d.some(t => t.x >= 5), dragonFar: d.some(t => t.x === 7), riderOverWater: w.some(t => t.x >= 5) };
+  });
+  assert.deepEqual(r, { dragonOverWater: true, dragonFar: true, riderOverWater: false });
+});
+
+test('Dragon fire breath splashes enemies next to the target, never friends', async () => {
+  const r = await world(() => {
+    spawnUnit(0, 'dragon', 3, 5);
+    spawnUnit(1, 'warrior', 5, 5); spawnUnit(1, 'warrior', 6, 5); spawnUnit(0, 'warrior', 5, 6); spawnUnit(1, 'warrior', 8, 8);
+    attackTile(getUnitAt(3, 5), 5, 5);
+    const hp = (x, y) => (getUnitAt(x, y) || { hp: 0 }).hp;
+    return { target: hp(5, 5), splash: hp(6, 5), friend: hp(5, 6), far: hp(8, 8), dragon: getUnitAt(3, 5).hp };
+  });
+  assert.ok(r.target < 10 && r.splash < 10, JSON.stringify(r));
+  assert.equal(r.friend, 10);
+  assert.equal(r.far, 10);
+  assert.equal(r.dragon, 20, 'melee targets at range 2 cannot hit back');
+});
+
+test('one Dragon per realm: the AI never trains a second', async () => {
+  const r = await world(() => {
+    state.players[1].techs = Object.keys(TECHS);
+    state.players[1].gold = 100;
+    const first = aiPickUnit(1, state.cities[1]);
+    spawnUnit(1, 'dragon', 7, 7);
+    const picks = Array.from({ length: 50 }, () => aiPickUnit(1, state.cities[1]));
+    return { first, second: picks.includes('dragon') };
+  });
+  assert.deepEqual(r, { first: 'dragon', second: false });
+});
+
+test('balance: elite units win their matchups but are not invincible', async () => {
+  const r = await world(() => {
+    const duel = (a, d, rounds, gap = 1) => {
+      state.units = [];
+      spawnUnit(0, a, 4, 5); spawnUnit(1, d, 4 + gap, 5);
+      const A = getUnitAt(4, 5), D = state.units.find(u => u.owner === 1);
+      for (let i = 0; i < rounds && state.units.includes(A) && state.units.includes(D); i++) {
+        A.attacked = A.moved = false;
+        if (chebyshev(A.x, A.y, D.x, D.y) <= A.range) attackTile(A, D.x, D.y);
+        else { D.attacked = D.moved = false; attackTile(D, A.x, A.y); }
+      }
+      return { aHp: state.units.includes(A) ? A.hp : 0, dHp: state.units.includes(D) ? D.hp : 0 };
+    };
+    return {
+      warriorVsSpartan: duel('warrior', 'spartan', 3),
+      dragonVsKnight: duel('dragon', 'knight', 3, 2),
+      knightVsDragon: duel('knight', 'dragon', 2)
+    };
+  });
+  // Warriors barely scratch a Spartan and get hurt by its counter
+  assert.ok(r.warriorVsSpartan.dHp >= 8, JSON.stringify(r));
+  // A Dragon kills a Knight in three breaths without taking damage (range 2)
+  assert.equal(r.dragonVsKnight.dHp, 0, JSON.stringify(r));
+  // But it is not invincible: units that reach it do real damage
+  assert.ok(r.knightVsDragon.dHp < 20, JSON.stringify(r));
+});
+
+test('the AI researches up the tree and fields Spartans and Dragons (Hard, seeded)', async () => {
+  const page = await browser.newPage();
+  await page.goto(URL);
+  const r = await page.evaluate(() => {
+    let seed = 777;
+    Math.random = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
+    const seen = { spartan: 0, dragon: 0, techs: 0 };
+    for (let g = 0; g < 4; g++) {
+      selectedMapMode = 'sw_mountains'; setupSettings.difficulty = 'hard'; initGame();
+      while (!state.gameOver && state.turn < 60) {
+        endTurn();
+        state.units.forEach(u => { if (u.owner && (u.type === 'spartan' || u.type === 'dragon')) seen[u.type]++; });
+      }
+      seen.techs = Math.max(seen.techs, ...state.players.slice(1).map(p => p.techs.length));
+    }
+    return seen;
+  });
+  await page.close();
+  assert.ok(r.spartan > 0 && r.dragon > 0 && r.techs >= 6, JSON.stringify(r));
 });

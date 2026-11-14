@@ -423,6 +423,11 @@ function drawUnit(x, y, unit, faction) {
   x += lunge.x; y += lunge.y;
   ctx.save();
   if (done) ctx.globalAlpha = 0.65;
+  if (unit.type === 'spartan' || unit.type === 'dragon') {
+    drawEliteUnit(x, y, unit, faction);
+    ctx.restore();
+    return;
+  }
   // Shadow
   ctx.beginPath();
   ctx.ellipse(x, y + 1, 13, 5.5, 0, 0, Math.PI * 2);
@@ -451,12 +456,250 @@ function drawUnit(x, y, unit, faction) {
     ctx.lineWidth = 1.5;
     ctx.stroke();
   }
-  // Health bar
+  drawHealthBar(x, y + 3, unit);
+  ctx.restore();
+}
+
+function drawHealthBar(x, by, unit) {
   const ratio = Math.max(0, unit.hp / unit.maxHp);
-  const bw = 24, bx = x - bw / 2, by = y + 3;
+  const bw = 24, bx = x - bw / 2;
   ctx.fillStyle = 'rgba(0,0,0,0.7)';
   ctx.fillRect(bx - 1, by - 1, bw + 2, 5);
   ctx.fillStyle = ratio > 0.6 ? '#34d399' : (ratio > 0.3 ? '#fbbf24' : '#f87171');
   ctx.fillRect(bx, by, bw * ratio, 3);
-  ctx.restore();
+}
+
+// ---- Elite units: full 2.5D sprites instead of tokens ----
+const DRAGON_HOVER = 16; // px the dragon floats above its tile
+
+function readyRing(x, y, rx, ry) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+function drawEliteUnit(x, y, unit, faction) {
+  const ready = unit.owner === 0 && !unit.moved && !unit.attacked;
+  if (unit.type === 'spartan') {
+    ctx.beginPath();
+    ctx.ellipse(x, y + 1, 13, 5.5, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fill();
+    if (ready) readyRing(x, y + 1, 15, 6.5);
+    drawSpartan(x, y, faction);
+    drawHealthBar(x, y + 5, unit);
+  } else {
+    drawDragon(x, y, faction);
+    if (ready) readyRing(x, y + 1, 17, 7);
+    drawHealthBar(x, y + 5, unit);
+  }
+}
+
+// Hoplite: greaves, tunic, big round shield with the realm's chevron, crested helmet, spear
+function drawSpartan(x, y, f) {
+  // legs
+  ctx.fillStyle = '#3b2a1a';
+  ctx.fillRect(x - 5, y - 9, 3.5, 8);
+  ctx.fillRect(x + 1.5, y - 9, 3.5, 8);
+  ctx.fillStyle = '#d4a017';
+  ctx.fillRect(x - 5, y - 6, 3.5, 4);
+  ctx.fillRect(x + 1.5, y - 6, 3.5, 4);
+  // spear behind the body
+  ctx.strokeStyle = '#6b4423';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x + 10, y - 2);
+  ctx.lineTo(x + 3, y - 40);
+  ctx.stroke();
+  ctx.fillStyle = '#e5e7eb';
+  ctx.beginPath();
+  ctx.moveTo(x + 3, y - 40);
+  ctx.lineTo(x + 1.2, y - 34);
+  ctx.lineTo(x + 5, y - 34.6);
+  ctx.closePath();
+  ctx.fill();
+  // body: tunic in realm colour with a dark belt
+  ctx.fillStyle = f.color;
+  ctx.beginPath();
+  ctx.moveTo(x - 7, y - 9);
+  ctx.lineTo(x + 7, y - 9);
+  ctx.lineTo(x + 6, y - 22);
+  ctx.lineTo(x - 6, y - 22);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = f.dark;
+  ctx.fillRect(x - 6.5, y - 13, 13, 2);
+  // head + bronze helmet with cheek guards
+  const hy = y - 27;
+  const hg = ctx.createLinearGradient(x - 6, hy - 6, x + 6, hy + 6);
+  hg.addColorStop(0, '#fde68a');
+  hg.addColorStop(0.5, '#d4a017');
+  hg.addColorStop(1, '#8a5a00');
+  ctx.fillStyle = hg;
+  ctx.beginPath();
+  ctx.arc(x, hy, 6, Math.PI, 0);
+  ctx.lineTo(x + 6, hy + 5);
+  ctx.lineTo(x + 2, hy + 5);
+  ctx.lineTo(x + 2, hy + 1);
+  ctx.lineTo(x - 2, hy + 1);
+  ctx.lineTo(x - 2, hy + 5);
+  ctx.lineTo(x - 6, hy + 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+  // crest (realm accent) sweeping front to back
+  ctx.fillStyle = f.accent;
+  ctx.beginPath();
+  ctx.moveTo(x - 7, hy - 3);
+  ctx.quadraticCurveTo(x - 2, hy - 14, x + 8, hy - 6);
+  ctx.quadraticCurveTo(x + 2, hy - 9, x - 4, hy - 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+  ctx.stroke();
+  // round shield in front (hoplon): bronze rim, realm face, chevron emblem
+  const sx = x - 5, sy = y - 15;
+  ctx.beginPath();
+  ctx.ellipse(sx, sy, 9, 10, 0, 0, Math.PI * 2);
+  const rim = ctx.createLinearGradient(sx - 9, sy - 10, sx + 9, sy + 10);
+  rim.addColorStop(0, '#fde68a');
+  rim.addColorStop(1, '#92400e');
+  ctx.fillStyle = rim;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(sx, sy, 7, 8, 0, 0, Math.PI * 2);
+  const face = ctx.createRadialGradient(sx - 3, sy - 4, 1, sx, sy, 9);
+  face.addColorStop(0, '#ffffff');
+  face.addColorStop(0.3, f.color);
+  face.addColorStop(1, f.dark);
+  ctx.fillStyle = face;
+  ctx.fill();
+  ctx.strokeStyle = f.accent === '#1c1917' ? '#fde68a' : f.accent;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(sx - 4, sy + 3);
+  ctx.lineTo(sx, sy - 3);
+  ctx.lineTo(sx + 4, sy + 3);
+  ctx.stroke();
+}
+
+// Dragon: hovering body in realm colour, membrane wings, curled tail, horned head, glowing eye.
+// Its shadow stays on the tile so the height reads clearly.
+function drawDragon(x, y, f) {
+  ctx.beginPath();
+  ctx.ellipse(x, y + 1, 18, 6, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.fill();
+  const by = y - DRAGON_HOVER - 12;
+  // far wing (darker): membrane with a scalloped trailing edge
+  ctx.fillStyle = f.dark;
+  ctx.beginPath();
+  ctx.moveTo(x - 3, by - 4);
+  ctx.quadraticCurveTo(x - 10, by - 24, x - 24, by - 30);
+  ctx.quadraticCurveTo(x - 22, by - 22, x - 26, by - 16);
+  ctx.quadraticCurveTo(x - 20, by - 16, x - 20, by - 10);
+  ctx.quadraticCurveTo(x - 14, by - 11, x - 12, by - 4);
+  ctx.quadraticCurveTo(x - 8, by - 6, x - 6, by + 1);
+  ctx.closePath();
+  ctx.fill();
+  // tail
+  ctx.strokeStyle = f.dark;
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x - 8, by + 4);
+  ctx.quadraticCurveTo(x - 20, by + 12, x - 16, by + 18);
+  ctx.stroke();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = f.color;
+  ctx.stroke();
+  ctx.fillStyle = f.accent === '#1c1917' ? '#fca5a5' : f.accent;
+  ctx.beginPath();
+  ctx.moveTo(x - 16, by + 18);
+  ctx.lineTo(x - 20, by + 21);
+  ctx.lineTo(x - 13, by + 22);
+  ctx.closePath();
+  ctx.fill();
+  // body
+  const bg = ctx.createRadialGradient(x - 3, by - 4, 2, x, by, 15);
+  bg.addColorStop(0, '#ffffff');
+  bg.addColorStop(0.25, f.color);
+  bg.addColorStop(1, f.dark);
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.ellipse(x, by, 12, 8, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  // belly scales
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.arc(x - 3 + i * 4, by + 4, 2.5, 0.2, Math.PI - 0.2);
+    ctx.stroke();
+  }
+  // neck and head (facing right)
+  ctx.fillStyle = f.color;
+  ctx.beginPath();
+  ctx.moveTo(x + 6, by - 5);
+  ctx.quadraticCurveTo(x + 12, by - 14, x + 13, by - 20);
+  ctx.lineTo(x + 18, by - 18);
+  ctx.quadraticCurveTo(x + 15, by - 10, x + 10, by + 1);
+  ctx.closePath();
+  ctx.fill();
+  const hx = x + 16, hy = by - 21;
+  ctx.fillStyle = f.color;
+  ctx.beginPath();
+  ctx.moveTo(hx - 5, hy - 3);
+  ctx.lineTo(hx + 3, hy - 4);
+  ctx.lineTo(hx + 10, hy);
+  ctx.lineTo(hx + 3, hy + 3.5);
+  ctx.lineTo(hx - 4, hy + 3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = f.dark;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  // horns
+  ctx.strokeStyle = '#f5f5f4';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(hx - 3, hy - 3);
+  ctx.lineTo(hx - 8, hy - 9);
+  ctx.moveTo(hx, hy - 3.5);
+  ctx.lineTo(hx - 3, hy - 10);
+  ctx.stroke();
+  // eye
+  ctx.fillStyle = '#fbbf24';
+  ctx.beginPath();
+  ctx.arc(hx + 2, hy - 0.8, 1.4, 0, Math.PI * 2);
+  ctx.fill();
+  // near wing (realm colour, dark ribs, scalloped edge)
+  const wg = ctx.createLinearGradient(x, by - 36, x - 6, by + 2);
+  wg.addColorStop(0, f.color);
+  wg.addColorStop(1, f.dark);
+  ctx.fillStyle = wg;
+  ctx.beginPath();
+  ctx.moveTo(x + 2, by - 4);
+  ctx.quadraticCurveTo(x + 4, by - 26, x + 2, by - 40);
+  ctx.quadraticCurveTo(x - 4, by - 30, x - 12, by - 30);
+  ctx.quadraticCurveTo(x - 10, by - 22, x - 16, by - 18);
+  ctx.quadraticCurveTo(x - 10, by - 15, x - 11, by - 8);
+  ctx.quadraticCurveTo(x - 6, by - 9, x - 4, by - 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = f.dark;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x + 1, by - 5);
+  ctx.lineTo(x - 12, by - 30);
+  ctx.moveTo(x, by - 5);
+  ctx.lineTo(x - 16, by - 18);
+  ctx.moveTo(x, by - 5);
+  ctx.lineTo(x - 11, by - 8);
+  ctx.stroke();
 }

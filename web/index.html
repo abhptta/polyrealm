@@ -99,10 +99,24 @@
         <div class="action-row" id="sel-actions"></div>
       </div>
       <div class="action-bar">
+        <button class="icon-btn" id="btn-research" aria-label="Research"><i data-icon="research"></i><span class="dot" id="research-dot" hidden></span></button>
         <button class="icon-btn" id="btn-center" aria-label="Centre on capital"><i data-icon="target"></i></button>
         <button class="icon-btn" id="btn-feedback" aria-label="Send feedback"><i data-icon="feedback"></i></button>
         <button class="end-turn-btn" id="btn-end-turn"><span>End Turn</span><i data-icon="endTurn"></i></button>
       </div>
+    </div>
+  </div>
+
+  <!-- Research (tech tree) -->
+  <div id="research-screen" role="dialog" aria-modal="true" aria-labelledby="research-title">
+    <div class="setup-container research-card">
+      <div class="setup-title">
+        <span id="research-title">Research</span>
+        <span class="chip" id="research-gold"></span>
+        <button class="icon-btn" id="btn-research-close" aria-label="Close research"><i data-icon="close"></i></button>
+      </div>
+      <div class="tech-grid" id="tech-grid"></div>
+      <div class="tech-detail" id="tech-detail" aria-live="polite"></div>
     </div>
   </div>
 
@@ -135,6 +149,7 @@
   <script src="js/state.js"></script>
   <script src="js/map.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/tech.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/render.js"></script>
   <script src="js/anim.js"></script>

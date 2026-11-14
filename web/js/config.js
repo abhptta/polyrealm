@@ -83,15 +83,23 @@ const UNIT_TYPES = {
   warrior: { name: 'Warrior', cost: 2, hp: 10, maxHp: 10, atk: 2, def: 2, move: 1, range: 1 },
   archer:  { name: 'Archer',  cost: 3, hp: 8,  maxHp: 8,  atk: 2, def: 1, move: 1, range: 2 },
   rider:   { name: 'Rider',   cost: 3, hp: 10, maxHp: 10, atk: 2, def: 1, move: 2, range: 1 },
-  knight:  { name: 'Knight',  cost: 5, hp: 15, maxHp: 15, atk: 4, def: 3, move: 2, range: 1 }
+  knight:  { name: 'Knight',  cost: 5, hp: 15, maxHp: 15, atk: 4, def: 3, move: 2, range: 1 },
+  // Elite shield-wall infantry: +1 DEF per adjacent friendly unit (max +2); its attack bashes the target back a tile
+  spartan: { name: 'Spartan', cost: 7, hp: 14, maxHp: 14, atk: 3, def: 4, move: 1, range: 1, skills: ['shieldwall', 'bash'] },
+  // Rare flyer: crosses water and mountains, fire breath at range 2 also scorches enemies next to the target
+  dragon:  { name: 'Dragon',  cost: 14, hp: 20, maxHp: 20, atk: 4, def: 2, move: 3, range: 2, skills: ['fly', 'splash'] }
 };
+const DRAGON_CAP = 1; // dragons per realm alive at once
 
 // AI strength. income: change to AI gold per turn; budget: units per city the AI keeps;
 // calmTurns: Easy rivals only fight near their own cities until this turn; huntHuman: prefer the player's targets.
 const DIFFICULTY = {
-  easy:   { label: 'Easy',   income: -1, budget: 1, calmTurns: 25, huntHuman: false, knightChance: 0.15 },
-  normal: { label: 'Normal', income: 0,  budget: 2, calmTurns: 0,  huntHuman: false, knightChance: 0.4 },
-  hard:   { label: 'Hard',   income: 2,  budget: 3, calmTurns: 0,  huntHuman: true,  knightChance: 0.55 }
+  easy:   { label: 'Easy',   income: -1, budget: 1, calmTurns: 25, huntHuman: false, knightChance: 0.15,
+    research: ['farming', 'mining', 'archery', 'forestry', 'riding', 'masonry'] },
+  normal: { label: 'Normal', income: 0,  budget: 2, calmTurns: 0,  huntHuman: false, knightChance: 0.4,
+    research: ['mining', 'farming', 'riding', 'archery', 'chivalry', 'forestry', 'bronzework', 'masonry', 'phalanx', 'dragonlore'] },
+  hard:   { label: 'Hard',   income: 2,  budget: 3, calmTurns: 0,  huntHuman: true,  knightChance: 0.55,
+    research: ['riding', 'mining', 'chivalry', 'bronzework', 'phalanx', 'dragonlore', 'archery', 'forestry', 'farming', 'masonry'] }
 };
 
 // Per-game settings stored in the save. New games start on Easy so beginners can win.

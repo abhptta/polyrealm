@@ -49,8 +49,8 @@ function runAITurn(pid) {
   // Train units at empty cities (capped so the AI doesn't flood the map)
   myCities.forEach(city => {
     if (unitBudget <= 0 || getUnitAt(city.x, city.y)) return;
-    const roll = Math.random();
-    const choice = player.gold >= 5 && roll < D.knightChance ? 'knight' : (roll < 0.6 ? 'warrior' : (roll < 0.8 ? 'archer' : 'rider'));
+    const choice = aiPickUnit(pid, city);
+    if (!choice) return;
     const cost = unitCost(pid, choice);
     if (player.gold >= cost) {
       player.gold -= cost;
@@ -59,11 +59,13 @@ function runAITurn(pid) {
     }
   });
 
+  aiResearch(pid);
+
   // Spend spare gold growing cities: best harvest in our territory (gold ore first)
   if (player.gold >= 6) {
     let best = null;
     state.map.forEach(row => row.forEach(t => {
-      const h = t.owner === pid && harvestOption(t);
+      const h = t.owner === pid && harvestOption(t, pid);
       if (h && (!best || h.pop > best.h.pop)) best = { t, h };
     }));
     if (best) harvestTile(pid, best.t);
@@ -104,6 +106,31 @@ function runAITurn(pid) {
   });
 }
 
+// Weighted pick among the units this realm has researched. Dragons come first
+// when allowed; Spartans are favoured for cities with enemies nearby.
+function aiPickUnit(pid, city) {
+  const D = difficulty();
+  const gold = state.players[pid].gold;
+  if (canTrain(pid, 'dragon') && dragonCount(pid) < DRAGON_CAP && gold >= unitCost(pid, 'dragon')) return 'dragon';
+  const threatened = state.units.some(u => u.owner !== pid && chebyshev(u.x, u.y, city.x, city.y) <= 3);
+  const weights = {
+    warrior: 3, archer: 2, rider: 2,
+    knight: gold >= 5 ? D.knightChance * 6 : 0,
+    spartan: threatened ? 4 : 1
+  };
+  const options = Object.keys(weights).filter(t => canTrain(pid, t) && gold >= unitCost(pid, t) && weights[t] > 0);
+  if (!options.length) return null;
+  let roll = Math.random() * options.reduce((s, t) => s + weights[t], 0);
+  return options.find(t => (roll -= weights[t]) < 0) || options[0];
+}
+
+// Research one tech per turn from the difficulty's wish list, keeping a small reserve
+function aiResearch(pid) {
+  const p = state.players[pid];
+  const id = difficulty().research.find(t => techState(pid, t) === 'available');
+  if (id && p.gold - techCost(pid, id) >= 2) research(pid, id);
+}
+
 // Easy rivals stay calm early: they only go after the player near their own cities.
 function aiMayTarget(pid, thing) {
   const D = difficulty();
@@ -115,8 +142,11 @@ function aiMayTarget(pid, thing) {
 function aiAttack(unit) {
   const targets = getAttackTargets(unit).map(t => getUnitAt(t.x, t.y)).filter(t => aiMayTarget(unit.owner, t));
   if (targets.length === 0) return false;
-  const weakest = targets.reduce((a, b) => (b.hp < a.hp ? b : a));
-  attackTile(unit, weakest.x, weakest.y);
+  // Prefer weak targets; dragons prefer targets standing in a crowd (fire splash)
+  const crowd = t => state.units.filter(u => u.owner !== unit.owner && u !== t && chebyshev(u.x, u.y, t.x, t.y) === 1).length;
+  const value = t => -t.hp + (hasSkill(unit, 'splash') ? crowd(t) * 4 : 0);
+  const best = targets.reduce((a, b) => (value(b) > value(a) ? b : a));
+  attackTile(unit, best.x, best.y);
   return true;
 }
 

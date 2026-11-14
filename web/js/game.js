@@ -13,10 +13,11 @@ function spawnUnit(ownerId, typeKey, x, y) {
     x, y,
     hp: spec.hp,
     maxHp: spec.maxHp,
-    atk: spec.atk,
+    atk: spec.atk + (typeKey === 'warrior' && hasTech(ownerId, 'bronzework') ? 1 : 0),
     def: spec.def + (sturdy ? 1 : 0),
     move: spec.move,
     range: spec.range,
+    skills: spec.skills || [],
     moved: false,
     attacked: false
   });
@@ -26,6 +27,16 @@ function spawnUnit(ownerId, typeKey, x, y) {
 function unitCost(playerId, typeKey) {
   const cheap = state.players[playerId].faction.id === 'mordor' && (typeKey === 'warrior' || typeKey === 'knight');
   return UNIT_TYPES[typeKey].cost - (cheap ? 1 : 0);
+}
+
+const hasSkill = (unit, skill) => !!(unit.skills && unit.skills.includes(skill));
+const dragonCount = pid => state.units.filter(u => u.owner === pid && u.type === 'dragon').length;
+
+// Defence including the Spartan shield wall (+1 per adjacent friend, max +2)
+function unitDefence(unit) {
+  if (!hasSkill(unit, 'shieldwall')) return unit.def;
+  const friends = state.units.filter(u => u !== unit && u.owner === unit.owner && chebyshev(u.x, u.y, unit.x, unit.y) === 1).length;
+  return unit.def + Math.min(2, friends);
 }
 
 function getUnitAt(x, y) {
@@ -128,6 +139,7 @@ function updateHUD() {
   document.getElementById('hud-income').textContent = calculateIncome(0);
   document.getElementById('hud-turn').textContent = state.turn;
   document.getElementById('hud-cities').textContent = humanCities.length;
+  updateResearchDot();
   requestRender();
 }
 
@@ -167,6 +179,7 @@ function selectTile(x, y) {
 // never through water or another unit, up to unit.move steps.
 function getReachableTiles(unit) {
   if (unit.moved) return [];
+  const flies = hasSkill(unit, 'fly');
   const seen = new Set([unit.y * state.gridSize + unit.x]);
   const result = [];
   let frontier = [{ x: unit.x, y: unit.y }];
@@ -179,7 +192,14 @@ function getReachableTiles(unit) {
           const key = ny * state.gridSize + nx;
           if (!inBounds(nx, ny) || seen.has(key)) continue;
           seen.add(key);
-          if (state.map[ny][nx].terrain === TERRAIN.WATER || getUnitAt(nx, ny)) continue;
+          const occupied = getUnitAt(nx, ny);
+          if (flies) {
+            // Flyers cross water, mountains and other units; they just can't land on a unit
+            if (!occupied) result.push({ x: nx, y: ny });
+            next.push({ x: nx, y: ny });
+            continue;
+          }
+          if (state.map[ny][nx].terrain === TERRAIN.WATER || occupied) continue;
           result.push({ x: nx, y: ny });
           next.push({ x: nx, y: ny });
         }
@@ -223,18 +243,42 @@ function attackTile(attacker, tx, ty) {
   const defTile = state.map[ty][tx];
   let terrainBonus = defTile.terrain === TERRAIN.MOUNTAIN ? 1.5 : (defTile.terrain === TERRAIN.FOREST ? 1.25 : 1.0);
   // Elves bonus: woodland guardians defend forests as well as mountains
-  if (defTile.terrain === TERRAIN.FOREST && state.players[defender.owner].faction.id === 'elves') terrainBonus = 1.5;
+  if (defTile.terrain === TERRAIN.FOREST && (state.players[defender.owner].faction.id === 'elves' || hasTech(defender.owner, 'forestry'))) terrainBonus = 1.5;
   const defCity = getCityAt(tx, ty);
   // Gondor bonus: fortified cities
-  if (defCity && defCity.owner === defender.owner && state.players[defender.owner].faction.id === 'gondor') {
+  if (defCity && defCity.owner === defender.owner && (state.players[defender.owner].faction.id === 'gondor' || hasTech(defender.owner, 'masonry'))) {
     terrainBonus = Math.max(terrainBonus, 1.5);
   }
 
-  const dmgToDef = Math.max(1, Math.round((attacker.atk * (attacker.hp / attacker.maxHp)) * 2.4 - defender.def * terrainBonus * 0.6));
+  const dmgToDef = Math.max(1, Math.round((attacker.atk * (attacker.hp / attacker.maxHp)) * 2.4 - unitDefence(defender) * terrainBonus * 0.6));
   defender.hp -= dmgToDef;
-  animateAttack(attacker, tx, ty, dmgToDef);
   attacker.attacked = true;
   attacker.moved = true;
+
+  // Dragon fire breath: enemies next to the target take half damage (no counter-attack from them)
+  if (hasSkill(attacker, 'splash')) {
+    const splash = state.units.filter(u => u.owner !== attacker.owner && u !== defender && chebyshev(u.x, u.y, tx, ty) === 1);
+    splash.forEach(u => { u.hp -= Math.max(1, Math.ceil(dmgToDef / 2)); });
+    animateFireBreath(attacker, tx, ty, dmgToDef, splash.map(u => ({ x: u.x, y: u.y, dmg: Math.max(1, Math.ceil(dmgToDef / 2)) })));
+    const burnt = splash.filter(u => u.hp <= 0);
+    if (burnt.length) {
+      state.units = state.units.filter(u => !burnt.includes(u));
+      if (burnt.some(u => u.owner === 0) && attacker.owner !== 0) showToast(`Dragon fire destroyed ${burnt.filter(u => u.owner === 0).length} of your units!`, 'fire');
+    }
+  } else if (hasSkill(attacker, 'bash') && defender.hp > 0) {
+    // Spartan shield bash: shove the target one tile back, or pin it for +1 damage
+    const bx = tx + Math.sign(tx - attacker.x), by = ty + Math.sign(ty - attacker.y);
+    const free = inBounds(bx, by) && !getUnitAt(bx, by) && (state.map[by][bx].terrain !== TERRAIN.WATER || hasSkill(defender, 'fly'));
+    animateBash(attacker, tx, ty, dmgToDef + (free ? 0 : 1));
+    if (free) {
+      animateMove(defender, tx, ty);
+      defender.x = bx; defender.y = by;
+    } else {
+      defender.hp -= 1;
+    }
+  } else {
+    animateAttack(attacker, tx, ty, dmgToDef);
+  }
 
   if (defender.hp <= 0) {
     state.units = state.units.filter(u => u.id !== defender.id);
@@ -245,8 +289,8 @@ function attackTile(attacker, tx, ty) {
     }
     if (attacker.owner === 0) showToast(`Defeated enemy ${defender.name}!`);
     else if (defender.owner === 0) showToast(`Your ${defender.name} was destroyed by ${state.players[attacker.owner].faction.name}!`);
-  } else if (chebyshev(attacker.x, attacker.y, tx, ty) <= defender.range) {
-    const dmgToAtk = Math.max(1, Math.round((defender.def * (defender.hp / defender.maxHp)) * 1.8));
+  } else if (chebyshev(attacker.x, attacker.y, defender.x, defender.y) <= defender.range) {
+    const dmgToAtk = Math.max(1, Math.round((unitDefence(defender) * (defender.hp / defender.maxHp)) * 1.8));
     attacker.hp -= dmgToAtk;
     if (attacker.hp <= 0) {
       state.units = state.units.filter(u => u.id !== attacker.id);
@@ -291,9 +335,9 @@ function renderSelectionPanel() {
   };
   const stat = (iconName, text) => `<span class="sel-stat">${icon(iconName)}${text}</span>`;
 
-  const addButton = (iconName, label, cost, onClick, { gold = false, disabled = false } = {}) => {
+  const addButton = (iconName, label, cost, onClick, { gold = false, disabled = false, locked = false } = {}) => {
     const btn = document.createElement('button');
-    btn.className = 'act-btn' + (gold ? ' gold' : '');
+    btn.className = 'act-btn' + (gold ? ' gold' : '') + (locked ? ' locked' : '');
     btn.innerHTML = `${icon(iconName)}<span>${label}</span>${cost !== null ? `<span class="cost">${icon('gold')}${cost}</span>` : ''}`;
     btn.disabled = disabled;
     btn.onclick = () => {
@@ -311,7 +355,7 @@ function renderSelectionPanel() {
     setBadge(UNIT_ICON[unit.type], faction);
     titleEl.textContent = `${unit.name} · ${faction.name}`;
     const status = unit.owner === 0 ? (unit.moved && unit.attacked ? 'Done' : (unit.moved ? 'Moved' : 'Ready')) : '';
-    descEl.innerHTML = stat('heart', `${unit.hp}/${unit.maxHp}`) + stat('warrior', unit.atk) + stat('shield', unit.def) +
+    descEl.innerHTML = stat('heart', `${unit.hp}/${unit.maxHp}`) + stat('warrior', unit.atk) + stat('shield', unitDefence(unit)) +
       stat('range', unit.range) + (status ? `<span class="sel-status ${status.toLowerCase()}">${status}</span>` : '');
 
     // Found a city on a village, or capture an enemy city. Like Polytopia,
@@ -333,16 +377,21 @@ function renderSelectionPanel() {
       stat('farm', `${city.pop}/${city.maxPop}`) + stat('gold', `+${city.level + (city.isCapital ? 1 : 0)}/turn`);
 
     if (city.owner === 0) {
-      ['warrior', 'archer', 'rider', 'knight'].forEach(typeKey => {
+      Object.keys(UNIT_TYPES).forEach(typeKey => {
         const spec = UNIT_TYPES[typeKey];
         const cost = unitCost(0, typeKey);
+        if (!canTrain(0, typeKey)) {
+          const tech = unitTech(typeKey);
+          addButton('lock', `${spec.name} · ${TECHS[tech].name}`, null, () => openResearch(tech), { locked: true });
+          return;
+        }
         addButton(UNIT_ICON[typeKey], spec.name, cost, () => {
           state.players[0].gold -= cost;
           spawnUnit(0, typeKey, city.x, city.y);
           state.selectedUnit = getUnitAt(city.x, city.y);
           computeUnitActions(state.selectedUnit);
           showToast(`Trained ${spec.name}!`);
-        }, { disabled: state.players[0].gold < cost });
+        }, { disabled: state.players[0].gold < cost || (typeKey === 'dragon' && dragonCount(0) >= DRAGON_CAP) });
       });
     }
   } else {
@@ -357,25 +406,35 @@ function renderSelectionPanel() {
           : (t.farm ? 'Farmland feeding your city.' : (t.terrain === TERRAIN.PLAINS ? 'Open plains. Build a Farm for +1 City Pop.' : 'Open realm territory.'))));
 
     // Harvest Gold Ore, Forest or a Plains Farm inside your borders
-    const h = harvestOption(t);
+    const h = harvestOption(t, 0);
+    const kind = harvestKind(t);
     if (t.owner === 0 && h) {
       addButton(h.icon, h.label, h.cost, () => { harvestTile(0, t); showToast(h.done); },
         { gold: true, disabled: state.players[0].gold < h.cost });
+    } else if (t.owner === 0 && kind) {
+      addButton('lock', `${kind.label} · needs ${TECHS[kind.tech].name}`, null, () => openResearch(kind.tech), {});
     }
   }
 }
 
 // What can be harvested on a tile (null if nothing). Shared by player and AI.
-function harvestOption(t) {
+function harvestOption(t, pid) {
   if (getCityAt(t.x, t.y) || t.hasVillage) return null;
-  if (t.hasGold) return { cost: 2, pop: 2, icon: 'pick', label: 'Mine Gold', done: 'Gold Ore mined!' };
-  if (t.terrain === TERRAIN.FOREST) return { cost: 1, pop: 1, icon: 'axe', label: 'Harvest Timber', done: 'Timber harvested!' };
-  if (t.terrain === TERRAIN.PLAINS && !t.farm) return { cost: 2, pop: 1, icon: 'farm', label: 'Build Farm', done: 'Farm built!' };
+  const option = harvestKind(t);
+  return option && hasTech(pid, option.tech) ? option : null;
+}
+
+// What the tile offers regardless of research (null if nothing)
+function harvestKind(t) {
+  if (getCityAt(t.x, t.y) || t.hasVillage) return null;
+  if (t.hasGold) return { cost: 2, pop: 2, icon: 'pick', label: 'Mine Gold', done: 'Gold Ore mined!', tech: 'mining' };
+  if (t.terrain === TERRAIN.FOREST) return { cost: 1, pop: 1, icon: 'axe', label: 'Harvest Timber', done: 'Timber harvested!', tech: 'forestry' };
+  if (t.terrain === TERRAIN.PLAINS && !t.farm) return { cost: 2, pop: 1, icon: 'farm', label: 'Build Farm', done: 'Farm built!', tech: 'farming' };
   return null;
 }
 
 function harvestTile(playerId, t) {
-  const h = harvestOption(t);
+  const h = harvestOption(t, playerId);
   const player = state.players[playerId];
   if (!h || player.gold < h.cost) return false;
   player.gold -= h.cost;

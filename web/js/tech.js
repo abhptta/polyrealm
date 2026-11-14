@@ -1,0 +1,115 @@
+// ==========================================
+// 4b. RESEARCH (tech tree)
+// ==========================================
+// Four branches. A tech needs the one before it in its branch. Cost grows with
+// the number of cities you own, so a wide empire researches more slowly:
+//   cost = tier × cities + 3   (Azure Imperium pays 25% less, rounded up)
+const TECHS = {
+  farming:   { name: 'Farming',    tier: 1, req: null,       icon: 'farm',    unlocks: 'Build Farms on plains' },
+  masonry:   { name: 'Masonry',    tier: 2, req: 'farming',  icon: 'castle',  unlocks: 'City walls: your units defend +50% in your cities' },
+  riding:    { name: 'Riding',     tier: 1, req: null,       icon: 'rider',   unlocks: 'Rider', unit: 'rider' },
+  chivalry:  { name: 'Chivalry',   tier: 2, req: 'riding',   icon: 'knight',  unlocks: 'Knight', unit: 'knight' },
+  dragonlore:{ name: 'Dragonlore', tier: 4, req: 'chivalry', icon: 'dragon',  unlocks: 'Dragon (one per realm)', unit: 'dragon' },
+  archery:   { name: 'Archery',    tier: 1, req: null,       icon: 'archer',  unlocks: 'Archer', unit: 'archer' },
+  forestry:  { name: 'Forestry',   tier: 2, req: 'archery',  icon: 'axe',     unlocks: 'Harvest Timber; +25% defence in forests' },
+  mining:    { name: 'Mining',     tier: 1, req: null,       icon: 'pick',    unlocks: 'Mine Gold ore' },
+  bronzework:{ name: 'Bronzework', tier: 2, req: 'mining',   icon: 'warrior', unlocks: 'New Warriors get +1 attack' },
+  phalanx:   { name: 'Phalanx',    tier: 3, req: 'bronzework', icon: 'spartan', unlocks: 'Spartan', unit: 'spartan' }
+};
+// Columns of the research screen, top to bottom
+const TECH_BRANCHES = [['farming', 'masonry'], ['riding', 'chivalry', 'dragonlore'], ['archery', 'forestry'], ['mining', 'bronzework', 'phalanx']];
+// Each realm starts knowing the craft of its vanguard
+const START_TECH = { gondor: 'farming', rohan: 'riding', elves: 'archery', dwarves: 'mining', mordor: 'mining', azure: 'archery' };
+
+const hasTech = (pid, id) => state.players[pid].techs.includes(id);
+
+function techCost(pid, id) {
+  const cities = Math.max(1, state.cities.filter(c => c.owner === pid).length);
+  const cost = TECHS[id].tier * cities + 3;
+  return state.players[pid].faction.id === 'azure' ? Math.ceil(cost * 0.75) : cost;
+}
+
+// 'owned' | 'available' | 'locked'
+function techState(pid, id) {
+  if (hasTech(pid, id)) return 'owned';
+  const req = TECHS[id].req;
+  return !req || hasTech(pid, req) ? 'available' : 'locked';
+}
+
+function research(pid, id) {
+  const p = state.players[pid];
+  const cost = techCost(pid, id);
+  if (techState(pid, id) !== 'available' || p.gold < cost) return false;
+  p.gold -= cost;
+  p.techs.push(id);
+  return true;
+}
+
+// Which tech a unit type needs (warriors need none)
+function unitTech(type) {
+  return Object.keys(TECHS).find(id => TECHS[id].unit === type) || null;
+}
+
+function canTrain(pid, type) {
+  const t = unitTech(type);
+  return !t || hasTech(pid, t);
+}
+
+// ---- Research screen ----
+let techFocus = null;
+
+function openResearch(focusId) {
+  if (!state.map.length || state.gameOver) return;
+  techFocus = focusId || techFocus || Object.keys(TECHS).find(id => techState(0, id) === 'available') || 'farming';
+  renderResearch();
+  document.getElementById('research-screen').style.display = 'flex';
+}
+
+function closeResearch() {
+  document.getElementById('research-screen').style.display = 'none';
+}
+
+function renderResearch() {
+  const me = state.players[0];
+  const card = document.querySelector('#research-screen .research-card');
+  card.style.setProperty('--realm', me.faction.color);
+  document.getElementById('research-gold').innerHTML = `${icon('gold')} ${me.gold}`;
+  document.getElementById('tech-grid').innerHTML = TECH_BRANCHES.map(col => `<div class="tech-col">${col.map(id => {
+    const t = TECHS[id], st = techState(0, id);
+    const tail = st === 'owned' ? 'Known' : (st === 'locked' ? `${icon('lock')} ${techCost(0, id)}` : `${icon('gold')} ${techCost(0, id)}`);
+    return `<button class="tech-node ${st} tier${t.tier}${id === techFocus ? ' focus' : ''}" data-tech="${id}" aria-label="${t.name}, ${st}, ${st === 'owned' ? 'researched' : techCost(0, id) + ' gold'}">${icon(t.icon)}<b>${t.name}</b><small>${tail}</small></button>`;
+  }).join('')}</div>`).join('');
+  document.querySelectorAll('.tech-node').forEach(b => { b.onclick = () => { techFocus = b.dataset.tech; renderResearch(); }; });
+
+  const t = TECHS[techFocus], st = techState(0, techFocus), cost = techCost(0, techFocus);
+  const need = t.req ? `Needs ${TECHS[t.req].name}. ` : '';
+  let action = '';
+  if (st === 'available') {
+    action = `<button class="btn btn-primary" id="btn-do-research" ${me.gold < cost ? 'disabled' : ''}>${icon('research')}Research for ${cost} gold</button>`;
+  } else if (st === 'owned') {
+    action = '<span class="sel-status ready">Researched</span>';
+  }
+  document.getElementById('tech-detail').innerHTML = `<h3>${icon(t.icon)}${t.name} <span class="chip">Tier ${t.tier}</span></h3>
+    <p>${need}Unlocks: ${t.unlocks}.${me.faction.id === 'azure' ? ' Azure scholars pay 25% less.' : ''}</p>${action}`;
+  const btn = document.getElementById('btn-do-research');
+  if (btn) {
+    btn.onclick = () => {
+      if (!research(0, techFocus)) return;
+      showToast(`${t.name} researched!`, 'research');
+      updateHUD();
+      renderSelectionPanel();
+      saveGame();
+      renderResearch();
+    };
+  }
+}
+
+// Gold dot on the Research button when something is affordable
+function updateResearchDot() {
+  const dot = document.getElementById('research-dot');
+  if (!dot || !state.players.length) return;
+  dot.hidden = !Object.keys(TECHS).some(id => techState(0, id) === 'available' && techCost(0, id) <= state.players[0].gold);
+}
+
+document.getElementById('btn-research').onclick = () => openResearch();
+document.getElementById('btn-research-close').onclick = closeResearch;

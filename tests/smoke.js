@@ -78,6 +78,16 @@ async function run(browser, device, map) {
   check(await page.evaluate(() => state.units.filter(u => u.owner === 0).length === 2), 'training a Warrior adds a unit');
   await shot('3-trained');
 
+  // Research a tech through the Research screen
+  await page.evaluate(() => { state.players[0].gold = Math.max(state.players[0].gold, 10); updateHUD(); });
+  await page.tap('#btn-research');
+  await page.tap('.tech-node.available');
+  const techsBefore = await page.evaluate(() => state.players[0].techs.length);
+  await page.tap('#btn-do-research');
+  check(await page.evaluate(n => state.players[0].techs.length === n + 1, techsBefore), 'researching a tech from the Research screen unlocks it');
+  await shot('3b-research');
+  await page.tap('#btn-research-close');
+
   // Build a farm on our own plains through the panel
   const farmTile = await page.evaluate(() => {
     state.players[0].gold = Math.max(state.players[0].gold, 2);

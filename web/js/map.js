@@ -53,7 +53,7 @@ function initGame() {
     isHuman: idx === 0,
     gold: f.id === 'azure' ? 8 : 5,
     alive: true,
-    techs: []
+    techs: [START_TECH[f.id]]
   }));
 
   // Generate Terrain Grid with REDUCED SEA LEVEL

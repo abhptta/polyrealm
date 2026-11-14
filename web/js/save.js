@@ -3,10 +3,11 @@
 // ==========================================
 // Format history (bump SAVE_VERSION and add a step to MIGRATIONS when the shape changes):
 //   v1  first release
-//   v2  adds game settings (difficulty, mode) and per-player research (techs)
+//   v2  adds game settings (difficulty, mode) and per-player research (techs).
+//       v1 games get every tech that matched the v1 rules, so nothing they had is taken away.
 const SAVE_VERSION = 2;
 const MIGRATIONS = {
-  1: d => ({ ...d, v: 2, settings: { difficulty: 'normal', mode: 'domination' }, players: d.players.map(p => ({ ...p, techs: [] })) })
+  1: d => ({ ...d, v: 2, settings: { difficulty: 'normal', mode: 'domination' }, players: d.players.map(p => ({ ...p, techs: ['farming', 'riding', 'chivalry', 'archery', 'forestry', 'mining'] })) })
 };
 
 function saveGame() {
@@ -50,10 +51,11 @@ function validateSave(d) {
   if (!Array.isArray(d.map) || d.map.length !== N || d.map.some(r => !Array.isArray(r) || r.length !== N ||
       r.some(t => !t || !Object.values(TERRAIN).includes(t.terrain)))) problems.push('map');
   if (!Array.isArray(d.players) || d.players.length < 2 ||
-      d.players.some((p, i) => !p || p.id !== i || !FACTIONS.some(f => f.id === p.factionId) || !isInt(p.gold) || !Array.isArray(p.techs))) problems.push('players');
+      d.players.some((p, i) => !p || p.id !== i || !FACTIONS.some(f => f.id === p.factionId) || !isInt(p.gold) || !Array.isArray(p.techs) || p.techs.some(t => !TECHS[t]))) problems.push('players');
   const owners = Array.isArray(d.players) ? d.players.length : 0;
   const onMap = o => o && isInt(o.x) && isInt(o.y) && o.x >= 0 && o.y >= 0 && o.x < N && o.y < N && isInt(o.owner) && o.owner >= 0 && o.owner < owners;
   if (!Array.isArray(d.units) || d.units.some(u => !onMap(u) || !UNIT_TYPES[u.type] || !(u.hp > 0))) problems.push('units');
+  else d.units.forEach(u => { u.skills = UNIT_TYPES[u.type].skills || []; }); // skills always follow the rules, not the save
   if (!Array.isArray(d.cities) || d.cities.some(c => !onMap(c) || !isInt(c.level))) problems.push('cities');
   if (!isInt(d.turn) || d.turn < 1) problems.push('turn');
   return problems;
