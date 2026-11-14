@@ -6,3 +6,4 @@ tests/screenshots/*
 !tests/screenshots/design/
 !tests/screenshots/features/
 dist/
+/test-output/

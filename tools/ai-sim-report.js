@@ -46,7 +46,7 @@ fs.writeFileSync(path.join(ROOT, 'docs/ai-sim.html'), html);
   const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
   await page.goto('file://' + path.join(ROOT, 'docs/ai-sim.html'));
-  const out = path.join(ROOT, 'tests/screenshots/features/ai-vs-ai.png');
+  const out = path.join(ROOT, 'tests/screenshots/features/ai-vs-ai.png'); // a tool, not a test: refreshes the committed chart
   await page.screenshot({ path: out, fullPage: true });
   await browser.close();
   console.log('wrote docs/ai-sim.html and', path.relative(ROOT, out));

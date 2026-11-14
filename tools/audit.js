@@ -56,17 +56,28 @@ async function fresh(browser, save, viewport = { width: 390, height: 844 }, dpr 
     await page.tap('#btn-open-launcher'); await page.tap('.map-card[data-map=sw_mountains]');
     await page.tap(`#size-seg [data-size="${size}"]`); await page.tap(`#opponents-seg [data-opponents="${opponents}"]`);
     await page.tap('#btn-start-battle');
-    const ms = await page.evaluate(() => {
+    await page.evaluate(() => {
       // Mid-game board: AI turns put units and cities everywhere, then show the whole map
       for (let i = 0; i < 15 && !state.gameOver; i++) endTurn();
       state.gameOver = null;
       state.map.forEach(r => r.forEach(t => { t.explored = true; }));
       state.camera.zoom = MIN_ZOOM;
+      drawFrame();
+    });
+    await page.waitForTimeout(300); // let the zoom settle, as it does between a player's gestures
+    const ms = await page.evaluate(() => {
       const batches = [];
       for (let b = 0; b < 5; b++) { const t0 = performance.now(); for (let i = 0; i < 20; i++) { drawFrame(); ctx.getImageData(0, 0, 1, 1); } batches.push((performance.now() - t0) / 20); }
       return batches.sort((a, b) => a - b)[2];
     });
-    report('performance', `drawFrame under 16ms (60fps) on iPad Retina (dpr2), ${await page.evaluate(() => state.gridSize)}x grid, ${opponents + 1} realms, fully explored, zoomed out`, ms < 16, ms.toFixed(2) + ' ms');
+    report('performance', `drawFrame under 12ms on iPad Retina (dpr2), ${await page.evaluate(() => state.gridSize)}x grid, ${opponents + 1} realms, fully explored, zoomed out`, ms < 12, ms.toFixed(2) + ' ms');
+    const pinchMs = await page.evaluate(() => {
+      // Zoom changes every frame, as during a pinch: the cache is stretched, not rebuilt
+      const batches = [];
+      for (let b = 0; b < 5; b++) { const t0 = performance.now(); for (let i = 0; i < 20; i++) { state.camera.zoom = MIN_ZOOM + 0.002 * ((b * 20 + i) % 50); drawFrame(); ctx.getImageData(0, 0, 1, 1); } batches.push((performance.now() - t0) / 20); }
+      return batches.sort((a, b) => a - b)[2];
+    });
+    report('performance', `drawFrame under 16ms while pinch-zooming (${opponents + 1} realms)`, pinchMs < 16, pinchMs.toFixed(2) + ' ms');
     const turnMs = await page.evaluate(() => { state.gameOver = null; const t0 = performance.now(); for (let i = 0; i < 10 && !state.gameOver; i++) endTurn(); return (performance.now() - t0) / 10; });
     report('performance', `AI end turn under 50ms (${opponents} rivals)`, turnMs < 50, turnMs.toFixed(1) + ' ms');
     await ctx.close();

@@ -13,7 +13,8 @@
     "audit:quality": "node tools/audit.js",
     "build:single": "node tools/build-single-file.js",
     "ios:sync": "npx cap sync ios",
-    "ios:open": "npx cap open ios"
+    "ios:open": "npx cap open ios",
+    "shots": "SHOTS_DIR=tests/screenshots/features node tests/hotseat.js && SHOTS_DIR=tests/screenshots/features node tests/features.js"
   },
   "dependencies": {
     "@capacitor/core": "^8.6.2",

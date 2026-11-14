@@ -10,7 +10,7 @@ const CHROME = process.env.CHROME_PATH || [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 ].find(p => fs.existsSync(p));
 const URL = 'file://' + path.resolve(process.env.POLYREALM_FILE || path.join(__dirname, '../web/index.html'));
-const SHOTS = path.resolve(__dirname, 'screenshots');
+const SHOTS = require('./shots').shotsDir('smoke');
 
 const DEVICES = [
   { name: 'iphone', viewport: { width: 390, height: 844 }, dpr: 3 },

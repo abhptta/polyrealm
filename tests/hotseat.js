@@ -7,7 +7,7 @@ const path = require('path');
 
 const CHROME = process.env.CHROME_PATH || ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p => fs.existsSync(p));
 const URL = 'file://' + path.resolve(process.env.POLYREALM_FILE || path.join(__dirname, '../web/index.html'));
-const SHOTS = path.resolve(__dirname, 'screenshots/features');
+const SHOTS = require('./shots').shotsDir('features');
 
 function check(cond, msg) {
   if (!cond) throw new Error('FAILED: ' + msg);

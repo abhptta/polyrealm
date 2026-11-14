@@ -150,12 +150,10 @@ function renderLoop() {
 }
 
 function drawFrame() {
+  // Transparent canvas over the CSS background gradient
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
-  const bg = ctx.createRadialGradient(view.w / 2, view.h * 0.45, 0, view.w / 2, view.h * 0.45, Math.max(view.w, view.h) * 0.8);
-  bg.addColorStop(0, '#111827');
-  bg.addColorStop(1, '#06080d');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, view.w, view.h);
   if (state.map.length === 0) return;
 
   ctx.save();
@@ -169,7 +167,6 @@ function drawFrame() {
   const cityAt = new Map(state.cities.map(c => [key(c.x, c.y), c]));
   const moves = new Set(state.validMoves.map(m => key(m.x, m.y)));
   const attacks = new Set(state.validAttacks.map(a => key(a.x, a.y)));
-  const ownerOf = (x, y) => (inBounds(x, y) ? state.map[y][x].owner : null);
 
   // Visible world rectangle (with a margin for tall props) for culling
   const z = state.camera.zoom;
@@ -177,7 +174,7 @@ function drawFrame() {
   const minY = -view.h / 2 / z - state.camera.y - TILE_H, maxY = view.h / 2 / z - state.camera.y + TILE_H * 2;
 
   const cache = terrainCache();
-  if (cache) ctx.drawImage(cache.canvas, cache.x, cache.y, cache.w, cache.h);
+  if (cache) blitTerrainCache(cache);
 
   const unitsToDraw = [];
   for (let y = 0; y < N; y++) {
@@ -186,22 +183,8 @@ function drawFrame() {
       const pos = gridToScreen(x, y);
       if (pos.x < minX || pos.x > maxX || pos.y < minY || pos.y > maxY) continue;
       const cy = pos.y + tileYOffset(tile);
-      if (!cache) drawTerrain(x, y, tile, pos.x, cy);
+      if (!cache) { drawTerrain(x, y, tile, pos.x, cy); drawTerritory(x, y, tile, pos.x, cy); }
       if (!tile.explored) continue;
-
-      // Territory: light tint + outline only on the border edges
-      if (tile.owner !== null) {
-        const f = state.players[tile.owner].faction;
-        diamondPath(pos.x, cy);
-        ctx.fillStyle = hexToRgba(f.color, 0.16);
-        ctx.fill();
-        drawBorderEdges(pos.x, cy, f, [
-          ownerOf(x, y - 1) !== tile.owner, // top-right edge
-          ownerOf(x + 1, y) !== tile.owner, // bottom-right edge
-          ownerOf(x, y + 1) !== tile.owner, // bottom-left edge
-          ownerOf(x - 1, y) !== tile.owner  // top-left edge
-        ]);
-      }
 
       // Highlights
       if (state.selectedTile && state.selectedTile.x === x && state.selectedTile.y === y) drawSelection(pos.x, cy);
@@ -252,6 +235,22 @@ function drawTerrain(x, y, tile, px, cy) {
   }
 }
 
+// Territory: light tint + outline only on the border edges
+function drawTerritory(x, y, tile, px, cy) {
+  if (!tile.explored || tile.owner === null) return;
+  const ownerOf = (ox, oy) => (inBounds(ox, oy) ? state.map[oy][ox].owner : null);
+  const f = state.players[tile.owner].faction;
+  diamondPath(px, cy);
+  ctx.fillStyle = hexToRgba(f.color, 0.16);
+  ctx.fill();
+  drawBorderEdges(px, cy, f, [
+    ownerOf(x, y - 1) !== tile.owner, // top-right edge
+    ownerOf(x + 1, y) !== tile.owner, // bottom-right edge
+    ownerOf(x, y + 1) !== tile.owner, // bottom-left edge
+    ownerOf(x - 1, y) !== tile.owner  // top-left edge
+  ]);
+}
+
 // ---- Terrain cache ----
 // Terrain only changes when tiles are explored, harvested or settled, so it is
 // drawn once into an offscreen canvas and reused every frame. The cache is keyed
@@ -266,15 +265,28 @@ function terrainSignature() {
   for (const row of state.map) {
     for (const t of row) {
       const bits = (t.explored ? 1 : 0) | (t.farm ? 2 : 0) | (t.hasGold ? 4 : 0) | (t.hasVillage ? 8 : 0) | (t.ruins ? 16 : 0);
-      h = (Math.imul(h, 31) + bits * 7 + t.terrain.length + t.terrain.charCodeAt(0)) | 0;
+      h = (Math.imul(h, 31) + bits * 7 + t.terrain.length + t.terrain.charCodeAt(0) + (t.owner === null ? 0 : t.owner + 1) * 977) | 0;
     }
   }
   return h;
 }
 
+// The cache is drawn at exactly the on-screen scale once the zoom has settled, so
+// each frame is a pixel-aligned copy (rescaling a board-sized image cost ~5 ms per
+// frame). While pinching, the last cache is stretched instead of rebuilt.
+const ZOOM_SETTLE_MS = 180;
+const zoomSeen = { z: 0, at: 0, timer: 0 };
 function terrainCache() {
   const N = state.gridSize;
-  const want = Math.min(3, Math.ceil(state.camera.zoom * view.dpr * 2) / 2); // round up to the next 0.5 for sharpness
+  const now = performance.now();
+  if (state.camera.zoom !== zoomSeen.z) {
+    zoomSeen.z = state.camera.zoom; zoomSeen.at = now;
+    clearTimeout(zoomSeen.timer);
+    zoomSeen.timer = setTimeout(requestRender, ZOOM_SETTLE_MS + 20); // rebuild sharp once settled
+  }
+  const exact = state.camera.zoom * view.dpr;
+  const settling = now - zoomSeen.at < ZOOM_SETTLE_MS;
+  const want = settling && terrainCacheData && terrainCacheData.N === N ? terrainCacheData.scale : exact;
   // World bounds of the whole board, with room for tall props above and block sides below
   const bx = -N * TILE_W / 2 - 4, by = -TILE_H - 50, bw = N * TILE_W + 8, bh = N * TILE_H + TILE_H + 80;
   if (bw * bh * want * want > CACHE_MAX_PIXELS) return null;
@@ -294,9 +306,27 @@ function terrainCache() {
       drawTerrain(x, y, tile, pos.x, pos.y + tileYOffset(tile));
     }
   }
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const tile = state.map[y][x], pos = gridToScreen(x, y);
+      drawTerritory(x, y, tile, pos.x, pos.y + tileYOffset(tile));
+    }
+  }
   ctx = main;
   terrainCacheData = { canvas: off, sig, scale: want, N, x: bx, y: by, w: bw, h: bh };
   return terrainCacheData;
+}
+
+// Copy the cache to the screen. At the exact scale this is a straight copy at a
+// whole device pixel; otherwise (mid-pinch) it is stretched.
+function blitTerrainCache(c) {
+  const z = state.camera.zoom, dpr = view.dpr;
+  const dx = (view.w / 2 + (c.x + state.camera.x) * z) * dpr, dy = (view.h / 2 + (c.y + state.camera.y) * z) * dpr;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (Math.abs(c.scale - z * dpr) < 1e-6) ctx.drawImage(c.canvas, Math.round(dx), Math.round(dy));
+  else ctx.drawImage(c.canvas, dx, dy, c.w * z * dpr, c.h * z * dpr);
+  ctx.restore();
 }
 
 function drawWaves(cx, cy, v) {

@@ -662,3 +662,10 @@ test('release hygiene: the offline cache lists every script the page loads, and 
   assert.ok(fsx.readFileSync(px.join(root, 'web/js/config.js'), 'utf8').includes(`VERSION: '${version}'`), 'bump APP_CONFIG.VERSION');
   assert.ok(fsx.readFileSync(px.join(root, 'CHANGELOG.md'), 'utf8').includes(`## ${version}`) || fsx.readFileSync(px.join(root, 'CHANGELOG.md'), 'utf8').includes(`[${version}]`), 'add a CHANGELOG entry');
 });
+
+test('release hygiene: e2e tests write screenshots through tests/shots.js, never into committed folders', () => {
+  const fsx = require('fs'), px = require('path');
+  const e2e = require(px.join(__dirname, '../package.json')).scripts['test:e2e'].match(/tests\/[a-z-]+\.js/g);
+  const offenders = e2e.filter(f => /['"`][^'"`]*screenshots\//.test(fsx.readFileSync(px.join(__dirname, '..', f), 'utf8')));
+  assert.deepEqual(offenders, [], 'use shotsDir() from tests/shots.js');
+});
