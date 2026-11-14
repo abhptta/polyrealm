@@ -1,110 +1,121 @@
 // ==========================================
-// 5. END TURN & AI OPPONENTS
+// 5. END TURN, AI OPPONENTS & VICTORY
 // ==========================================
-document.getElementById('btn-end-turn').onclick = () => {
-  // AI Turns
+function endTurn() {
+  if (state.gameOver) return;
+
   for (let pid = 1; pid < state.players.length; pid++) {
-    runAITurn(pid);
+    if (state.players[pid].alive) runAITurn(pid);
+    if (state.gameOver) break;
   }
+  checkVictory();
 
   // Advance Turn & Collect Income
   state.turn += 1;
-  state.players.forEach(p => {
+  state.players.filter(p => p.alive).forEach(p => {
     p.gold += calculateIncome(p.id);
   });
 
   state.units.forEach(u => {
-    u.moved = false;
-    u.attacked = false;
-    // Heal stationary units in friendly territory
-    if (state.map[u.y][u.x].owner === u.owner && u.hp < u.maxHp) {
+    // Heal units that rested (didn't move or fight) in friendly territory
+    if (!u.moved && !u.attacked && state.map[u.y][u.x].owner === u.owner && u.hp < u.maxHp) {
       u.hp = Math.min(u.maxHp, u.hp + 2);
     }
+    u.moved = false;
+    u.attacked = false;
   });
 
   state.selectedUnit = null;
+  state.selectedTile = null;
   state.validMoves = [];
   state.validAttacks = [];
   revealFog(0);
   updateHUD();
   renderSelectionPanel();
-  showToast(`Turn ${state.turn}`);
-};
+  saveGame();
+  if (state.gameOver) showGameOver();
+  else showToast(`Turn ${state.turn}`);
+}
+
+document.getElementById('btn-end-turn').onclick = endTurn;
 
 function runAITurn(pid) {
   const player = state.players[pid];
   const myCities = state.cities.filter(c => c.owner === pid);
-  if (myCities.length === 0) return;
+  const myUnitCount = state.units.filter(u => u.owner === pid).length;
+  let unitBudget = Math.max(0, 2 + myCities.length * 2 - myUnitCount);
 
-  // Train units at empty AI cities
+  // Train units at empty cities (capped so the AI doesn't flood the map)
   myCities.forEach(city => {
-    if (!getUnitAt(city.x, city.y) && player.gold >= 3) {
-      const choice = player.gold >= 5 ? 'knight' : (Math.random() < 0.5 ? 'warrior' : 'rider');
-      const spec = UNIT_TYPES[choice];
-      if (player.gold >= spec.cost) {
-        player.gold -= spec.cost;
-        spawnUnit(pid, choice, city.x, city.y);
-      }
+    if (unitBudget <= 0 || getUnitAt(city.x, city.y)) return;
+    const roll = Math.random();
+    const choice = player.gold >= 5 && roll < 0.4 ? 'knight' : (roll < 0.6 ? 'warrior' : (roll < 0.8 ? 'archer' : 'rider'));
+    const spec = UNIT_TYPES[choice];
+    if (player.gold >= spec.cost) {
+      player.gold -= spec.cost;
+      spawnUnit(pid, choice, city.x, city.y);
+      unitBudget--;
     }
   });
 
-  // Move & Attack with AI units
-  const myUnits = state.units.filter(u => u.owner === pid);
-  myUnits.forEach(unit => {
-    // Capture village/city if standing on one
-    const curTile = state.map[unit.y][unit.x];
-    if (curTile.hasVillage) {
-      curTile.hasVillage = false;
-      curTile.owner = pid;
-      state.cities.push({
-        id: 'city_ai_' + Math.random(),
-        name: player.faction.name + ' Hold',
-        x: unit.x, y: unit.y, owner: pid, level: 1, pop: 0, maxPop: 2, isCapital: false
-      });
-      return;
-    }
+  state.units.filter(u => u.owner === pid).forEach(unit => {
+    if (!state.units.includes(unit) || state.gameOver) return; // died earlier this turn
+
+    // Capture village/city if the unit starts its turn on one
+    if (state.map[unit.y][unit.x].hasVillage) { foundCity(unit); return; }
     const curCity = getCityAt(unit.x, unit.y);
-    if (curCity && curCity.owner !== pid) {
-      curCity.owner = pid;
-      return;
-    }
+    if (curCity && curCity.owner !== pid) { captureCity(unit, curCity); return; }
 
-    // Check attack target in range
-    const enemies = state.units.filter(e => e.owner !== pid && Math.max(Math.abs(e.x - unit.x), Math.abs(e.y - unit.y)) <= unit.range);
-    if (enemies.length > 0) {
-      attackTile(unit, enemies[0].x, enemies[0].y);
-      return;
-    }
+    if (aiAttack(unit)) return;
 
-    // Move toward nearest village, enemy city, or enemy unit
-    let targets = [];
+    // Move toward the nearest village, enemy city or enemy unit
+    const targets = [];
     for (let y = 0; y < state.gridSize; y++) {
       for (let x = 0; x < state.gridSize; x++) {
         if (state.map[y][x].hasVillage) targets.push({ x, y });
       }
     }
-    state.cities.filter(c => c.owner !== pid).forEach(c => targets.push({ x: c.x, y: c.y }));
-    state.units.filter(u => u.owner !== pid).forEach(u => targets.push({ x: u.x, y: u.y }));
+    state.cities.filter(c => c.owner !== pid).forEach(c => targets.push(c));
+    state.units.filter(u => u.owner !== pid).forEach(u => targets.push(u));
+    if (targets.length === 0) return;
 
-    if (targets.length > 0) {
-      targets.sort((a, b) => Math.hypot(a.x - unit.x, a.y - unit.y) - Math.hypot(b.x - unit.x, b.y - unit.y));
-      const goal = targets[0];
-      const stepX = unit.x + Math.sign(goal.x - unit.x);
-      const stepY = unit.y + Math.sign(goal.y - unit.y);
-      if (inBounds(stepX, stepY) && state.map[stepY][stepX].terrain !== TERRAIN.WATER && !getUnitAt(stepX, stepY)) {
-        unit.x = stepX;
-        unit.y = stepY;
-      }
+    const dist = (a, b) => chebyshev(a.x, a.y, b.x, b.y);
+    const goal = targets.reduce((best, t) => (dist(t, unit) < dist(best, unit) ? t : best));
+    const options = getReachableTiles(unit);
+    if (options.length === 0) return;
+    const step = options.reduce((best, t) => (dist(t, goal) < dist(best, goal) ? t : best));
+    if (dist(step, goal) < dist(unit, goal)) {
+      moveUnit(unit, step.x, step.y);
+      aiAttack(unit);
     }
   });
 }
 
+// Attack the weakest enemy in range. Returns true if it attacked.
+function aiAttack(unit) {
+  const targets = getAttackTargets(unit).map(t => getUnitAt(t.x, t.y));
+  if (targets.length === 0) return false;
+  const weakest = targets.reduce((a, b) => (b.hp < a.hp ? b : a));
+  attackTile(unit, weakest.x, weakest.y);
+  return true;
+}
+
+// Realms with no cities are eliminated. Win when every rival is eliminated,
+// lose when you have no cities left.
 function checkVictory() {
-  const humanCities = state.cities.filter(c => c.owner === 0);
-  const enemyCities = state.cities.filter(c => c.owner !== 0);
-  if (enemyCities.length === 0) {
-    showToast(`🏆 Victory! ${state.players[0].faction.name} rules the realm!`);
-  } else if (humanCities.length === 0) {
-    showToast(`💀 Defeat! Your cities have fallen.`);
+  if (state.gameOver) return;
+  state.players.forEach(p => {
+    if (p.alive && !state.cities.some(c => c.owner === p.id)) {
+      p.alive = false;
+      state.units = state.units.filter(u => u.owner !== p.id);
+      if (p.id !== 0) showToast(`⚔️ ${p.faction.name} has been eliminated!`);
+    }
+  });
+  if (!state.players[0].alive) state.gameOver = 'defeat';
+  else if (state.players.every(p => p.id === 0 || !p.alive)) state.gameOver = 'victory';
+  if (state.gameOver) {
+    state.selectedUnit = null;
+    state.validMoves = [];
+    state.validAttacks = [];
   }
 }

@@ -72,3 +72,16 @@ const TERRAIN = {
   MOUNTAIN: 'mountain',
   ASHLAND: 'ashland'
 };
+
+// ==========================================
+// BUILD SETTINGS (edit these, nothing else needed)
+// ==========================================
+const APP_CONFIG = {
+  // Where the in-game "Send feedback" button goes. A mailto: link or any
+  // form URL (e.g. a Google Form). Leave '' to hide the button.
+  FEEDBACK_URL: 'mailto:?subject=PolyRealm%20feedback',
+  // Developer tools (reveal map, +gold). MUST stay false in any build you
+  // give to friends: players get no debug or cheat controls.
+  DEV_MODE: false,
+  SAVE_KEY: 'polyrealm.save.v1'
+};

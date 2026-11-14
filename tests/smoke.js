@@ -1,0 +1,183 @@
+// Headless smoke test: plays PolyRealm on iPhone and iPad viewports with real
+// touch input, checks save/continue and game over, and fails on any console error.
+// Run: npm test   (needs Google Chrome; set CHROME_PATH if it isn't found)
+const { chromium } = require('playwright-core');
+const fs = require('fs');
+const path = require('path');
+
+const CHROME = process.env.CHROME_PATH || [
+  '/usr/bin/google-chrome',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+].find(p => fs.existsSync(p));
+const URL = 'file://' + path.resolve(__dirname, '../web/index.html');
+const SHOTS = path.resolve(__dirname, 'screenshots');
+
+const DEVICES = [
+  { name: 'iphone', viewport: { width: 390, height: 844 }, dpr: 3 },
+  { name: 'ipad-landscape', viewport: { width: 1366, height: 1024 }, dpr: 2 }
+];
+
+function check(cond, msg) {
+  if (!cond) throw new Error('FAILED: ' + msg);
+  console.log('  ok -', msg);
+}
+
+// CSS-pixel screen position of a tile's centre
+const tileScreen = (page, x, y) => page.evaluate(([x, y]) => {
+  const p = gridToScreen(x, y);
+  const z = state.camera.zoom;
+  return { x: (p.x + state.camera.x) * z + view.w / 2, y: (p.y + tileYOffset(state.map[y][x]) + state.camera.y) * z + view.h / 2 };
+}, [x, y]);
+
+async function touch(cdp, type, points) {
+  await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map((p, i) => ({ x: p.x, y: p.y, id: i })) });
+}
+
+async function run(browser, device, map) {
+  console.log(`\n${device.name} / ${map}`);
+  const context = await browser.newContext({ viewport: device.viewport, deviceScaleFactor: device.dpr, hasTouch: true, isMobile: device.name === 'iphone' });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text()); });
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('dialog', d => d.accept());
+  const cdp = await context.newCDPSession(page);
+  const shot = n => page.screenshot({ path: `${SHOTS}/${device.name}-${map}-${n}.png` });
+
+  await page.goto(URL);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await shot('1-launcher');
+  await page.tap('#btn-open-launcher');
+  await page.tap(`.map-card[data-map=${map}]`);
+  await shot('2-setup');
+  await page.tap('#btn-start-battle');
+  await page.waitForTimeout(200);
+  check(await page.evaluate(() => devicePixelRatio === view.dpr && canvas.width === Math.round(view.w * view.dpr)), 'canvas is sized for the Retina pixel ratio');
+
+  // Tap the capital with a real touch -> city panel with training buttons
+  const cap = await page.evaluate(() => state.cities[0]);
+  let p = await tileScreen(page, cap.x, cap.y);
+  await page.touchscreen.tap(p.x, p.y);
+  check(await page.evaluate(c => state.selectedTile && state.selectedTile.x === c.x && state.selectedTile.y === c.y, cap), 'tap selects the capital tile');
+  // Move the starting unit off the city first (it sits on the capital)
+  const moves = await page.evaluate(() => state.validMoves);
+  check(moves.length > 0, 'starting unit has legal moves');
+  p = await tileScreen(page, moves[0].x, moves[0].y);
+  await page.touchscreen.tap(p.x, p.y);
+  check(await page.evaluate(m => state.units.some(u => u.owner === 0 && u.x === m.x && u.y === m.y), moves[0]), 'tap on a blue tile moves the unit');
+  p = await tileScreen(page, cap.x, cap.y);
+  await page.touchscreen.tap(p.x, p.y);
+  const btnBox = await page.locator('#sel-actions .act-btn').first().boundingBox();
+  check(btnBox && btnBox.height >= 44, `action buttons are at least 44px tall (${btnBox && btnBox.height})`);
+  await page.locator('#sel-actions .act-btn').first().tap();
+  check(await page.evaluate(() => state.units.filter(u => u.owner === 0).length === 2), 'training a Warrior adds a unit');
+  await shot('3-trained');
+
+  // No path through water
+  check(await page.evaluate(() => state.units.every(u => getReachableTiles(u).every(t => state.map[t.y][t.x].terrain !== 'water' && !getUnitAt(t.x, t.y)))), 'reachable tiles never include water or occupied tiles');
+
+  // Drag pan
+  const cam0 = await page.evaluate(() => ({ ...state.camera }));
+  const c = { x: device.viewport.width / 2, y: device.viewport.height / 2 };
+  await touch(cdp, 'touchStart', [c]);
+  for (let i = 1; i <= 5; i++) await touch(cdp, 'touchMove', [{ x: c.x + i * 20, y: c.y + i * 10 }]);
+  await touch(cdp, 'touchEnd', []);
+  const cam1 = await page.evaluate(() => ({ ...state.camera }));
+  check(cam1.x !== cam0.x && cam1.zoom === cam0.zoom, 'one-finger drag pans the map');
+
+  // Pinch zoom out
+  await touch(cdp, 'touchStart', [{ x: c.x - 80, y: c.y }, { x: c.x + 80, y: c.y }]);
+  for (let i = 1; i <= 5; i++) await touch(cdp, 'touchMove', [{ x: c.x - 80 + i * 10, y: c.y }, { x: c.x + 80 - i * 10, y: c.y }]);
+  await touch(cdp, 'touchEnd', []);
+  const cam2 = await page.evaluate(() => ({ ...state.camera }));
+  check(cam2.zoom < cam1.zoom, `pinch zooms (${cam1.zoom.toFixed(2)} -> ${cam2.zoom.toFixed(2)})`);
+  await page.tap('#btn-center');
+
+  // Save survives closing the app (checked after 2 quiet turns)
+  await page.tap('#btn-end-turn');
+  await page.tap('#btn-end-turn');
+  const before = await page.evaluate(() => ({ turn: state.turn, units: state.units.length, over: state.gameOver }));
+  await page.reload();
+  check(await page.isVisible('#btn-continue'), 'launcher offers Continue after reopening (gameOver=' + before.over + ')');
+  await page.tap('#btn-continue');
+  const after = await page.evaluate(() => ({ turn: state.turn, units: state.units.length }));
+  check(after.turn === before.turn && after.units === before.units, `game restored at turn ${after.turn}`);
+
+  // Play turns (random moves; the AI may legitimately win here)
+  for (let t = 0; t < 12; t++) {
+    await page.evaluate(() => {
+      state.units.filter(u => u.owner === 0).forEach(u => {
+        const m = getReachableTiles(u);
+        if (m.length) moveUnit(u, m[Math.floor(Math.random() * m.length)].x, m[Math.floor(Math.random() * m.length)].y);
+      });
+    });
+    if (await page.evaluate(() => state.gameOver)) break;
+    await page.tap('#btn-end-turn');
+  }
+  const mid = await page.evaluate(() => ({
+    turn: state.turn,
+    aiUnits: state.units.filter(u => u.owner !== 0).length,
+    aiCities: state.cities.filter(c => c.owner !== 0).length,
+    aiCap: state.players.filter(p => p.id !== 0 && p.alive).reduce((sum, p) => sum + 2 + 2 * state.cities.filter(c => c.owner === p.id).length, 0),
+    territoryOk: state.cities.every(c => state.map[c.y][c.x].owner === c.owner)
+  }));
+  check(mid.territoryOk, 'every city tile belongs to its city owner');
+  check(mid.aiUnits <= mid.aiCap + 3, `AI army stays capped (${mid.aiUnits} units, cap ${mid.aiCap}, ${mid.aiCities} AI cities)`);
+  await shot('4-midgame');
+
+  // HUD stays on screen
+  const overflow = await page.evaluate(() => [...document.querySelectorAll('#hud button, #hud .stat-pill')].filter(e => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1; }).length);
+  check(overflow === 0, 'no HUD element overflows the screen');
+
+  // Menu -> Back to game keeps the game
+  if (await page.evaluate(() => !!state.gameOver)) { // the AI won the random game: start a fresh one
+    await page.tap('#btn-play-again');
+    await page.tap('#btn-start-battle');
+  }
+  await page.tap('#btn-menu');
+  await page.tap('#btn-setup-cancel');
+  check(await page.evaluate(() => document.getElementById('hud').style.display === 'flex' && !!state.map.length), 'Menu -> Back to game keeps the current game');
+
+  // Defeat: an AI unit takes the human's last city during the AI turn
+  await page.evaluate(() => {
+    state.cities.filter(c => c.owner === 0).slice(1).forEach(c => { c.owner = 1; });
+    const home = state.cities.find(c => c.owner === 0);
+    state.units = state.units.filter(u => !(u.x === home.x && u.y === home.y));
+    spawnUnit(1, 'warrior', home.x, home.y);
+    state.players[1].alive = true;
+  });
+  await page.tap('#btn-end-turn');
+  check(await page.evaluate(() => state.gameOver === 'defeat'), 'losing your last city to the AI ends the game in defeat');
+  check(await page.isVisible('#gameover-screen'), 'defeat screen is shown');
+  await shot('5-defeat');
+
+  // Victory: start again and capture every enemy city
+  await page.tap('#btn-play-again');
+  await page.tap('#btn-start-battle');
+  await page.evaluate(() => {
+    const me = state.units.find(u => u.owner === 0);
+    state.cities.filter(c => c.owner !== 0).forEach(c => { me.moved = false; me.attacked = false; captureCity(me, c); });
+    renderSelectionPanel();
+    if (state.gameOver) showGameOver();
+  });
+  check(await page.evaluate(() => state.gameOver === 'victory'), 'capturing every rival city wins');
+  await shot('6-victory');
+
+  check(errors.length === 0, 'zero console errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  await context.close();
+}
+
+(async () => {
+  fs.mkdirSync(SHOTS, { recursive: true });
+  const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
+  let failed = false;
+  for (const device of DEVICES) {
+    for (const map of ['sw_mountains', 'continental']) {
+      try { await run(browser, device, map); } catch (e) { failed = true; console.error(e.message); }
+    }
+  }
+  await browser.close();
+  console.log(failed ? '\nSOME CHECKS FAILED' : '\nALL CHECKS PASSED');
+  process.exit(failed ? 1 : 0);
+})();

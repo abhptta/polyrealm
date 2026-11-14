@@ -11,14 +11,13 @@ let state = {
   cities: [],
   players: [],
   turn: 1,
+  mapMode: 'sw_mountains',
+  gameOver: null, // null while playing, otherwise 'victory' | 'defeat'
   selectedTile: null,
   selectedUnit: null,
   validMoves: [],
   validAttacks: [],
-  camera: { x: 0, y: 0, zoom: 1 },
-  isDragging: false,
-  dragStart: { x: 0, y: 0 },
-  dragMoved: false
+  camera: { x: 0, y: 0, zoom: 1 }
 };
 
 const canvas = document.getElementById('gameCanvas');
@@ -60,22 +59,3 @@ document.querySelectorAll('.map-card').forEach(card => {
     card.classList.add('selected');
   };
 });
-
-// Launcher -> Setup
-document.getElementById('btn-open-launcher').onclick = () => {
-  document.getElementById('launcher-screen').style.opacity = '0';
-  setTimeout(() => {
-    document.getElementById('launcher-screen').style.display = 'none';
-    document.getElementById('setup-screen').style.display = 'flex';
-  }, 280);
-};
-
-document.getElementById('btn-menu').onclick = () => {
-  document.getElementById('setup-screen').style.display = 'flex';
-};
-
-document.getElementById('btn-start-battle').onclick = () => {
-  document.getElementById('setup-screen').style.display = 'none';
-  document.getElementById('hud').style.display = 'flex';
-  initGame();
-};

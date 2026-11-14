@@ -27,6 +27,8 @@ function initGame() {
   state.units = [];
   state.cities = [];
   state.turn = 1;
+  state.mapMode = selectedMapMode;
+  state.gameOver = null;
   state.selectedTile = null;
   state.selectedUnit = null;
   state.validMoves = [];
@@ -134,16 +136,7 @@ function initGame() {
       isCapital: true
     });
 
-    // Claim 3x3 territory around capital
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        const nx = spawn.x + dx, ny = spawn.y + dy;
-        if (inBounds(nx, ny)) {
-          state.map[ny][nx].owner = p.id;
-          if (p.isHuman) state.map[ny][nx].explored = true;
-        }
-      }
-    }
+    claimTerritory(p.id, spawn.x, spawn.y);
 
     // Spawn Starting Vanguard Unit
     spawnUnit(p.id, p.faction.startUnit, spawn.x, spawn.y);
@@ -203,6 +196,16 @@ function findSpawnTile(faction, N, isSWMountains, usedCoords) {
     if (score > bestScore) {
       bestScore = score;
       best = { x, y };
+    }
+  }
+  if (bestScore === -9999) {
+    // No tile met all the rules: take the land tile furthest from other capitals.
+    for (let y = 1; y < N - 1; y++) {
+      for (let x = 1; x < N - 1; x++) {
+        if (state.map[y][x].terrain === TERRAIN.WATER) continue;
+        const d = usedCoords.reduce((min, c) => Math.min(min, Math.hypot(c.x - x, c.y - y)), 999);
+        if (d > bestScore) { bestScore = d; best = { x, y }; }
+      }
     }
   }
   return best;

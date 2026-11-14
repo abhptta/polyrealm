@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#050507" />
   <title>PolyRealm 2.5D</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -16,8 +18,11 @@
         <div class="app-title">PolyRealm 2.5D</div>
       </div>
       <div class="app-card-footer">
-        <div class="app-timestamp">14 Nov, 14:18</div>
-        <button class="open-btn" id="btn-open-launcher">Open</button>
+        <div class="app-timestamp" id="launcher-status">New campaign</div>
+        <div class="launcher-buttons">
+          <button class="open-btn secondary" id="btn-continue" style="display:none">Continue</button>
+          <button class="open-btn" id="btn-open-launcher">New Game</button>
+        </div>
       </div>
     </div>
   </div>
@@ -27,7 +32,7 @@
     <div class="setup-container">
       <div class="setup-title">
         <span>Campaign Setup</span>
-        <span style="font-size: 12px; color: #9ca3af; font-weight: 500;">PolyRealm 2.5D</span>
+        <button class="hud-btn" id="btn-setup-cancel" style="display:none">✕ Back to game</button>
       </div>
 
       <div>
@@ -64,7 +69,7 @@
       </div>
       <div class="stat-pill-group">
         <button class="hud-btn" id="btn-center">🎯 Capital</button>
-        <button class="hud-btn" id="btn-menu">⚙️ Setup</button>
+        <button class="hud-btn" id="btn-menu">⚙️ Menu</button>
       </div>
     </div>
 
@@ -81,6 +86,16 @@
     </div>
   </div>
 
+  <!-- Game Over Overlay -->
+  <div id="gameover-screen">
+    <div class="setup-container gameover-card">
+      <div class="gameover-title" id="gameover-title">Victory!</div>
+      <div class="sel-meta" id="gameover-desc"></div>
+      <button class="start-game-btn" id="btn-play-again">Play Again</button>
+      <button class="hud-btn" id="btn-view-map">View Map</button>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
   <canvas id="gameCanvas"></canvas>
   <script src="js/config.js"></script>
@@ -90,5 +105,7 @@
   <script src="js/ai.js"></script>
   <script src="js/render.js"></script>
   <script src="js/input.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>
