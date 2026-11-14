@@ -210,6 +210,19 @@ async function run(browser, device, map) {
   check(overflow === 0, 'no HUD element overflows the screen');
 
 
+  // Settings: colour-blind palette and text size change the real UI, and persist
+  await page.tap('#btn-menu');
+  await page.tap('#btn-menu-settings');
+  const realmBefore = await page.evaluate(() => state.players[0].faction.color);
+  await page.tap('#set-colorblind');
+  await page.tap('#textscale-seg [data-ts="1.3"]');
+  const pref = await page.evaluate(() => ({ color: state.players[0].faction.color, fs: getComputedStyle(document.querySelector('.stat b')).fontSize, saved: JSON.parse(localStorage.getItem(PREFS_KEY)) }));
+  check(pref.color !== realmBefore && pref.saved.colorblind === true, `colour-blind palette recolours your realm (${realmBefore} -> ${pref.color}) and is saved`);
+  check(pref.saved.textScale === 1.3, `text size Larger is saved (stat font ${pref.fs})`);
+  await page.tap('#set-colorblind');
+  await page.tap('#textscale-seg [data-ts="1"]');
+  await page.tap('#btn-settings-close');
+
   // Menu -> Back to game keeps the game
   if (await page.evaluate(() => !!state.gameOver)) { // the AI won the random game: start a fresh one
     await page.tap('#btn-play-again');

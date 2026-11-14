@@ -36,3 +36,25 @@ function openCodex() {
   document.getElementById('codex-screen').style.display = 'flex';
 }
 document.getElementById('btn-codex-close').onclick = () => { document.getElementById('codex-screen').style.display = 'none'; };
+
+// ---- Settings ----
+function renderSettings() {
+  document.getElementById('set-colorblind').setAttribute('aria-checked', String(!!prefs.colorblind));
+  document.querySelectorAll('#textscale-seg .seg-btn').forEach(b => {
+    const on = Number(b.dataset.ts) === Number(prefs.textScale);
+    b.classList.toggle('selected', on);
+    b.setAttribute('aria-checked', String(on));
+  });
+}
+function openSettings() { renderSettings(); document.getElementById('settings-screen').style.display = 'flex'; }
+function changePrefs(change) {
+  Object.assign(prefs, change);
+  savePrefs();
+  applyPrefs();
+  renderSettings();
+  if (state.map.length) { updateHUD(); renderSelectionPanel(); }
+  requestRender();
+}
+document.getElementById('set-colorblind').onclick = () => changePrefs({ colorblind: !prefs.colorblind });
+document.querySelectorAll('#textscale-seg .seg-btn').forEach(b => { b.onclick = () => changePrefs({ textScale: Number(b.dataset.ts) }); });
+document.getElementById('btn-settings-close').onclick = () => { document.getElementById('settings-screen').style.display = 'none'; };

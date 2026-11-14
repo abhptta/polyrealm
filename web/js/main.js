@@ -43,6 +43,8 @@ $('btn-menu-new').onclick = () => {
 };
 $('btn-menu-codex').onclick = () => { closeMenu(); openCodex(); };
 $('btn-launcher-codex').onclick = openCodex;
+$('btn-launcher-settings').onclick = openSettings;
+$('btn-menu-settings').onclick = () => { closeMenu(); openSettings(); };
 $('btn-menu-tutorial').onclick = () => { closeMenu(); startTutorial(); };
 $('menu-screen').onclick = e => { if (e.target.id === 'menu-screen') closeMenu(); };
 $('btn-setup-cancel').onclick = () => showScreen(null);
@@ -106,5 +108,6 @@ if (APP_CONFIG.DEV_MODE) {
   $('btn-center').before(dev);
 }
 
+applyPrefs();
 refreshLauncher();
 showScreen('launcher-screen');

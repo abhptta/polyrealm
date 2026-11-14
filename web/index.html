@@ -25,7 +25,10 @@
         <button class="btn btn-primary" id="btn-continue" style="display:none"><i data-icon="play"></i>Continue</button>
         <button class="btn" id="btn-open-launcher">Open</button>
       </div>
-      <button class="btn btn-ghost btn-small" id="btn-launcher-codex"><i data-icon="codex"></i>How to play</button>
+      <div class="launcher-links">
+        <button class="btn btn-ghost btn-small" id="btn-launcher-codex"><i data-icon="codex"></i>How to play</button>
+        <button class="btn btn-ghost btn-small" id="btn-launcher-settings"><i data-icon="settings"></i>Settings</button>
+      </div>
     </div>
   </div>
 
@@ -84,15 +87,15 @@
     <div class="hud-top">
       <div class="realm-chip" id="hud-realm"><span class="realm-crest"><i data-icon="crown"></i></span><span id="hud-faction">Gondor</span></div>
       <div class="stats">
-        <div class="stat" title="Gold (+income per turn)"><i data-icon="gold" class="ic-gold"></i><b id="hud-gold">10</b><small>+<span id="hud-income">2</span></small></div>
-        <div class="stat" title="Turn"><i data-icon="turn"></i><b id="hud-turn">1</b></div>
-        <div class="stat" title="Cities"><i data-icon="castle"></i><b id="hud-cities">1</b></div>
+        <div class="stat" title="Gold (+income per turn)" role="group" aria-label="Gold"><i data-icon="gold" class="ic-gold"></i><b id="hud-gold">10</b><small>+<span id="hud-income">2</span></small></div>
+        <div class="stat" title="Turn" role="group" aria-label="Turn"><i data-icon="turn"></i><b id="hud-turn">1</b></div>
+        <div class="stat" title="Cities" role="group" aria-label="Cities"><i data-icon="castle"></i><b id="hud-cities">1</b></div>
       </div>
       <button class="icon-btn" id="btn-menu" aria-label="Menu"><i data-icon="menu"></i></button>
     </div>
 
     <div class="hud-bottom">
-      <div class="selection-panel" id="selection-panel">
+      <div class="selection-panel" id="selection-panel" aria-live="polite">
         <div class="sel-header">
           <span class="sel-badge" id="sel-badge"></span>
           <div class="sel-heading">
@@ -107,7 +110,7 @@
         <button class="icon-btn" id="btn-research" aria-label="Research"><i data-icon="research"></i><span class="dot" id="research-dot" hidden></span></button>
         <button class="icon-btn" id="btn-center" aria-label="Centre on capital"><i data-icon="target"></i></button>
         <button class="icon-btn" id="btn-next-unit" aria-label="Next unit that can act"><i data-icon="next"></i><span class="badge" id="ready-count" hidden>0</span></button>
-        <button class="end-turn-btn" id="btn-end-turn"><span>End Turn</span><i data-icon="endTurn"></i></button>
+        <button class="end-turn-btn" id="btn-end-turn" aria-label="End turn"><span>End Turn</span><i data-icon="endTurn"></i></button>
       </div>
     </div>
   </div>
@@ -119,7 +122,7 @@
       <button class="btn btn-primary" id="btn-menu-resume"><i data-icon="play"></i>Resume</button>
       <button class="btn" id="btn-menu-codex"><i data-icon="codex"></i>Codex</button>
       <button class="btn" id="btn-menu-tutorial"><i data-icon="flag"></i>Replay tutorial</button>
-      <button class="btn" id="btn-menu-settings" hidden><i data-icon="settings"></i>Settings</button>
+      <button class="btn" id="btn-menu-settings"><i data-icon="settings"></i>Settings</button>
       <button class="btn" id="btn-feedback"><i data-icon="feedback"></i>Send feedback</button>
       <button class="btn btn-ghost" id="btn-menu-new"><i data-icon="flag"></i>New campaign</button>
     </div>
@@ -130,6 +133,22 @@
     <div class="ts-head"><small id="tut-step">1 / 7</small><button class="btn btn-ghost btn-small" id="btn-tut-skip">Skip</button></div>
     <p id="tut-text"></p>
     <button class="btn btn-primary btn-small" id="btn-tut-next" hidden>Got it</button>
+  </div>
+
+  <!-- Settings -->
+  <div id="settings-screen" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="setup-container menu-card">
+      <div class="setup-title"><span id="settings-title">Settings</span><button class="icon-btn" id="btn-settings-close" aria-label="Close settings"><i data-icon="close"></i></button></div>
+      <div class="setting-row"><div><b id="lbl-cb">Colour-blind palette</b><small>Realm colours that stay distinct with red-green colour blindness</small></div>
+        <button class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-cb" id="set-colorblind"></button></div>
+      <div class="setting-row"><div><b>Text size</b><small>Menus, panels and labels</small></div></div>
+      <div class="seg" role="radiogroup" aria-label="Text size" id="textscale-seg">
+        <button class="seg-btn" role="radio" data-ts="1"><b>Standard</b></button>
+        <button class="seg-btn" role="radio" data-ts="1.15"><b>Large</b></button>
+        <button class="seg-btn" role="radio" data-ts="1.3"><b>Larger</b></button>
+      </div>
+      <p class="codex-note">Animations follow your device's Reduce Motion setting. PolyRealm collects no data: everything stays on this device.</p>
+    </div>
   </div>
 
   <!-- Codex -->
@@ -181,8 +200,8 @@
       <button class="btn btn-primary btn-large" id="btn-error-reload"><i data-icon="play"></i>Reload</button>
     </div>
   </div>
-  <div class="toast" id="toast"></div>
-  <canvas id="gameCanvas"></canvas>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <canvas id="gameCanvas" role="img" aria-label="Game map. Tap tiles to select; the panel below describes the selection."></canvas>
   <script src="js/config.js"></script>
   <script src="js/prefs.js"></script>
   <script src="js/icons.js"></script>

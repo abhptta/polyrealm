@@ -22,7 +22,8 @@
   --success: #10b981;
   --success-2: #059669;
   --danger: #ef4444;
-  --fs-xs: 11px; --fs-sm: 13px; --fs-md: 15px; --fs-lg: 18px; --fs-xl: 24px; --fs-xxl: 32px;
+  --ts: 1; /* text scale from Settings */
+  --fs-xs: calc(11px * var(--ts)); --fs-sm: calc(13px * var(--ts)); --fs-md: calc(15px * var(--ts)); --fs-lg: calc(18px * var(--ts)); --fs-xl: calc(24px * var(--ts)); --fs-xxl: calc(32px * var(--ts));
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
   --r-sm: 10px; --r-md: 14px; --r-lg: 20px;
   --tap: 44px;
@@ -140,7 +141,7 @@ button { font: inherit; color: inherit; }
 }
 
 /* ---------- Full-screen overlays ---------- */
-#launcher-screen, #setup-screen, #gameover-screen, #error-screen, #research-screen, #menu-screen, #codex-screen {
+#launcher-screen, #setup-screen, #gameover-screen, #error-screen, #research-screen, #menu-screen, #codex-screen, #settings-screen {
   position: fixed;
   inset: 0;
   display: none;
@@ -284,6 +285,16 @@ button { font: inherit; color: inherit; }
 .tutorial #btn-tut-next[hidden] { display: none; }
 .tut-target { animation: tut-pulse 1.4s ease-in-out infinite; box-shadow: 0 0 0 3px var(--gold); }
 @keyframes tut-pulse { 50% { box-shadow: 0 0 0 7px rgba(251, 191, 36, 0.35); } }
+#settings-screen { z-index: 92; background: rgba(6, 8, 13, 0.86); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) 0; }
+.setting-row div { display: flex; flex-direction: column; gap: 2px; }
+.setting-row small { color: var(--text-2); font-size: var(--fs-xs); }
+.switch { width: 56px; height: 32px; border-radius: 16px; border: 1px solid var(--line-strong); background: var(--surface-3); position: relative; cursor: pointer; flex: none; }
+.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left 0.2s var(--ease); }
+.switch[aria-checked="true"] { background: var(--success); }
+.switch[aria-checked="true"]::after { left: 27px; }
+.launcher-links { display: flex; gap: var(--sp-2); justify-content: center; margin-top: var(--sp-2); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 #menu-screen { z-index: 91; background: rgba(6, 8, 13, 0.82); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .menu-card { max-width: 360px; gap: var(--sp-2); }
 .menu-card .btn { width: 100%; justify-content: flex-start; }
