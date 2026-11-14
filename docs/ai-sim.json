@@ -1,0 +1,70 @@
+{
+  "date": "2026-11-14T22:15:43.324Z",
+  "turns": 60,
+  "results": [
+    {
+      "name": "Smart vs classic tactics (same economy)",
+      "games": 200,
+      "avgTurns": 58.6,
+      "stats": {
+        "smart": {
+          "seats": 400,
+          "wins": 105,
+          "survived": 302,
+          "cities": 1995,
+          "kills": 23859,
+          "lost": 21617,
+          "techs": 3797,
+          "winShare": 53
+        },
+        "classic": {
+          "seats": 400,
+          "wins": 95,
+          "survived": 280,
+          "cities": 1676,
+          "kills": 20544,
+          "lost": 22900,
+          "techs": 3637,
+          "winShare": 48
+        }
+      }
+    },
+    {
+      "name": "Easy vs Normal vs Hard",
+      "games": 200,
+      "avgTurns": 53.4,
+      "stats": {
+        "easy": {
+          "seats": 200,
+          "wins": 0,
+          "survived": 21,
+          "cities": 47,
+          "kills": 1896,
+          "lost": 4820,
+          "techs": 1120,
+          "winShare": 0
+        },
+        "normal": {
+          "seats": 400,
+          "wins": 57,
+          "survived": 210,
+          "cities": 1277,
+          "kills": 18815,
+          "lost": 20549,
+          "techs": 3581,
+          "winShare": 29
+        },
+        "hard": {
+          "seats": 200,
+          "wins": 143,
+          "survived": 184,
+          "cities": 2347,
+          "kills": 16677,
+          "lost": 12083,
+          "techs": 1967,
+          "winShare": 72
+        }
+      }
+    }
+  ]
+}

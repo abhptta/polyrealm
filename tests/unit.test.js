@@ -436,3 +436,95 @@ test('new maps have a few ruins away from cities, and AI units go for them', asy
   assert.equal(r.nearCity, false);
   assert.equal(r.explored, true);
 });
+
+test('AI focus fire: Normal takes the sure kill and never makes a suicidal attack; Easy does not plan', async () => {
+  const r = await world(() => {
+    state.settings.difficulty = 'normal';
+    spawnUnit(1, 'archer', 5, 5);
+    const archer = getUnitAt(5, 5);
+    spawnUnit(0, 'warrior', 6, 6); spawnUnit(0, 'knight', 4, 4);
+    const w = getUnitAt(6, 6), k = getUnitAt(4, 4);
+    w.hp = 10; k.hp = 2;                       // the knight is almost dead
+    aiAttack(archer);
+    const killedKnight = !state.units.includes(k);
+    // A nearly dead warrior next to a full-health Spartan holds back
+    state.units = [];
+    spawnUnit(1, 'warrior', 2, 2); spawnUnit(0, 'spartan', 3, 2);
+    const weak = getUnitAt(2, 2); weak.hp = 1;
+    const attacked = aiAttack(weak);
+    state.settings.difficulty = 'easy'; state.players[1].provoked = true;
+    const easyAttacks = aiAttack(weak);
+    return { killedKnight, wHp: w.hp, attacked, easyAttacks };
+  });
+  assert.equal(r.killedKnight, true);
+  assert.equal(r.wHp, 10);
+  assert.equal(r.attacked, false);
+  assert.equal(r.easyAttacks, true, 'Easy still attacks greedily');
+});
+
+test('AI defends an empty threatened city and Hard retreats a badly hurt unit to heal', async () => {
+  const r = await world(() => {
+    state.settings.difficulty = 'hard';
+    state.players.forEach(p => { p.provoked = true; });
+    // Enemy (player) rider 2 tiles from the AI city at (8,8): it could ride in next turn
+    spawnUnit(0, 'rider', 6, 6); spawnUnit(1, 'warrior', 9, 6);
+    const guard = getUnitAt(9, 6);
+    const d0 = chebyshev(guard.x, guard.y, 8, 8);
+    const acted = aiDefend(guard, new Set());
+    const defended = acted && chebyshev(guard.x, guard.y, 8, 8) < d0;
+    // Hurt AI unit outside its land with an enemy next to it pulls back
+    state.units = [];
+    spawnUnit(0, 'warrior', 4, 4); spawnUnit(1, 'rider', 5, 4);
+    const hurt = getUnitAt(5, 4); hurt.hp = 2;
+    const before = chebyshev(hurt.x, hurt.y, 8, 8);
+    aiRetreat(hurt);
+    return { defended, closerHome: chebyshev(hurt.x, hurt.y, 8, 8) < before, moved: hurt.moved };
+  });
+  assert.equal(r.defended, true);
+  assert.equal(r.moved, true);
+  assert.equal(r.closerHome, true);
+});
+
+test('Hard plans research: walls when its city is threatened, Mining when it owns gold', async () => {
+  const r = await world(() => {
+    state.settings.difficulty = 'hard';
+    state.players[1].techs = ['farming'];
+    state.players[1].gold = 50;
+    spawnUnit(0, 'warrior', 7, 7);
+    const underThreat = aiPlanResearch(1);
+    state.units = [];
+    state.players[1].techs = [];
+    state.map[8][7].hasGold = true; state.map[8][7].terrain = TERRAIN.MOUNTAIN; state.map[7][8].hasGold = true; state.map[7][8].terrain = TERRAIN.MOUNTAIN;
+    const withGold = aiPlanResearch(1);
+    return { underThreat, withGold };
+  });
+  assert.equal(r.underThreat, 'masonry');
+  assert.equal(r.withGold, 'mining');
+});
+
+test('AI-vs-AI: smart tactics win more games than classic ones with the same economy (seeded, 40 games)', async () => {
+  const r = await world(() => {
+    DIFFICULTY.classic = { ...DIFFICULTY.normal, defend: false, focus: false, retreat: false, plan: false };
+    DIFFICULTY.smart = { ...DIFFICULTY.normal, defend: true, focus: true, retreat: true, plan: true };
+    window.requestRender = () => {}; window.saveGame = () => {};
+    const score = { smart: 0, classic: 0 };
+    for (let g = 0; g < 40; g++) {
+      let seed = 1000 + g * 7919;
+      Math.random = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+      selectedMapMode = g % 2 ? 'continental' : 'sw_mountains';
+      setupSettings.difficulty = 'normal'; setupSettings.mode = 'domination';
+      initGame(); state.simulation = true;
+      const lvl = pid => ((pid + g) % 2 ? 'classic' : 'smart');
+      state.players.forEach(p => { p.ai = lvl(p.id); p.provoked = true; });
+      for (let t = 0; t < 60 && state.players.filter(p => p.alive).length > 1; t++) {
+        state.players.forEach(p => { if (p.alive) runAITurn(p.id); });
+        eliminateRealms(); finishRound();
+      }
+      const alive = state.players.filter(p => p.alive);
+      const winner = alive.reduce((a, b) => (realmScore(b.id) > realmScore(a.id) ? b : a));
+      score[lvl(winner.id)]++;
+    }
+    return score;
+  });
+  assert.ok(r.smart > r.classic, `wins: smart ${r.smart} vs classic ${r.classic}`);
+});

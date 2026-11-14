@@ -128,11 +128,13 @@ function calculateIncome(playerId) {
     }
   }
   if (playerId === 0) return Math.max(2, income);
-  return Math.max(1, income + difficulty().income);
+  return Math.max(1, income + difficulty(playerId).income);
 }
 
-function difficulty() {
-  return DIFFICULTY[state.settings && state.settings.difficulty] || DIFFICULTY.normal;
+// The game's difficulty, or a rival's own level when it has one (AI-vs-AI simulations)
+function difficulty(pid) {
+  const own = pid != null && state.players[pid] && state.players[pid].ai;
+  return DIFFICULTY[own || (state.settings && state.settings.difficulty)] || DIFFICULTY.normal;
 }
 
 function updateHUD() {
@@ -244,22 +246,46 @@ function moveUnit(unit, nx, ny) {
   }
 }
 
+// Terrain and city defence multiplier for a unit standing where it stands
+function defenceBonus(defender) {
+  const defTile = state.map[defender.y][defender.x];
+  let terrainBonus = defTile.terrain === TERRAIN.MOUNTAIN ? 1.5 : (defTile.terrain === TERRAIN.FOREST ? 1.25 : 1.0);
+  // Elves bonus: woodland guardians defend forests as well as mountains
+  if (defTile.terrain === TERRAIN.FOREST && (state.players[defender.owner].faction.id === 'elves' || hasTech(defender.owner, 'forestry'))) terrainBonus = 1.5;
+  const defCity = getCityAt(defender.x, defender.y);
+  // Gondor bonus: fortified cities
+  if (defCity && defCity.owner === defender.owner && (state.players[defender.owner].faction.id === 'gondor' || hasTech(defender.owner, 'masonry') || defCity.walls)) {
+    terrainBonus = Math.max(terrainBonus, 1.5);
+  }
+  return terrainBonus;
+}
+
+function attackDamage(attacker, defender) {
+  return Math.max(1, Math.round((attacker.atk * (attacker.hp / attacker.maxHp)) * 2.4 - unitDefence(defender) * defenceBonus(defender) * 0.6));
+}
+
+// Counter-attack from a defender that survived (uses its remaining HP)
+function counterDamage(defender, hpLeft = defender.hp) {
+  return Math.max(1, Math.round((unitDefence(defender) * (hpLeft / defender.maxHp)) * 1.8));
+}
+
+// What an attack would do, without doing it (used by the AI and the attack preview)
+function combatPreview(attacker, defender) {
+  const dmg = attackDamage(attacker, defender);
+  const left = defender.hp - dmg;
+  const kills = left <= 0;
+  const inReach = chebyshev(attacker.x, attacker.y, defender.x, defender.y) <= defender.range;
+  // A shield bash shoves the target out of melee reach, so only ranged targets hit back
+  const counter = !kills && inReach && (!hasSkill(attacker, 'bash') || defender.range > 1) ? counterDamage(defender, left) : 0;
+  return { dmg, kills, counter, dies: attacker.hp - counter <= 0 };
+}
+
 function attackTile(attacker, tx, ty) {
   const defender = getUnitAt(tx, ty);
   if (!defender) return;
 
   if (attacker.owner === 0) state.players[defender.owner].provoked = true; // Easy rivals fight back once attacked
-  const defTile = state.map[ty][tx];
-  let terrainBonus = defTile.terrain === TERRAIN.MOUNTAIN ? 1.5 : (defTile.terrain === TERRAIN.FOREST ? 1.25 : 1.0);
-  // Elves bonus: woodland guardians defend forests as well as mountains
-  if (defTile.terrain === TERRAIN.FOREST && (state.players[defender.owner].faction.id === 'elves' || hasTech(defender.owner, 'forestry'))) terrainBonus = 1.5;
-  const defCity = getCityAt(tx, ty);
-  // Gondor bonus: fortified cities
-  if (defCity && defCity.owner === defender.owner && (state.players[defender.owner].faction.id === 'gondor' || hasTech(defender.owner, 'masonry') || defCity.walls)) {
-    terrainBonus = Math.max(terrainBonus, 1.5);
-  }
-
-  const dmgToDef = Math.max(1, Math.round((attacker.atk * (attacker.hp / attacker.maxHp)) * 2.4 - unitDefence(defender) * terrainBonus * 0.6));
+  const dmgToDef = attackDamage(attacker, defender);
   defender.hp -= dmgToDef;
   attacker.attacked = true;
   attacker.moved = true;
@@ -308,7 +334,7 @@ function attackTile(attacker, tx, ty) {
       logEvent('skull', `Your ${defender.name} was destroyed by ${state.players[attacker.owner].faction.name}`, 'bad');
     }
   } else if (chebyshev(attacker.x, attacker.y, defender.x, defender.y) <= defender.range) {
-    const dmgToAtk = Math.max(1, Math.round((unitDefence(defender) * (defender.hp / defender.maxHp)) * 1.8));
+    const dmgToAtk = counterDamage(defender);
     attacker.hp -= dmgToAtk;
     if (attacker.hp <= 0) {
       state.units = state.units.filter(u => u.id !== attacker.id);

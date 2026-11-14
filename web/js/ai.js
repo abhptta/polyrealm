@@ -11,22 +11,7 @@ function endTurn() {
     if (state.gameOver) break;
   }
   checkVictory();
-
-  // Advance Turn & Collect Income
-  state.turn += 1;
-  checkChronicleEnd();
-  state.players.filter(p => p.alive).forEach(p => {
-    p.gold += calculateIncome(p.id);
-  });
-
-  state.units.forEach(u => {
-    // Heal units that rested (didn't move or fight) in friendly territory
-    if (!u.moved && !u.attacked && state.map[u.y][u.x].owner === u.owner && u.hp < u.maxHp) {
-      u.hp = Math.min(u.maxHp, u.hp + 2);
-    }
-    u.moved = false;
-    u.attacked = false;
-  });
+  finishRound();
 
   state.selectedUnit = null;
   state.selectedTile = null;
@@ -41,6 +26,23 @@ function endTurn() {
     showTurnBanner(state.turn);
     showTurnSummary(state.players[0].gold - goldBefore);
   }
+}
+
+// End of a round: next turn number, income for every realm, resting units heal
+function finishRound() {
+  state.turn += 1;
+  checkChronicleEnd();
+  state.players.filter(p => p.alive).forEach(p => {
+    p.gold += calculateIncome(p.id);
+  });
+  state.units.forEach(u => {
+    // Heal units that rested (didn't move or fight) in friendly territory
+    if (!u.moved && !u.attacked && state.map[u.y][u.x].owner === u.owner && u.hp < u.maxHp) {
+      u.hp = Math.min(u.maxHp, u.hp + 2);
+    }
+    u.moved = false;
+    u.attacked = false;
+  });
 }
 
 // What happened since you pressed End Turn, plus what you can do now
@@ -91,7 +93,7 @@ function runAITurn(pid) {
   const player = state.players[pid];
   const myCities = state.cities.filter(c => c.owner === pid);
   const myUnitCount = state.units.filter(u => u.owner === pid).length;
-  const D = difficulty();
+  const D = difficulty(pid);
   let unitBudget = Math.max(0, 2 + myCities.length * D.budget - myUnitCount);
 
   // Train units at empty cities (capped so the AI doesn't flood the map)
@@ -119,7 +121,10 @@ function runAITurn(pid) {
     if (best) harvestTile(pid, best.t);
   }
 
-  state.units.filter(u => u.owner === pid).forEach(unit => {
+  // Ranged units act first so melee units can finish off what they weakened
+  const mine = state.units.filter(u => u.owner === pid).sort((a, b) => (D.focus ? b.range - a.range : 0));
+  const guarded = new Set(); // cities that already got a defender this turn
+  mine.forEach(unit => {
     if (!state.units.includes(unit) || state.gameOver) return; // died earlier this turn
 
     // Capture village/city if the unit starts its turn on one
@@ -128,6 +133,8 @@ function runAITurn(pid) {
     if (curCity && curCity.owner !== pid) { captureCity(unit, curCity); return; }
 
     if (aiAttack(unit)) return;
+    if (D.retreat && aiRetreat(unit)) return;
+    if (D.defend && aiDefend(unit, guarded)) return;
 
     // Move toward the nearest village, enemy city or enemy unit
     const targets = [];
@@ -154,10 +161,52 @@ function runAITurn(pid) {
   });
 }
 
+const enemiesOf = pid => state.units.filter(u => u.owner !== pid);
+
+// A badly hurt unit (40% HP or less) with nothing to finish off pulls back into
+// its own land, away from enemies, and rests there to heal (+2 HP a turn).
+function aiRetreat(unit) {
+  if (unit.hp > unit.maxHp * 0.4) return false;
+  const foes = enemiesOf(unit.owner);
+  const nearestFoe = (x, y) => foes.reduce((m, e) => Math.min(m, chebyshev(e.x, e.y, x, y)), 99);
+  if (nearestFoe(unit.x, unit.y) > 3) return false; // no danger nearby: keep going
+  const home = t => state.map[t.y][t.x].owner === unit.owner;
+  if (home(unit) && nearestFoe(unit.x, unit.y) > 1) return true; // already safe: stay and heal
+  const options = getReachableTiles(unit);
+  if (!options.length) return false;
+  const myCities = state.cities.filter(c => c.owner === unit.owner);
+  const homeDist = t => myCities.reduce((m, c) => Math.min(m, chebyshev(c.x, c.y, t.x, t.y)), 99);
+  const safety = t => (home(t) ? 10 : 0) + Math.min(nearestFoe(t.x, t.y), 5) - homeDist(t) / 2 + (getCityAt(t.x, t.y) && getCityAt(t.x, t.y).owner === unit.owner ? 3 : 0);
+  const best = options.reduce((a, b) => (safety(b) > safety(a) ? b : a));
+  if (safety(best) <= safety(unit)) return false;
+  moveUnit(unit, best.x, best.y);
+  return true;
+}
+
+// If an enemy could reach one of our cities next turn and nobody is standing in
+// it, the nearest free unit (within 2 tiles) goes to stand in the city.
+function aiDefend(unit, guarded) {
+  const pid = unit.owner;
+  const threatened = state.cities.filter(c => c.owner === pid && !guarded.has(c) &&
+    !state.units.some(u => u.owner === pid && u.x === c.x && u.y === c.y) &&
+    enemiesOf(pid).some(e => chebyshev(e.x, e.y, c.x, c.y) <= Math.max(1, e.move)));
+  const city = threatened.filter(c => chebyshev(c.x, c.y, unit.x, unit.y) <= 2)
+    .sort((a, b) => chebyshev(a.x, a.y, unit.x, unit.y) - chebyshev(b.x, b.y, unit.x, unit.y))[0];
+  if (!city) return false;
+  guarded.add(city);
+  const options = getReachableTiles(unit);
+  if (!options.length) return false;
+  const step = options.reduce((a, b) => (chebyshev(b.x, b.y, city.x, city.y) < chebyshev(a.x, a.y, city.x, city.y) ? b : a));
+  if (chebyshev(step.x, step.y, city.x, city.y) >= chebyshev(unit.x, unit.y, city.x, city.y)) return false;
+  moveUnit(unit, step.x, step.y);
+  aiAttack(unit);
+  return true;
+}
+
 // Weighted pick among the units this realm has researched. Dragons come first
 // when allowed; Spartans are favoured for cities with enemies nearby.
 function aiPickUnit(pid, city) {
-  const D = difficulty();
+  const D = difficulty(pid);
   const gold = state.players[pid].gold;
   if (canTrain(pid, 'dragon') && dragonCount(pid) < DRAGON_CAP && gold >= unitCost(pid, 'dragon')) return 'dragon';
   const threatened = state.units.some(u => u.owner !== pid && chebyshev(u.x, u.y, city.x, city.y) <= 3);
@@ -172,16 +221,40 @@ function aiPickUnit(pid, city) {
   return options.find(t => (roll -= weights[t]) < 0) || options[0];
 }
 
-// Research one tech per turn from the difficulty's wish list, keeping a small reserve
+// Research one tech per turn, keeping a small reserve. Easy and Normal follow
+// their wish list; Hard ("plan") picks what it needs right now.
 function aiResearch(pid) {
   const p = state.players[pid];
-  const id = difficulty().research.find(t => techState(pid, t) === 'available');
+  const D = difficulty(pid);
+  const id = D.plan ? aiPlanResearch(pid) : D.research.find(t => techState(pid, t) === 'available');
   if (id && p.gold - techCost(pid, id) >= 2) research(pid, id);
+}
+
+// Score each available tech by what it would do for this realm now
+function aiPlanResearch(pid) {
+  const options = Object.keys(TECHS).filter(id => techState(pid, id) === 'available');
+  if (!options.length) return null;
+  const mine = state.map.flat().filter(t => t.owner === pid);
+  const threatened = state.cities.some(c => c.owner === pid && enemiesOf(pid).some(e => chebyshev(e.x, e.y, c.x, c.y) <= 3));
+  const foeRiders = enemiesOf(pid).filter(u => u.type === 'rider' || u.type === 'knight').length;
+  const value = id => {
+    const t = TECHS[id];
+    let v = 0;
+    if (t.unit) v += { rider: 2, archer: 2, knight: 4, spartan: 4, dragon: 6 }[t.unit] || 2;
+    if (id === 'phalanx' && foeRiders >= 2) v += 3;                       // shield wall against cavalry
+    if (id === 'masonry' && threatened) v += 4;                           // walls when under pressure
+    if (id === 'farming') v += Math.min(3, mine.filter(t => t.terrain === TERRAIN.PLAINS && !t.farm).length / 2);
+    if (id === 'mining') v += Math.min(4, mine.filter(t => t.hasGold).length * 2);
+    if (id === 'forestry') v += Math.min(3, mine.filter(t => t.terrain === TERRAIN.FOREST).length / 2) + (threatened ? 1 : 0);
+    if (id === 'bronzework') v += 2;
+    return v - techCost(pid, id) / 6; // cheaper is better at equal value
+  };
+  return options.reduce((a, b) => (value(b) > value(a) ? b : a));
 }
 
 // Easy rivals stay calm early: they only go after the player near their own cities.
 function aiMayTarget(pid, thing) {
-  const D = difficulty();
+  const D = difficulty(pid);
   if (thing.owner !== 0 || state.turn > D.calmTurns || state.players[pid].provoked) return true;
   return state.cities.some(c => c.owner === pid && chebyshev(c.x, c.y, thing.x, thing.y) <= 2);
 }
@@ -192,8 +265,19 @@ function aiAttack(unit) {
   if (targets.length === 0) return false;
   // Prefer weak targets; dragons prefer targets standing in a crowd (fire splash)
   const crowd = t => state.units.filter(u => u.owner !== unit.owner && u !== t && chebyshev(u.x, u.y, t.x, t.y) === 1).length;
-  const value = t => -t.hp + (hasSkill(unit, 'splash') ? crowd(t) * 4 : 0);
+  const splash = t => (hasSkill(unit, 'splash') ? crowd(t) * 4 : 0);
+  let value = t => -t.hp + splash(t);
+  if (difficulty(unit.owner).focus) {
+    // Focus fire: a sure kill first (worth more for expensive units), then the most
+    // damage for the least counter-damage. Never trade the unit for nothing.
+    value = t => {
+      const p = combatPreview(unit, t);
+      if (p.dies && !p.kills) return -Infinity;
+      return (p.kills ? 100 + UNIT_TYPES[t.type].cost * 5 : 0) + p.dmg * 3 - p.counter * 2 - t.hp + splash(t);
+    };
+  }
   const best = targets.reduce((a, b) => (value(b) > value(a) ? b : a));
+  if (value(best) === -Infinity) return false;
   attackTile(unit, best.x, best.y);
   return true;
 }
@@ -202,13 +286,8 @@ function aiAttack(unit) {
 // lose when you have no cities left.
 function checkVictory() {
   if (state.gameOver) return;
-  state.players.forEach(p => {
-    if (p.alive && !state.cities.some(c => c.owner === p.id)) {
-      p.alive = false;
-      state.units = state.units.filter(u => u.owner !== p.id);
-      if (p.id !== 0) { showToast(`${p.faction.name} has been eliminated!`, 'skull'); logEvent('skull', `${p.faction.name} has been eliminated`, 'good'); }
-    }
-  });
+  eliminateRealms();
+  if (state.simulation) return; // AI-vs-AI runs (tools/ai-sim.js) play on until one realm is left
   if (!state.players[0].alive) state.gameOver = 'defeat';
   else if (state.players.every(p => p.id === 0 || !p.alive)) state.gameOver = 'victory';
   if (state.gameOver) {
@@ -216,4 +295,14 @@ function checkVictory() {
     state.validMoves = [];
     state.validAttacks = [];
   }
+}
+
+function eliminateRealms() {
+  state.players.forEach(p => {
+    if (p.alive && !state.cities.some(c => c.owner === p.id)) {
+      p.alive = false;
+      state.units = state.units.filter(u => u.owner !== p.id);
+      if (p.id !== 0) { showToast(`${p.faction.name} has been eliminated!`, 'skull'); logEvent('skull', `${p.faction.name} has been eliminated`, 'good'); }
+    }
+  });
 }

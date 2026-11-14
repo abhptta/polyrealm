@@ -1,0 +1,90 @@
+// AI-vs-AI simulations: every realm is played by the AI, with a chosen level
+// each, on seeded random maps. Measures whether the smarter tactics actually win.
+// Run: node tools/ai-sim.js [games]   -> prints a table, writes docs/ai-sim.json
+// (tests/ai-sim-shot.js turns the JSON into a picture)
+const { chromium } = require('playwright-core');
+const fs = require('fs');
+const path = require('path');
+
+const CHROME = process.env.CHROME_PATH || ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p => fs.existsSync(p));
+const GAMES = Number(process.argv[2]) || 24;
+const TURNS = 60;
+
+// Each experiment lists the level of every seat. Seats rotate between games so
+// no level keeps a lucky start position or faction.
+const EXPERIMENTS = process.env.AI_SIM_SEATS ? [{ name: 'Custom', seats: process.env.AI_SIM_SEATS.split(',') }] : [
+  { name: 'Smart vs classic tactics (same economy)', seats: ['smart', 'classic', 'smart', 'classic'] },
+  { name: 'Easy vs Normal vs Hard', seats: ['easy', 'normal', 'hard', 'normal'] }
+];
+
+async function run() {
+  const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto('file://' + path.resolve(__dirname, '../web/index.html'));
+  const results = [];
+  for (const exp of EXPERIMENTS) {
+    const r = await page.evaluate(([exp, GAMES, TURNS]) => {
+      // Two test-only levels with Normal's economy: tactics on vs off
+      DIFFICULTY.classic = { ...DIFFICULTY.normal, label: 'Classic', defend: false, focus: false, retreat: false, plan: false };
+      DIFFICULTY.smart = { ...DIFFICULTY.normal, label: 'Smart', defend: true, focus: true, retreat: true, plan: true };
+      // Ablations: one tactic on its own
+      ['defend', 'focus', 'retreat', 'plan'].forEach(k => { DIFFICULTY['only_' + k] = { ...DIFFICULTY.classic, label: k, [k]: true }; });
+      window.requestRender = () => {}; window.saveGame = () => {};
+      const stats = {};
+      exp.seats.forEach(l => { stats[l] = stats[l] || { seats: 0, wins: 0, survived: 0, cities: 0, kills: 0, lost: 0, techs: 0 }; });
+      let turnsTotal = 0;
+      for (let g = 0; g < GAMES; g++) {
+        let seed = 1000 + g * 7919;
+        Math.random = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+        selectedMapMode = g % 2 ? 'continental' : 'sw_mountains';
+        selectedFactionId = FACTIONS[g % FACTIONS.length].id;
+        setupSettings.difficulty = 'normal'; setupSettings.mode = 'domination';
+        initGame();
+        state.simulation = true;
+        const level = pid => exp.seats[(pid + g) % exp.seats.length];
+        state.players.forEach(p => { p.ai = level(p.id); p.provoked = true; });
+        const kills = {}, spawned = {};
+        const ck = creditKill, su = spawnUnit;
+        window.creditKill = u => { if (u) kills[u.owner] = (kills[u.owner] || 0) + 1; ck(u); };
+        window.spawnUnit = (o, ...a) => { spawned[o] = (spawned[o] || 0) + 1; su(o, ...a); };
+        state.units.forEach(u => { spawned[u.owner] = (spawned[u.owner] || 0) + 1; });
+        let t = 0;
+        for (; t < TURNS; t++) {
+          state.players.forEach(p => { if (p.alive) runAITurn(p.id); });
+          eliminateRealms();
+          if (state.players.filter(p => p.alive).length <= 1) break;
+          finishRound();
+        }
+        window.creditKill = ck; window.spawnUnit = su;
+        turnsTotal += t;
+        const alive = state.players.filter(p => p.alive);
+        const winner = alive.length === 1 ? alive[0] : alive.reduce((a, b) => (realmScore(b.id) > realmScore(a.id) ? b : a));
+        state.players.forEach(p => {
+          const s = stats[level(p.id)];
+          s.seats++;
+          if (p === winner) s.wins++;
+          if (p.alive) s.survived++;
+          s.cities += state.cities.filter(c => c.owner === p.id).length;
+          s.kills += kills[p.id] || 0;
+          s.lost += (spawned[p.id] || 0) - state.units.filter(u => u.owner === p.id).length;
+          s.techs += p.techs.length;
+        });
+      }
+      return { name: exp.name, games: GAMES, avgTurns: +(turnsTotal / GAMES).toFixed(1), stats };
+    }, [exp, GAMES, TURNS]);
+    results.push(r);
+    console.log(`\n${r.name}  (${r.games} games, ${TURNS}-turn limit, avg ${r.avgTurns} turns)`);
+    console.log('level          wins%  survive%  cities  kills  lost  K/L   techs   (per seat; wins% = share of games won)');
+    for (const [l, s] of Object.entries(r.stats)) {
+      const per = n => (n / s.seats).toFixed(1);
+      s.winShare = Math.round(100 * s.wins / r.games);
+      console.log(`${l.padEnd(13)} ${String(s.winShare).padStart(5)}  ${String(Math.round(100 * s.survived / s.seats)).padStart(7)}  ${per(s.cities).padStart(6)}  ${per(s.kills).padStart(5)}  ${per(s.lost).padStart(4)}  ${(s.kills / Math.max(1, s.lost)).toFixed(2)}  ${per(s.techs).padStart(5)}`);
+    }
+  }
+  await browser.close();
+  if (errors.length) { console.error('page errors:', errors); process.exit(1); }
+  fs.writeFileSync(path.join(__dirname, '../docs/ai-sim.json'), JSON.stringify({ date: new Date().toISOString(), turns: TURNS, results }, null, 2) + '\n');
+}
+run().catch(e => { console.error(e); process.exit(1); });
