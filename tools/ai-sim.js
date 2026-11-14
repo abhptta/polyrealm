@@ -12,7 +12,7 @@ const TURNS = 60;
 
 // Each experiment lists the level of every seat. Seats rotate between games so
 // no level keeps a lucky start position or faction.
-const EXPERIMENTS = process.env.AI_SIM_SEATS ? [{ name: 'Custom', seats: process.env.AI_SIM_SEATS.split(',') }] : [
+const EXPERIMENTS = process.env.AI_SIM_SEATS ? [{ name: 'Custom', seats: process.env.AI_SIM_SEATS.split(','), maps: process.env.AI_SIM_MAPS ? process.env.AI_SIM_MAPS.split(',') : undefined }] : [
   { name: 'Smart vs classic tactics (same economy)', seats: ['smart', 'classic', 'smart', 'classic'] },
   { name: 'Easy vs Normal vs Hard', seats: ['easy', 'normal', 'hard', 'normal'] },
   { name: 'Shattered Isles: Normal vs Hard at sea', seats: ['normal', 'hard', 'normal', 'hard'], maps: ['archipelago'] }
@@ -36,7 +36,7 @@ async function run() {
       const stats = {};
       exp.seats.forEach(l => { stats[l] = stats[l] || { seats: 0, wins: 0, survived: 0, cities: 0, kills: 0, lost: 0, techs: 0 }; });
       let turnsTotal = 0;
-      const naval = { harbours: 0, boardings: 0, warships: 0, landings: 0, seafaring: 0 };
+      const naval = { harbours: 0, boardings: 0, warships: 0, landings: 0, returns: 0, atSea: 0, seafaring: 0 };
       for (let g = 0; g < GAMES; g++) {
         let seed = 1000 + g * 7919;
         Math.random = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
@@ -55,7 +55,7 @@ async function run() {
         const em = embark, de = disembark;
         const shore = u => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inBounds(u.x + dx, u.y + dy) && !isWater(u.x + dx, u.y + dy)) return landmass(u.x + dx, u.y + dy); return -1; };
         window.embark = u => { naval.boardings++; u.simFrom = shore(u); em(u); };
-        window.disembark = u => { if (landmass(u.x, u.y) !== u.simFrom) naval.landings++; de(u); };
+        window.disembark = u => { if (landmass(u.x, u.y) !== u.simFrom) naval.landings++; else naval.returns++; de(u); };
         state.units.forEach(u => { spawned[u.owner] = (spawned[u.owner] || 0) + 1; });
         let t = 0;
         for (; t < TURNS; t++) {
@@ -66,6 +66,7 @@ async function run() {
         }
         window.creditKill = ck; window.spawnUnit = su; window.embark = em; window.disembark = de;
         naval.harbours += state.map.flat().filter(t => t.harbour).length;
+        naval.atSea += state.units.filter(u => u.land).length;
         naval.seafaring += state.players.filter(p => p.techs.includes('seafaring')).length;
         turnsTotal += t;
         const alive = state.players.filter(p => p.alive);
@@ -92,7 +93,7 @@ async function run() {
       console.log(`${l.padEnd(13)} ${String(s.winShare).padStart(5)}  ${String(Math.round(100 * s.survived / s.seats)).padStart(7)}  ${per(s.cities).padStart(6)}  ${per(s.kills).padStart(5)}  ${per(s.lost).padStart(4)}  ${(s.kills / Math.max(1, s.lost)).toFixed(2)}  ${per(s.techs).padStart(5)}`);
     }
     const g = n => (n / r.games).toFixed(1);
-    console.log(`naval per game: realms with Seafaring ${g(r.naval.seafaring)}, harbours ${g(r.naval.harbours)}, boardings ${g(r.naval.boardings)}, landings ${g(r.naval.landings)}, warships ${g(r.naval.warships)}`);
+    console.log(`naval per game: realms with Seafaring ${g(r.naval.seafaring)}, harbours ${g(r.naval.harbours)}, boardings ${g(r.naval.boardings)}, landings abroad ${g(r.naval.landings)}, back home ${g(r.naval.returns)}, still at sea ${g(r.naval.atSea)}, sunk ${g(r.naval.boardings - r.naval.landings - r.naval.returns - r.naval.atSea)}, warships ${g(r.naval.warships)}`);
   }
   await browser.close();
   if (errors.length) { console.error('page errors:', errors); process.exit(1); }

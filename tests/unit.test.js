@@ -891,3 +891,32 @@ test('tips: each shows once, one at a time, never during the tutorial or a hando
   assert.deepEqual(r.saved.tipsSeen, ['fog', 'catapult', 'enemy']);
   assert.equal(r.saved.tips, false);
 });
+
+test('naval AI: a boat follows the sea route around a headland, never lands back home, and keeps clear of a dragon', async () => {
+  const r = await world(() => {
+    // Sea everywhere; home island on the left with a long peninsula (row 5), target island bottom right
+    for (let y = 0; y < 10; y++) for (let x = 0; x < 10; x++) { const t = state.map[y][x]; t.terrain = TERRAIN.WATER; t.owner = null; }
+    const land = (x, y) => { state.map[y][x].terrain = TERRAIN.PLAINS; };
+    for (let y = 0; y < 10; y++) { land(0, y); land(1, y); }
+    for (let x = 2; x <= 6; x++) land(x, 5);
+    for (let y = 7; y < 10; y++) for (let x = 7; x < 10; x++) land(x, y);
+    state.cities = [{ id: 'c1', name: 'Far', x: 8, y: 8, owner: 1, level: 1, pop: 0, maxPop: 2, isCapital: true }];
+    state.settings.difficulty = 'normal';
+    const home = landmass(0, 0);
+    spawnUnit(0, 'warrior', 3, 4); const u = getUnitAt(3, 4); embark(u);
+    const path = [];
+    for (let i = 0; i < 6 && u.land; i++) { u.moved = false; u.attacked = false; aiNavalStep(u, state.cities[0]); path.push([u.x, u.y]); }
+    const landedHome = path.some(([x, y]) => !isWater(x, y) && landmass(x, y) === home);
+    const arrived = !isWater(u.x, u.y) && landmass(u.x, u.y) === landmass(8, 8);
+    // A dragon guards the straight line: the boat takes a tile out of its reach when one makes progress
+    state.units = [];
+    spawnUnit(0, 'warrior', 5, 2); const b = getUnitAt(5, 2); embark(b);
+    spawnUnit(1, 'dragon', 8, 1);
+    const threatBefore = seaThreat(0, b.x, b.y);
+    aiNavalStep(b, { x: 8, y: 8 });
+    return { landedHome, arrived, path, threatBefore, safe: seaThreat(0, b.x, b.y) === 0 || seaThreat(0, b.x, b.y) < threatBefore, moved: b.x !== 5 || b.y !== 2 };
+  });
+  assert.equal(r.landedHome, false, `path ${JSON.stringify(r.path)}`);
+  assert.equal(r.arrived, true, `path ${JSON.stringify(r.path)}`);
+  assert.equal(r.safe, true);
+});

@@ -81,11 +81,16 @@ const needsSea = (unit, goal) => !hasSkill(unit, 'fly') && !afloat(unit) && land
 // own harbour, board, sail, and step ashore once the land is closer to the goal.
 function aiNavalStep(unit, goal) {
   if (afloat(unit)) {
+    // Follow the sea route (not the straight line, which runs into headlands) and
+    // only step ashore on the goal's own island, never back onto the home coast
     const options = getReachableTiles(unit);
     if (!options.length) return true;
-    const d = t => chebyshev(t.x, t.y, goal.x, goal.y);
-    const step = options.reduce((a, b) => (d(b) < d(a) ? b : a));
-    if (d(step) < d(unit)) { moveUnit(unit, step.x, step.y); aiAttack(unit); }
+    const field = seaRoute(goal, hasSkill(unit, 'naval'));
+    const N = state.gridSize, d = t => field[t.y * N + t.x];
+    // Boats (attack 1, defence 1) keep clear of enemy warships and flyers they can see
+    const boat = !hasSkill(unit, 'naval'), risk = t => (boat && isWater(t.x, t.y) ? seaThreat(unit.owner, t.x, t.y) * 3 : 0);
+    const step = options.reduce((a, b) => (d(b) + risk(b) < d(a) + risk(a) ? b : a));
+    if (d(step) + risk(step) < d(unit) + risk(unit)) { moveUnit(unit, step.x, step.y); aiAttack(unit); }
     return true;
   }
   if (!needsSea(unit, goal)) return false;
@@ -96,8 +101,32 @@ function aiNavalStep(unit, goal) {
       [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]].some(([dx, dy]) => inBounds(t.x + dx, t.y + dy) && landmass(t.x + dx, t.y + dy) === home)) harbours.push(t);
   }));
   if (!harbours.length) return false;
+  if (harbours.every(h => seaThreat(unit.owner, h.x, h.y))) return false; // wait for the sea to clear
   const port = harbours.reduce((a, b) => (chebyshev(b.x, b.y, unit.x, unit.y) < chebyshev(a.x, a.y, unit.x, unit.y) ? b : a));
   return aiStepToward(unit, port, true);
+}
+
+// Visible enemies that fight over water (warships, flyers) and could reach a tile next turn
+const seaThreat = (pid, x, y) => enemiesOf(pid).filter(e => (hasSkill(e, 'naval') || hasSkill(e, 'fly')) && chebyshev(e.x, e.y, x, y) <= Math.max(3, e.move + e.range - 1)).length;
+
+// Steps from every tile to the goal, moving over water and (for boats) over the
+// goal's own island. Tiles that cannot get there are Infinity.
+function seaRoute(goal, warship) {
+  const N = state.gridSize, field = new Float64Array(N * N).fill(Infinity);
+  const mass = isWater(goal.x, goal.y) || warship ? -2 : landmass(goal.x, goal.y);
+  const open = (x, y) => isWater(x, y) || landmass(x, y) === mass;
+  const queue = [goal.y * N + goal.x];
+  field[queue[0]] = 0;
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q], x = i % N, y = (i / N) | 0;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy, k = ny * N + nx;
+        if (inBounds(nx, ny) && field[k] === Infinity && open(nx, ny)) { field[k] = field[i] + 1; queue.push(k); }
+      }
+    }
+  }
+  return field;
 }
 
 // Build a harbour when something this realm wants lies across the sea
