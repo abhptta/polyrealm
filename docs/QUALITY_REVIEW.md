@@ -75,3 +75,32 @@ Gate fix in this cycle: the performance probe now measures a mid-game board (15 
 | **Total** | **34** | **44/80** | `docs/audit-cycle1.txt` |
 
 Benchmark change: AI quality 3 → 4 (difficulty levels). Total 25/70.
+
+## Cycle 2 — depth and game feel (commits 280426e … current)
+
+Re-review of cycle 1 state found the depth gap was still the biggest (benchmark 2/10), so this cycle went to the tech tree, the owner's special units, city rewards, a second mode, and turn feedback.
+
+| Area | Cycle 1 | Cycle 2 | Evidence |
+|---|---|---|---|
+| Gameplay | 5 | 8 | Tech tree (10 techs, 4 branches, cost = tier × cities + 3), Spartans and Dragons, city level-up rewards, Chronicle 30-turn score mode, turn summary, Next unit. Seeded sims: passive median survival Easy 45, Normal 31, Hard 18; AI researches 6–8 techs and fields Spartans/Dragons on Normal/Hard. |
+| Code quality | 7 | 7 | New rules in their own files (`tech.js`, `rewards.js`); `renderSelectionPanel` keeps growing (backlog). |
+| Tests | 7 | 8 | 25 unit tests (research, elite units, balance duels, rewards, Chronicle) + new e2e checks (research screen, next unit, summary on-screen, reward pick). |
+| Performance | 4 | 4 | Unchanged (25.9 ms/frame probe). |
+| Accessibility | 3 | 4 | Research nodes and Next button have spoken labels; summary is a live region. |
+| Robustness | 8 | 8 | Validation extended to techs, rewards, mode. |
+| Security | 7 | 7 | – |
+| Release | 3 | 3 | – |
+| **Total** | **44** | **49/80** | `docs/audit-cycle2.txt` |
+
+| Benchmark | C0 | C2 |
+|---|---|---|
+| Visual polish | 6 | 7 (elite sprites, fire/bash effects) |
+| AI quality | 3 | 5 (difficulty, research, elite use, splash targeting) |
+| Depth | 2 | 6 |
+| Game modes | 2 | 5 |
+| Onboarding | 1 | 1 |
+| Performance | 5 | 5 |
+| Juice & feedback | 5 | 7 |
+| **Total** | **24** | **36/70** |
+
+Biggest remaining gaps: onboarding (1/10), performance, accessibility, release readiness.
