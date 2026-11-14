@@ -67,6 +67,7 @@ async function run(browser, device, map) {
   p = await tileScreen(page, moves[0].x, moves[0].y);
   await page.touchscreen.tap(p.x, p.y);
   check(await page.evaluate(m => state.units.some(u => u.owner === 0 && u.x === m.x && u.y === m.y), moves[0]), 'tap on a blue tile moves the unit');
+  check(await page.evaluate(() => anims.some(a => a.kind === 'move')), 'the move is animated');
   p = await tileScreen(page, cap.x, cap.y);
   await page.touchscreen.tap(p.x, p.y);
   const btnBox = await page.locator('#sel-actions .act-btn').first().boundingBox();
@@ -120,6 +121,30 @@ async function run(browser, device, map) {
   const after = await page.evaluate(() => ({ turn: state.turn, units: state.units.length }));
   check(after.turn === before.turn && after.units === before.units, `game restored at turn ${after.turn}`);
 
+  // Design checks: one-row top HUD, thumb-sized action bar, panel placement, no emoji
+  const layout = await page.evaluate(() => {
+    const tops = [...document.querySelector('.hud-top').children].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().top));
+    return tops;
+  }).then(async tops => {
+    await page.evaluate(() => {
+      const c = state.cities.find(c => c.owner === 0) || state.cities[0];
+      state.selectedUnit = null; state.validMoves = [];
+      selectTile(c.x, c.y);
+    });
+    await page.waitForTimeout(350); // let the sheet's slide-in finish
+    return page.evaluate(tops => {
+    const panel = document.getElementById('selection-panel').getBoundingClientRect();
+    const endTurn = document.getElementById('btn-end-turn').getBoundingClientRect();
+    const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(document.body.innerText);
+    return { oneRow: new Set(tops).size === 1, endTurnH: endTurn.height, panel: { left: panel.left, right: panel.right, width: panel.width, bottom: panel.bottom }, endTurnTop: endTurn.top, emoji, vw: innerWidth };
+    }, tops);
+  });
+  check(layout.oneRow, 'top HUD is a single row');
+  check(layout.endTurnH >= 48, `End Turn is thumb-sized (${layout.endTurnH}px)`);
+  check(!layout.emoji, 'no emoji left in the interface');
+  if (device.name === 'iphone') check(layout.panel.width > layout.vw * 0.85 && layout.panel.bottom <= layout.endTurnTop, 'info panel is a bottom sheet above the action bar');
+  else check(layout.panel.width <= 400 && layout.vw - layout.panel.right < 40, 'info panel is a side panel on iPad');
+
   // Play turns (random moves; the AI may legitimately win here)
   for (let t = 0; t < 12; t++) {
     await page.evaluate(() => {
@@ -144,8 +169,9 @@ async function run(browser, device, map) {
   await shot('4-midgame');
 
   // HUD stays on screen
-  const overflow = await page.evaluate(() => [...document.querySelectorAll('#hud button, #hud .stat-pill')].filter(e => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1; }).length);
+  const overflow = await page.evaluate(() => [...document.querySelectorAll('#hud button, #hud .stat, #hud .realm-chip, #hud .stats')].filter(e => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1; }).length);
   check(overflow === 0, 'no HUD element overflows the screen');
+
 
   // Menu -> Back to game keeps the game
   if (await page.evaluate(() => !!state.gameOver)) { // the AI won the random game: start a fresh one
@@ -185,6 +211,24 @@ async function run(browser, device, map) {
   await context.close();
 }
 
+// With "Reduce Motion" on, the game must not animate
+async function reducedMotion(browser) {
+  console.log('\nreduced motion');
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(URL);
+  await page.click('#btn-open-launcher');
+  await page.click('#btn-start-battle');
+  const r = await page.evaluate(() => {
+    const u = state.units.find(u => u.owner === 0);
+    const m = getReachableTiles(u)[0];
+    moveUnit(u, m.x, m.y);
+    return anims.length;
+  });
+  check(r === 0, 'no animations when the device asks for reduced motion');
+  await context.close();
+}
+
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
   const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
@@ -194,6 +238,7 @@ async function run(browser, device, map) {
       try { await run(browser, device, map); } catch (e) { failed = true; console.error(e.message); }
     }
   }
+  try { await reducedMotion(browser); } catch (e) { failed = true; console.error(e.message); }
   await browser.close();
   console.log(failed ? '\nSOME CHECKS FAILED' : '\nALL CHECKS PASSED');
   process.exit(failed ? 1 : 0);

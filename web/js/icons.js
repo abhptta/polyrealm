@@ -1,0 +1,72 @@
+// ==========================================
+// 0. ICON SET (one source for HTML and canvas)
+// ==========================================
+// Every icon is SVG path data on a 24x24 grid, drawn as a 2px round stroke.
+// `fill: true` icons are also filled. HTML uses icon(name); the canvas uses
+// drawIcon(), which turns the same path data into a Path2D.
+const ICONS = {
+  // Units
+  warrior: { d: 'M20 4v3.5L10 17.5 6.5 14 16.5 4z M5 12.5l6.5 6.5 M7.5 16.5 4 20' },
+  archer: { d: 'M6 3.5c8 0 14.5 6.5 14.5 14.5 M6 3.5 20.5 18 M3.5 20.5 13 11 M13 11h-3.5 M13 11v3.5' },
+  rider: { d: 'M8 21v-5.5C5.5 14 5 9.5 8 6.5L11.5 3l1 3.2 5 3 1.5 3.3-3 1.2-3-2V21 M12.6 8.6h.01' },
+  knight: { d: 'M12 3l8 3v6c0 4.8-3.4 8.2-8 9-4.6-.8-8-4.2-8-9V6z M12 7.5v9 M8 11h8' },
+  // Buildings & resources
+  castle: { d: 'M4 21V9h3v2.5h3V9h4v2.5h3V9h3v12z M10 21v-4a2 2 0 0 1 4 0v4' },
+  crown: { d: 'M3.5 18 5 7l4.5 5L12 5l2.5 7L19 7l1.5 11z M4 21h16', fill: true },
+  village: { d: 'M3 11.5 12 4l9 7.5 M5.5 10v10h13V10 M10 20v-5h4v5' },
+  gold: { d: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z' },
+  turn: { d: 'M6 3h12 M6 21h12 M7.5 3c0 5 9 5 9 9s-9 4-9 9 M16.5 3c0 5-9 5-9 9s9 4 9 9' },
+  farm: { d: 'M12 21V8 M12 8c-2-1.5-2-4 0-5.5 2 1.5 2 4 0 5.5z M12 13c-3 0-4.5-2-4.5-4.5 2.5 0 4.5 1.5 4.5 4.5z M12 13c3 0 4.5-2 4.5-4.5-2.5 0-4.5 1.5-4.5 4.5z M12 18c-3 0-4.5-2-4.5-4.5 2.5 0 4.5 1.5 4.5 4.5z M12 18c3 0 4.5-2 4.5-4.5-2.5 0-4.5 1.5-4.5 4.5z' },
+  axe: { d: 'M13 4.5 19.5 11c-2 2-4.5 2-6.5 0L11 9c0-1.8.8-3.3 2-4.5z M12 10l-8 8 2 2 8-8' },
+  pick: { d: 'M3 10.5C6.5 5 17.5 5 21 10.5 M12 6.5V21' },
+  mountain: { d: 'M2.5 20 9 8.5l4 6.5 3-4.5 5.5 9.5z' },
+  tree: { d: 'M12 3l6 10H6z M12 13v7' },
+  water: { d: 'M3 9c3-2 6 2 9 0s6 2 9 0 M3 15c3-2 6 2 9 0s6 2 9 0' },
+  flag: { d: 'M5.5 21V3.5 M5.5 4H18l-3 4.5 3 4.5H5.5' },
+  // Stats
+  heart: { d: 'M12 20s-8-4.8-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.2 12 20 12 20z' },
+  shield: { d: 'M12 3l8 3v6c0 4.8-3.4 8.2-8 9-4.6-.8-8-4.2-8-9V6z' },
+  range: { d: 'M3 12h2.5 M8.5 12H11 M14 12h3.5 M17 7.5l4.5 4.5-4.5 4.5' },
+  // UI actions
+  endTurn: { d: 'M4 12h14 M13 6l6 6-6 6' },
+  menu: { d: 'M4 7h16 M4 12h16 M4 17h16' },
+  feedback: { d: 'M4 5h16v11h-9l-5 4v-4H4z M8 9.5h8 M8 12.5h5' },
+  target: { d: 'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0z M12 2v4 M12 18v4 M2 12h4 M18 12h4' },
+  close: { d: 'M6 6l12 12 M18 6 6 18' },
+  play: { d: 'M7 4.5 19 12 7 19.5z', fill: true },
+  trophy: { d: 'M8 4h8v5a4 4 0 0 1-8 0z M8 6H4.5c0 3 1.5 4.5 3.5 4.5 M16 6h3.5c0 3-1.5 4.5-3.5 4.5 M12 13v4 M9 20.5h6 M9.5 17h5v3.5h-5z' },
+  skull: { d: 'M12 3c-4.7 0-8 3-8 7.2 0 2.6 1.4 4 3 5V19h10v-3.8c1.6-1 3-2.4 3-5C20 6 16.7 3 12 3z M9 10.5h.01 M15 10.5h.01 M10.5 19v-2.5 M13.5 19v-2.5' },
+  map: { d: 'M3 6l6-2.5 6 2.5 6-2.5v14.5l-6 2.5-6-2.5-6 2.5z M9 3.5V18 M15 6v14.5' }
+};
+
+const UNIT_ICON = { warrior: 'warrior', archer: 'archer', rider: 'rider', knight: 'knight' };
+
+// HTML: <svg> markup for an icon (inherits the text colour)
+function icon(name, cls = '') {
+  const i = ICONS[name];
+  return `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="${i.fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${i.d}"/></svg>`;
+}
+
+// Canvas: draw an icon centred on (x, y) at `size` px
+const iconPaths = {};
+function drawIcon(name, x, y, size, color) {
+  const i = ICONS[name];
+  const p = iconPaths[name] || (iconPaths[name] = new Path2D(i.d));
+  const s = size / 24;
+  ctx.save();
+  ctx.translate(x - size / 2, y - size / 2);
+  ctx.scale(s, s);
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (i.fill) ctx.fill(p);
+  ctx.stroke(p);
+  ctx.restore();
+}
+
+// Swap <i data-icon="name"> placeholders in the HTML for real SVG icons
+document.querySelectorAll('i[data-icon]').forEach(el => {
+  el.outerHTML = icon(el.dataset.icon, el.className);
+});

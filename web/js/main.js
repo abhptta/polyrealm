@@ -14,6 +14,7 @@ function showScreen(id) {
 function refreshLauncher() {
   const info = savedGameInfo();
   $('btn-continue').style.display = info ? '' : 'none';
+  $('btn-open-launcher').classList.toggle('btn-primary', !info); // the main action is the blue one
   $('launcher-status').textContent = info ? `Saved: ${info.faction}, turn ${info.turn}` : 'New campaign';
 }
 
@@ -50,35 +51,40 @@ $('btn-view-map').onclick = () => showScreen(null);
 
 function showGameOver() {
   const won = state.gameOver === 'victory';
-  $('gameover-title').textContent = won ? '🏆 Victory!' : '💀 Defeat';
-  const cities = state.cities.filter(c => c.owner === 0).length;
+  const me = state.players[0];
+  const emblem = $('gameover-emblem');
+  emblem.innerHTML = icon(won ? 'trophy' : 'skull');
+  emblem.className = 'gameover-emblem ' + (won ? 'won' : 'lost');
+  $('gameover-title').textContent = won ? 'Victory' : 'Defeat';
   $('gameover-desc').textContent = won
-    ? `${state.players[0].faction.name} rules the realm on turn ${state.turn} with ${cities} cities.`
-    : `Your last city fell on turn ${state.turn}.`;
+    ? `${me.faction.name} rules the realm.`
+    : `Your last city fell. The realm of ${me.faction.name} is no more.`;
+  const stat = (name, label, value) => `<div class="go-stat">${icon(name)}<b>${value}</b><small>${label}</small></div>`;
+  $('gameover-stats').innerHTML =
+    stat('turn', 'Turns', state.turn) +
+    stat('castle', 'Cities', state.cities.filter(c => c.owner === 0).length) +
+    stat('warrior', 'Units', state.units.filter(u => u.owner === 0).length);
   showScreen('gameover-screen');
 }
 
 // Feedback button (hidden when no URL is configured)
 if (APP_CONFIG.FEEDBACK_URL) {
-  const fb = document.createElement('button');
-  fb.className = 'hud-btn';
-  fb.id = 'btn-feedback';
-  fb.textContent = '💬 Feedback';
-  fb.onclick = () => { window.location.href = APP_CONFIG.FEEDBACK_URL; };
-  $('btn-menu').before(fb);
+  $('btn-feedback').onclick = () => { window.location.href = APP_CONFIG.FEEDBACK_URL; };
+} else {
+  $('btn-feedback').style.display = 'none';
 }
 
 // Developer tools: only exist when DEV_MODE is true (never in a player build)
 if (APP_CONFIG.DEV_MODE) {
   const dev = document.createElement('button');
-  dev.className = 'hud-btn';
-  dev.textContent = '🛠 Dev';
+  dev.className = 'icon-btn';
+  dev.textContent = 'DEV';
   dev.onclick = () => {
     state.map.forEach(row => row.forEach(t => { t.explored = true; }));
     state.players[0].gold += 10;
     updateHUD();
   };
-  $('btn-menu').before(dev);
+  $('btn-center').before(dev);
 }
 
 refreshLauncher();

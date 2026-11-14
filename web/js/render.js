@@ -66,45 +66,76 @@ window.addEventListener('resize', resizeCanvas);
 let needsRender = true;
 function requestRender() { needsRender = true; }
 
-function drawDiamond(cx, cy, w, h, topColor, leftColor, rightColor, depth = 10) {
-  // Top face
+// ---------- Palette ----------
+// Light comes from the upper left: left faces lighter than right faces.
+const TERRAIN_STYLE = {
+  plains:   { top: ['#93c76c', '#8cc166', '#98cb72'], left: '#6c9d4b', right: '#56803b', depth: 10 },
+  forest:   { top: ['#66a457', '#5f9d51', '#6aa85c'], left: '#4a7d3f', right: '#3b6633', depth: 11 },
+  mountain: { top: ['#8f97a5', '#878f9d', '#959dab'], left: '#6d7482', right: '#565d69', depth: 14 },
+  ashland:  { top: ['#4d4642', '#47403c', '#534b46'], left: '#35302c', right: '#282320', depth: 11 },
+  water:    { top: ['#3584c4', '#2f7dbd', '#3a8acb'], left: '#25689f', right: '#1d5585', depth: 4 },
+  fog:      { top: ['#151a26', '#131823', '#171c29'], left: '#0f131c', right: '#0b0e15', depth: 8 }
+};
+const FARM_TOP = '#b8c662';
+
+function hexToRgba(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
+
+// Stable per-tile variation so the ground doesn't look like a flat grid
+function tileVariant(x, y) {
+  return ((x * 73856093) ^ (y * 19349663)) >>> 0;
+}
+
+function diamondPath(cx, cy, w = TILE_W, h = TILE_H) {
   ctx.beginPath();
   ctx.moveTo(cx, cy - h / 2);
   ctx.lineTo(cx + w / 2, cy);
   ctx.lineTo(cx, cy + h / 2);
   ctx.lineTo(cx - w / 2, cy);
   ctx.closePath();
-  ctx.fillStyle = topColor;
+}
+
+function drawTile(cx, cy, style, top) {
+  const w = TILE_W, h = TILE_H, d = style.depth;
+  // Left side
+  ctx.beginPath();
+  ctx.moveTo(cx - w / 2, cy);
+  ctx.lineTo(cx, cy + h / 2);
+  ctx.lineTo(cx, cy + h / 2 + d);
+  ctx.lineTo(cx - w / 2, cy + d);
+  ctx.closePath();
+  ctx.fillStyle = style.left;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+  // Right side
+  ctx.beginPath();
+  ctx.moveTo(cx + w / 2, cy);
+  ctx.lineTo(cx, cy + h / 2);
+  ctx.lineTo(cx, cy + h / 2 + d);
+  ctx.lineTo(cx + w / 2, cy + d);
+  ctx.closePath();
+  ctx.fillStyle = style.right;
+  ctx.fill();
+  // Top face + soft highlight on the upper half
+  diamondPath(cx, cy);
+  ctx.fillStyle = top;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - h / 2);
+  ctx.lineTo(cx + w / 2, cy);
+  ctx.lineTo(cx - w / 2, cy);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,255,255,0.05)';
+  ctx.fill();
+  diamondPath(cx, cy);
+  ctx.strokeStyle = 'rgba(0,0,0,0.14)';
   ctx.lineWidth = 1;
   ctx.stroke();
-
-  if (depth > 0) {
-    // Left side
-    ctx.beginPath();
-    ctx.moveTo(cx - w / 2, cy);
-    ctx.lineTo(cx, cy + h / 2);
-    ctx.lineTo(cx, cy + h / 2 + depth);
-    ctx.lineTo(cx - w / 2, cy + depth);
-    ctx.closePath();
-    ctx.fillStyle = leftColor;
-    ctx.fill();
-
-    // Right side
-    ctx.beginPath();
-    ctx.moveTo(cx + w / 2, cy);
-    ctx.lineTo(cx, cy + h / 2);
-    ctx.lineTo(cx, cy + h / 2 + depth);
-    ctx.lineTo(cx + w / 2, cy + depth);
-    ctx.closePath();
-    ctx.fillStyle = rightColor;
-    ctx.fill();
-  }
 }
 
 function renderLoop() {
-  if (needsRender) {
+  if (needsRender || animating()) {
     needsRender = false;
     drawFrame();
   }
@@ -113,7 +144,10 @@ function renderLoop() {
 
 function drawFrame() {
   ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
-  ctx.fillStyle = '#07090e';
+  const bg = ctx.createRadialGradient(view.w / 2, view.h * 0.45, 0, view.w / 2, view.h * 0.45, Math.max(view.w, view.h) * 0.8);
+  bg.addColorStop(0, '#111827');
+  bg.addColorStop(1, '#06080d');
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, view.w, view.h);
   if (state.map.length === 0) return;
 
@@ -128,205 +162,291 @@ function drawFrame() {
   const cityAt = new Map(state.cities.map(c => [key(c.x, c.y), c]));
   const moves = new Set(state.validMoves.map(m => key(m.x, m.y)));
   const attacks = new Set(state.validAttacks.map(a => key(a.x, a.y)));
+  const ownerOf = (x, y) => (inBounds(x, y) ? state.map[y][x].owner : null);
 
   // Visible world rectangle (with a margin for tall props) for culling
   const z = state.camera.zoom;
   const minX = -view.w / 2 / z - state.camera.x - TILE_W, maxX = view.w / 2 / z - state.camera.x + TILE_W;
   const minY = -view.h / 2 / z - state.camera.y - TILE_H, maxY = view.h / 2 / z - state.camera.y + TILE_H * 2;
 
+  const unitsToDraw = [];
   for (let y = 0; y < N; y++) {
     for (let x = 0; x < N; x++) {
       const tile = state.map[y][x];
       const pos = gridToScreen(x, y);
       if (pos.x < minX || pos.x > maxX || pos.y < minY || pos.y > maxY) continue;
+      const v = tileVariant(x, y);
+      const yOff = tileYOffset(tile);
+      const cy = pos.y + yOff;
 
       if (!tile.explored) {
-        drawDiamond(pos.x, pos.y + 4, TILE_W, TILE_H, '#161922', '#0f1117', '#0b0d12', 8);
+        drawTile(pos.x, cy, TERRAIN_STYLE.fog, TERRAIN_STYLE.fog.top[v % 3]);
         continue;
       }
 
-      // Determine tile colors & elevation
-      let top = '#4ade80', left = '#22c55e', right = '#16a34a', depth = 10;
-      const yOff = tileYOffset(tile);
-      if (tile.terrain === TERRAIN.WATER) {
-        top = '#0284c7'; left = '#0369a1'; right = '#075985'; depth = 4;
-      } else if (tile.terrain === TERRAIN.FOREST) {
-        top = '#22c55e'; left = '#15803d'; right = '#166534'; depth = 11;
-      } else if (tile.terrain === TERRAIN.MOUNTAIN) {
-        top = '#9ca3af'; left = '#6b7280'; right = '#4b5563'; depth = 14;
-      } else if (tile.terrain === TERRAIN.ASHLAND) {
-        top = '#44403c'; left = '#292524'; right = '#1c1917'; depth = 11;
-      }
+      const style = TERRAIN_STYLE[tile.terrain] || TERRAIN_STYLE.plains;
+      drawTile(pos.x, cy, style, tile.farm ? FARM_TOP : style.top[v % 3]);
+      if (tile.terrain === TERRAIN.WATER) drawWaves(pos.x, cy, v);
 
-      drawDiamond(pos.x, pos.y + yOff, TILE_W, TILE_H, top, left, right, depth);
-
-      // Faction Territory Border Tint
+      // Territory: light tint + outline only on the border edges
       if (tile.owner !== null) {
-        const fColor = state.players[tile.owner].faction.color;
-        ctx.beginPath();
-        ctx.moveTo(pos.x, pos.y + yOff - TILE_H / 2);
-        ctx.lineTo(pos.x + TILE_W / 2, pos.y + yOff);
-        ctx.lineTo(pos.x, pos.y + yOff + TILE_H / 2);
-        ctx.lineTo(pos.x - TILE_W / 2, pos.y + yOff);
-        ctx.closePath();
-        ctx.strokeStyle = fColor;
-        ctx.lineWidth = 2.2;
-        ctx.stroke();
+        const f = state.players[tile.owner].faction;
+        diamondPath(pos.x, cy);
+        ctx.fillStyle = hexToRgba(f.color, 0.16);
+        ctx.fill();
+        drawBorderEdges(pos.x, cy, f, [
+          ownerOf(x, y - 1) !== tile.owner, // top-right edge
+          ownerOf(x + 1, y) !== tile.owner, // bottom-right edge
+          ownerOf(x, y + 1) !== tile.owner, // bottom-left edge
+          ownerOf(x - 1, y) !== tile.owner  // top-left edge
+        ]);
       }
 
-      // Selected / Move / Attack Highlights
-      if (state.selectedTile && state.selectedTile.x === x && state.selectedTile.y === y) {
-        drawHighlight(pos.x, pos.y + yOff, 'rgba(255, 255, 255, 0.35)', '#ffffff');
-      }
-      if (moves.has(key(x, y))) {
-        drawHighlight(pos.x, pos.y + yOff, 'rgba(59, 130, 246, 0.42)', '#60a5fa');
-      }
-      if (attacks.has(key(x, y))) {
-        drawHighlight(pos.x, pos.y + yOff, 'rgba(239, 68, 68, 0.48)', '#f87171');
-      }
+      // Highlights
+      if (state.selectedTile && state.selectedTile.x === x && state.selectedTile.y === y) drawSelection(pos.x, cy);
+      if (moves.has(key(x, y))) drawMoveTarget(pos.x, cy);
+      if (attacks.has(key(x, y))) drawAttackTarget(pos.x, cy);
 
-      // 2.5D Terrain Props
+      // Terrain props
       if (tile.terrain === TERRAIN.FOREST) {
-        drawTree(pos.x - 7, pos.y + yOff - 2);
-        drawTree(pos.x + 8, pos.y + yOff + 2);
+        drawTree(pos.x - 9, cy - 1, 1);
+        drawTree(pos.x + 9, cy + 1, 0.9);
+        if (v % 2) drawTree(pos.x, cy + 6, 0.8);
       } else if (tile.terrain === TERRAIN.MOUNTAIN) {
-        drawMountainPeak(pos.x, pos.y + yOff, tile.hasGold);
+        drawMountainPeak(pos.x, cy, tile.hasGold, v);
       } else if (tile.hasVillage) {
-        drawVillage(pos.x, pos.y + yOff);
+        drawVillage(pos.x, cy);
       } else if (tile.farm) {
-        drawFarm(pos.x, pos.y + yOff);
+        drawFarm(pos.x, cy);
       }
 
       const city = cityAt.get(key(x, y));
-      if (city) drawCity(pos.x, pos.y + yOff, state.players[city.owner].faction, city.level);
+      if (city) drawCity(pos.x, cy, state.players[city.owner].faction, city);
 
       const unit = unitAt.get(key(x, y));
-      if (unit) drawUnit(pos.x, pos.y + yOff, unit, state.players[unit.owner].faction);
+      if (unit) unitsToDraw.push({ unit, x: pos.x, y: cy });
+      if (unit && !unitMoving(unit)) drawUnit(pos.x, cy, unit, state.players[unit.owner].faction);
     }
   }
+
+  // Moving units are drawn last so they slide over the tiles they cross
+  unitsToDraw.forEach(({ unit }) => {
+    const p = unitMoving(unit);
+    if (p) drawUnit(p.x, p.y, unit, state.players[unit.owner].faction);
+  });
+  drawEffects();
 
   ctx.restore();
 }
 
-function drawHighlight(cx, cy, fill, stroke) {
+function drawWaves(cx, cy, v) {
+  ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
+  ctx.lineWidth = 1.2;
+  const o = (v % 5) - 2;
   ctx.beginPath();
-  ctx.moveTo(cx, cy - TILE_H / 2);
-  ctx.lineTo(cx + TILE_W / 2, cy);
-  ctx.lineTo(cx, cy + TILE_H / 2);
-  ctx.lineTo(cx - TILE_W / 2, cy);
-  ctx.closePath();
-  ctx.fillStyle = fill;
-  ctx.fill();
-  ctx.strokeStyle = stroke;
-  ctx.lineWidth = 2;
+  ctx.moveTo(cx - 12 + o, cy - 2);
+  ctx.quadraticCurveTo(cx - 8 + o, cy - 5, cx - 4 + o, cy - 2);
+  ctx.moveTo(cx + 2 - o, cy + 4);
+  ctx.quadraticCurveTo(cx + 6 - o, cy + 1, cx + 10 - o, cy + 4);
   ctx.stroke();
 }
 
-function drawTree(x, y) {
-  ctx.fillStyle = '#78350f';
-  ctx.fillRect(x - 2, y - 6, 4, 6);
+function drawBorderEdges(cx, cy, faction, edges) {
+  const w = TILE_W / 2 - 1.5, h = TILE_H / 2 - 0.75;
+  const pts = [[cx, cy - h], [cx + w, cy], [cx, cy + h], [cx - w, cy]];
+  const segs = edges.map((on, i) => on && [pts[i], pts[(i + 1) % 4]]).filter(Boolean);
+  if (!segs.length) return;
+  ctx.lineCap = 'round';
+  [[5, 'rgba(0,0,0,0.35)'], [3, faction.color]].forEach(([lw, col]) => {
+    ctx.beginPath();
+    segs.forEach(([a, b]) => { ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); });
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = col;
+    ctx.stroke();
+  });
+}
+
+function drawSelection(cx, cy) {
+  diamondPath(cx, cy);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#ffffff';
+  ctx.shadowColor = 'rgba(255,255,255,0.8)';
+  ctx.shadowBlur = 8;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+}
+
+function drawMoveTarget(cx, cy) {
+  diamondPath(cx, cy, TILE_W - 8, TILE_H - 4);
+  ctx.fillStyle = 'rgba(96, 165, 250, 0.30)';
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = 'rgba(191, 219, 254, 0.9)';
+  ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(x, y - 20);
-  ctx.lineTo(x + 8, y - 6);
-  ctx.lineTo(x - 8, y - 6);
-  ctx.closePath();
-  ctx.fillStyle = '#15803d';
+  ctx.ellipse(cx, cy, 4.5, 2.6, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#eff6ff';
   ctx.fill();
 }
 
-function drawMountainPeak(x, y, hasGold) {
-  // Main 2.5D Pyramid Peak
-  ctx.beginPath();
-  ctx.moveTo(x, y - 26);
-  ctx.lineTo(x + 18, y + 3);
-  ctx.lineTo(x, y + 7);
-  ctx.closePath();
-  ctx.fillStyle = '#4b5563';
+function drawAttackTarget(cx, cy) {
+  diamondPath(cx, cy, TILE_W - 6, TILE_H - 3);
+  ctx.fillStyle = 'rgba(239, 68, 68, 0.32)';
   ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = '#fca5a5';
+  ctx.setLineDash([6, 4]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
 
+function drawTree(x, y, s) {
   ctx.beginPath();
-  ctx.moveTo(x, y - 26);
-  ctx.lineTo(x - 18, y + 3);
-  ctx.lineTo(x, y + 7);
-  ctx.closePath();
-  ctx.fillStyle = '#9ca3af';
+  ctx.ellipse(x + 2, y + 1, 7 * s, 3 * s, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
   ctx.fill();
+  ctx.fillStyle = '#6b4423';
+  ctx.fillRect(x - 1.5 * s, y - 5 * s, 3 * s, 5 * s);
+  const tier = (top, half, base, light, dark) => {
+    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x - half, base); ctx.lineTo(x, base); ctx.closePath(); ctx.fillStyle = light; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + half, base); ctx.lineTo(x, base); ctx.closePath(); ctx.fillStyle = dark; ctx.fill();
+  };
+  tier(y - 16 * s, 8 * s, y - 4 * s, '#3f8f45', '#2e6e35');
+  tier(y - 22 * s, 6 * s, y - 11 * s, '#4ea154', '#367b3d');
+}
 
-  // Snow Cap
+function drawMountainPeak(x, y, hasGold, v) {
+  const hgt = 26 + (v % 3) * 3;
   ctx.beginPath();
-  ctx.moveTo(x, y - 26);
-  ctx.lineTo(x + 6, y - 16);
-  ctx.lineTo(x, y - 14);
-  ctx.lineTo(x - 6, y - 16);
-  ctx.closePath();
-  ctx.fillStyle = '#f9fafb';
-  ctx.fill();
-
-  // 50% Southwest Mountain Gold Ore Veins
+  ctx.moveTo(x, y - hgt); ctx.lineTo(x - 19, y + 4); ctx.lineTo(x, y + 8); ctx.closePath();
+  ctx.fillStyle = '#a3abb8'; ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y - hgt); ctx.lineTo(x + 19, y + 4); ctx.lineTo(x, y + 8); ctx.closePath();
+  ctx.fillStyle = '#5b6371'; ctx.fill();
+  // Snow cap
+  ctx.beginPath();
+  ctx.moveTo(x, y - hgt); ctx.lineTo(x - 6.5, y - hgt + 11); ctx.lineTo(x - 2, y - hgt + 9); ctx.lineTo(x, y - hgt + 12);
+  ctx.lineTo(x + 2.5, y - hgt + 9); ctx.lineTo(x + 6.5, y - hgt + 11); ctx.closePath();
+  ctx.fillStyle = '#f8fafc'; ctx.fill();
   if (hasGold) {
-    ctx.fillStyle = '#fbbf24';
-    ctx.shadowColor = '#f59e0b';
-    ctx.shadowBlur = 8;
-    ctx.beginPath();
-    ctx.arc(x - 6, y - 5, 3.2, 0, Math.PI * 2);
-    ctx.arc(x + 5, y - 3, 2.8, 0, Math.PI * 2);
-    ctx.arc(x - 1, y + 1, 2.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
+    [[-7, -2, 3.4], [5, 0, 3], [-1, 4, 2.6]].forEach(([dx, dy, r]) => {
+      ctx.beginPath(); ctx.arc(x + dx, y + dy, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#f59e0b'; ctx.fill();
+      ctx.beginPath(); ctx.arc(x + dx - r * 0.3, y + dy - r * 0.3, r * 0.45, 0, Math.PI * 2);
+      ctx.fillStyle = '#fef3c7'; ctx.fill();
+    });
   }
 }
 
+function drawHouse(x, y, s) {
+  ctx.fillStyle = '#e8d5b0'; ctx.fillRect(x - 6 * s, y - 7 * s, 6 * s, 7 * s);
+  ctx.fillStyle = '#cdb68c'; ctx.fillRect(x, y - 7 * s, 6 * s, 7 * s);
+  ctx.beginPath(); ctx.moveTo(x - 8 * s, y - 6 * s); ctx.lineTo(x, y - 14 * s); ctx.lineTo(x, y - 6 * s); ctx.closePath(); ctx.fillStyle = '#b45309'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x + 8 * s, y - 6 * s); ctx.lineTo(x, y - 14 * s); ctx.lineTo(x, y - 6 * s); ctx.closePath(); ctx.fillStyle = '#7c2d12'; ctx.fill();
+}
+
+function drawVillage(x, y) {
+  ctx.beginPath(); ctx.ellipse(x, y + 1, 15, 6, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fill();
+  drawHouse(x - 7, y - 1, 0.9);
+  drawHouse(x + 7, y + 2, 1);
+}
+
 function drawFarm(x, y) {
-  // Golden crop rows following the tile's isometric axis
-  ctx.strokeStyle = '#facc15';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(120, 90, 20, 0.55)';
+  ctx.lineWidth = 1.6;
   for (let i = -2; i <= 2; i++) {
     ctx.beginPath();
-    ctx.moveTo(x - 12 + i * 5, y - 4 + i * 2.5 - 2);
-    ctx.lineTo(x + 2 + i * 5, y + 3 + i * 2.5 - 2);
+    ctx.moveTo(x - 14 + i * 6, y - 1 + i * 3 - 4);
+    ctx.lineTo(x + 2 + i * 6, y + 7 + i * 3 - 4);
     ctx.stroke();
   }
 }
 
-function drawVillage(x, y) {
-  ctx.fillStyle = '#d97706';
-  ctx.fillRect(x - 7, y - 8, 14, 9);
-  ctx.beginPath();
-  ctx.moveTo(x, y - 15);
-  ctx.lineTo(x + 9, y - 8);
-  ctx.lineTo(x - 9, y - 8);
-  ctx.closePath();
-  ctx.fillStyle = '#92400e';
+function drawCity(x, y, faction, city) {
+  const lvl = Math.min(city.level, 5);
+  // Platform
+  diamondPath(x, y, 46, 23);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
   ctx.fill();
-}
-
-function drawCity(x, y, faction, level) {
-  const h = 12 + level * 3;
+  // Walls (two faces)
+  const wallH = 8;
   ctx.fillStyle = faction.color;
-  ctx.fillRect(x - 11, y - h, 22, h);
+  ctx.beginPath(); ctx.moveTo(x - 18, y - 2); ctx.lineTo(x, y + 7); ctx.lineTo(x, y + 7 - wallH); ctx.lineTo(x - 18, y - 2 - wallH); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = faction.dark;
+  ctx.beginPath(); ctx.moveTo(x + 18, y - 2); ctx.lineTo(x, y + 7); ctx.lineTo(x, y + 7 - wallH); ctx.lineTo(x + 18, y - 2 - wallH); ctx.closePath(); ctx.fill();
+  // Keep grows with level
+  const keepH = 12 + lvl * 4;
+  ctx.fillStyle = faction.color;
+  ctx.fillRect(x - 8, y - 4 - keepH, 8, keepH);
+  ctx.fillStyle = faction.dark;
+  ctx.fillRect(x, y - 4 - keepH, 8, keepH);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  for (let i = 0; i < 3; i++) ctx.fillRect(x - 8 + i * 6, y - 7 - keepH, 3.5, 3);
+  ctx.fillStyle = faction.color;
+  for (let i = 0; i < 3; i++) ctx.fillRect(x - 8 + i * 6, y - 7 - keepH, 3, 3);
+  // Door
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(x - 2.5, y - 10, 5, 6);
+  // Banner
+  ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(x, y - 7 - keepH); ctx.lineTo(x, y - 17 - keepH); ctx.stroke();
   ctx.fillStyle = faction.accent;
-  ctx.fillRect(x - 13, y - h - 4, 26, 5);
+  ctx.beginPath(); ctx.moveTo(x, y - 17 - keepH); ctx.lineTo(x + 9, y - 14.5 - keepH); ctx.lineTo(x, y - 12 - keepH); ctx.closePath(); ctx.fill();
+  if (city.isCapital) drawIcon('crown', x - 9, y - 16 - keepH, 10, '#fbbf24');
+  // Level pips
+  for (let i = 0; i < lvl; i++) {
+    ctx.beginPath();
+    ctx.arc(x - (lvl - 1) * 3.5 + i * 7, y + 13, 2.3, 0, Math.PI * 2);
+    ctx.fillStyle = faction.color;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
 }
 
 function drawUnit(x, y, unit, faction) {
-  // Base Pedestal
+  const done = unit.owner === 0 && unit.moved && unit.attacked;
+  const lunge = unitLunge(unit);
+  x += lunge.x; y += lunge.y;
+  ctx.save();
+  if (done) ctx.globalAlpha = 0.65;
+  // Shadow
   ctx.beginPath();
-  ctx.ellipse(x, y - 2, 11, 6, 0, 0, Math.PI * 2);
-  ctx.fillStyle = faction.color;
+  ctx.ellipse(x, y + 1, 13, 5.5, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ctx.fill();
-  ctx.strokeStyle = '#111827';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  // Unit Icon
-  ctx.font = '16px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(unit.icon, x, y - 8);
-
-  // HP Badge
-  ctx.fillStyle = 'rgba(0,0,0,0.75)';
-  ctx.fillRect(x - 10, y - 28, 20, 10);
-  ctx.fillStyle = unit.moved && unit.attacked ? '#9ca3af' : '#34d399';
-  ctx.font = 'bold 9px sans-serif';
-  ctx.fillText(unit.hp, x, y - 20);
+  // Token: realm-coloured disc with a dark rim
+  const cy = y - 12;
+  ctx.beginPath();
+  ctx.arc(x, cy, 12.5, 0, Math.PI * 2);
+  ctx.fillStyle = faction.dark;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x, cy - 1, 11, 0, Math.PI * 2);
+  const g = ctx.createRadialGradient(x - 4, cy - 6, 1, x, cy, 12);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.35, faction.color);
+  g.addColorStop(1, faction.color);
+  ctx.fillStyle = g;
+  ctx.fill();
+  drawIcon(UNIT_ICON[unit.type], x, cy - 1, 14, faction.dark);
+  // Own unit that can still act: bright ring
+  if (unit.owner === 0 && !unit.moved && !unit.attacked) {
+    ctx.beginPath();
+    ctx.arc(x, cy - 0.5, 14.5, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+  // Health bar
+  const ratio = Math.max(0, unit.hp / unit.maxHp);
+  const bw = 24, bx = x - bw / 2, by = y + 3;
+  ctx.fillStyle = 'rgba(0,0,0,0.7)';
+  ctx.fillRect(bx - 1, by - 1, bw + 2, 5);
+  ctx.fillStyle = ratio > 0.6 ? '#34d399' : (ratio > 0.3 ? '#fbbf24' : '#f87171');
+  ctx.fillRect(bx, by, bw * ratio, 3);
+  ctx.restore();
 }

@@ -34,7 +34,7 @@ function endTurn() {
   renderSelectionPanel();
   saveGame();
   if (state.gameOver) showGameOver();
-  else showToast(`Turn ${state.turn}`);
+  else showTurnBanner(state.turn);
 }
 
 document.getElementById('btn-end-turn').onclick = endTurn;
@@ -118,7 +118,7 @@ function checkVictory() {
     if (p.alive && !state.cities.some(c => c.owner === p.id)) {
       p.alive = false;
       state.units = state.units.filter(u => u.owner !== p.id);
-      if (p.id !== 0) showToast(`⚔️ ${p.faction.name} has been eliminated!`);
+      if (p.id !== 0) showToast(`${p.faction.name} has been eliminated!`, 'skull');
     }
   });
   if (!state.players[0].alive) state.gameOver = 'defeat';

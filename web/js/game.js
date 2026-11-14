@@ -10,7 +10,6 @@ function spawnUnit(ownerId, typeKey, x, y) {
     owner: ownerId,
     type: typeKey,
     name: spec.name,
-    icon: spec.icon,
     x, y,
     hp: spec.hp,
     maxHp: spec.maxHp,
@@ -77,6 +76,7 @@ function foundCity(unit) {
     name, x: unit.x, y: unit.y, owner: unit.owner, level: 1, pop: 0, maxPop: 2, isCapital: false
   });
   claimTerritory(unit.owner, unit.x, unit.y);
+  animateCapture(unit.x, unit.y, state.players[unit.owner].faction.color);
   unit.moved = true;
   unit.attacked = true;
   revealFog(0);
@@ -87,10 +87,11 @@ function captureCity(unit, city) {
   const previous = city.owner;
   city.owner = unit.owner;
   claimTerritory(unit.owner, city.x, city.y);
+  animateCapture(city.x, city.y, state.players[unit.owner].faction.color);
   unit.moved = true;
   unit.attacked = true;
   revealFog(0);
-  if (previous === 0) showToast(`💥 ${state.players[unit.owner].faction.name} captured ${city.name}!`);
+  if (previous === 0) showToast(`${state.players[unit.owner].faction.name} captured ${city.name}!`, 'castle');
   checkVictory();
 }
 
@@ -114,7 +115,10 @@ function calculateIncome(playerId) {
 function updateHUD() {
   const human = state.players[0];
   const humanCities = state.cities.filter(c => c.owner === 0);
-  document.getElementById('hud-faction').textContent = `👑 ${human.faction.name}`;
+  document.getElementById('hud-faction').textContent = human.faction.name;
+  const realm = document.getElementById('hud-realm');
+  realm.style.setProperty('--realm', human.faction.color);
+  realm.style.setProperty('--realm-dark', human.faction.dark);
   document.getElementById('hud-gold').textContent = human.gold;
   document.getElementById('hud-income').textContent = calculateIncome(0);
   document.getElementById('hud-turn').textContent = state.turn;
@@ -194,6 +198,7 @@ function computeUnitActions(unit) {
 }
 
 function moveUnit(unit, nx, ny) {
+  animateMove(unit, unit.x, unit.y);
   unit.x = nx;
   unit.y = ny;
   unit.moved = true;
@@ -221,12 +226,14 @@ function attackTile(attacker, tx, ty) {
 
   const dmgToDef = Math.max(1, Math.round((attacker.atk * (attacker.hp / attacker.maxHp)) * 2.4 - defender.def * terrainBonus * 0.6));
   defender.hp -= dmgToDef;
+  animateAttack(attacker, tx, ty, dmgToDef);
   attacker.attacked = true;
   attacker.moved = true;
 
   if (defender.hp <= 0) {
     state.units = state.units.filter(u => u.id !== defender.id);
     if (attacker.range === 1) {
+      animateMove(attacker, attacker.x, attacker.y);
       attacker.x = tx;
       attacker.y = ty;
     }
@@ -252,6 +259,7 @@ function attackTile(attacker, tx, ty) {
 function renderSelectionPanel() {
   requestRender();
   const panel = document.getElementById('selection-panel');
+  const badgeEl = document.getElementById('sel-badge');
   const titleEl = document.getElementById('sel-title');
   const coordsEl = document.getElementById('sel-coords');
   const descEl = document.getElementById('sel-desc');
@@ -270,10 +278,17 @@ function renderSelectionPanel() {
   const city = getCityAt(t.x, t.y);
   coordsEl.textContent = `(${t.x}, ${t.y})`;
 
-  const addButton = (label, onClick, { gold = false, disabled = false } = {}) => {
+  const setBadge = (iconName, faction) => {
+    badgeEl.innerHTML = icon(iconName);
+    badgeEl.style.setProperty('--realm', faction ? faction.color : '#334155');
+    badgeEl.style.setProperty('--realm-dark', faction ? faction.dark : '#e2e8f0');
+  };
+  const stat = (iconName, text) => `<span class="sel-stat">${icon(iconName)}${text}</span>`;
+
+  const addButton = (iconName, label, cost, onClick, { gold = false, disabled = false } = {}) => {
     const btn = document.createElement('button');
     btn.className = 'act-btn' + (gold ? ' gold' : '');
-    btn.textContent = label;
+    btn.innerHTML = `${icon(iconName)}<span>${label}</span>${cost !== null ? `<span class="cost">${icon('gold')}${cost}</span>` : ''}`;
     btn.disabled = disabled;
     btn.onclick = () => {
       onClick();
@@ -286,32 +301,36 @@ function renderSelectionPanel() {
   };
 
   if (unit) {
-    const ownerName = state.players[unit.owner].faction.name;
-    titleEl.textContent = `${unit.icon} ${unit.name} (${ownerName})`;
-    const status = unit.owner === 0 ? (unit.moved && unit.attacked ? ' • Done' : (unit.moved ? ' • Moved' : ' • Ready')) : '';
-    descEl.textContent = `HP: ${unit.hp}/${unit.maxHp} • ATK: ${unit.atk} • DEF: ${unit.def} • RNG: ${unit.range}${status}`;
+    const faction = state.players[unit.owner].faction;
+    setBadge(UNIT_ICON[unit.type], faction);
+    titleEl.textContent = `${unit.name} · ${faction.name}`;
+    const status = unit.owner === 0 ? (unit.moved && unit.attacked ? 'Done' : (unit.moved ? 'Moved' : 'Ready')) : '';
+    descEl.innerHTML = stat('heart', `${unit.hp}/${unit.maxHp}`) + stat('warrior', unit.atk) + stat('shield', unit.def) +
+      stat('range', unit.range) + (status ? `<span class="sel-status ${status.toLowerCase()}">${status}</span>` : '');
 
     // Found a city on a village, or capture an enemy city. Like Polytopia,
     // the unit must start its turn on the tile (it can't move and capture together).
     if (unit.owner === 0 && !unit.moved && !unit.attacked) {
       if (t.hasVillage) {
-        addButton('🚩 Found City', () => { foundCity(unit); showToast('New City established!'); }, { gold: true });
+        addButton('flag', 'Found City', null, () => { foundCity(unit); showToast('New City established!'); }, { gold: true });
       } else if (city && city.owner !== 0) {
-        addButton('👑 Capture City', () => { const n = city.name; captureCity(unit, city); showToast(`Captured ${n}!`); }, { gold: true });
+        addButton('crown', 'Capture City', null, () => { const n = city.name; captureCity(unit, city); showToast(`Captured ${n}!`); }, { gold: true });
       }
     } else if (unit.owner === 0 && (t.hasVillage || (city && city.owner !== 0))) {
-      descEl.textContent += ' • Capture available next turn';
+      descEl.innerHTML += '<div class="sel-hint">Capture available next turn</div>';
     }
   } else if (city) {
-    const ownerName = state.players[city.owner].faction.name;
-    titleEl.textContent = `🏰 ${city.name}`;
-    descEl.textContent = `Owner: ${ownerName} • Level ${city.level} • Pop ${city.pop}/${city.maxPop} • +${city.level + (city.isCapital ? 1 : 0)}💰/turn`;
+    const faction = state.players[city.owner].faction;
+    setBadge(city.isCapital ? 'crown' : 'castle', faction);
+    titleEl.textContent = city.name;
+    descEl.innerHTML = `<span class="sel-stat">${faction.name}</span>` + stat('castle', `Level ${city.level}`) +
+      stat('farm', `${city.pop}/${city.maxPop}`) + stat('gold', `+${city.level + (city.isCapital ? 1 : 0)}/turn`);
 
     if (city.owner === 0) {
       ['warrior', 'archer', 'rider', 'knight'].forEach(typeKey => {
         const spec = UNIT_TYPES[typeKey];
         const cost = unitCost(0, typeKey);
-        addButton(`${spec.icon} ${spec.name} (${cost}💰)`, () => {
+        addButton(UNIT_ICON[typeKey], spec.name, cost, () => {
           state.players[0].gold -= cost;
           spawnUnit(0, typeKey, city.x, city.y);
           state.selectedUnit = getUnitAt(city.x, city.y);
@@ -322,7 +341,9 @@ function renderSelectionPanel() {
     }
   } else {
     const terrainLabel = t.terrain.charAt(0).toUpperCase() + t.terrain.slice(1);
-    titleEl.textContent = `${terrainLabel}${t.hasGold ? ' (Gold Ore ✨)' : ''}${t.hasVillage ? ' (Village 🏘️)' : ''}`;
+    const terrainIcon = { water: 'water', forest: 'tree', mountain: 'mountain' }[t.terrain] || 'map';
+    setBadge(t.hasVillage ? 'village' : (t.hasGold ? 'gold' : (t.farm ? 'farm' : terrainIcon)), t.owner !== null ? state.players[t.owner].faction : null);
+    titleEl.textContent = `${terrainLabel}${t.hasGold ? ' · Gold Ore' : ''}${t.hasVillage ? ' · Village' : ''}`;
     descEl.textContent = t.hasGold
       ? 'Rich gold vein! Mine for +4 Gold & +2 City Pop.'
       : (t.terrain === TERRAIN.FOREST ? 'Dense woodland. Harvest for +1 City Pop.'
@@ -332,7 +353,7 @@ function renderSelectionPanel() {
     // Harvest Gold Ore, Forest or a Plains Farm inside your borders
     const h = harvestOption(t);
     if (t.owner === 0 && h) {
-      addButton(`${h.label} (${h.cost}💰)`, () => { harvestTile(0, t); showToast(h.done); },
+      addButton(h.icon, h.label, h.cost, () => { harvestTile(0, t); showToast(h.done); },
         { gold: true, disabled: state.players[0].gold < h.cost });
     }
   }
@@ -341,9 +362,9 @@ function renderSelectionPanel() {
 // What can be harvested on a tile (null if nothing). Shared by player and AI.
 function harvestOption(t) {
   if (getCityAt(t.x, t.y) || t.hasVillage) return null;
-  if (t.hasGold) return { cost: 2, pop: 2, label: '⛏️ Mine Gold', done: 'Gold Ore mined!' };
-  if (t.terrain === TERRAIN.FOREST) return { cost: 1, pop: 1, label: '🪓 Harvest Timber', done: 'Timber harvested!' };
-  if (t.terrain === TERRAIN.PLAINS && !t.farm) return { cost: 2, pop: 1, label: '🌾 Build Farm', done: 'Farm built!' };
+  if (t.hasGold) return { cost: 2, pop: 2, icon: 'pick', label: 'Mine Gold', done: 'Gold Ore mined!' };
+  if (t.terrain === TERRAIN.FOREST) return { cost: 1, pop: 1, icon: 'axe', label: 'Harvest Timber', done: 'Timber harvested!' };
+  if (t.terrain === TERRAIN.PLAINS && !t.farm) return { cost: 2, pop: 1, icon: 'farm', label: 'Build Farm', done: 'Farm built!' };
   return null;
 }
 

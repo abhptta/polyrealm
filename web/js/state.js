@@ -23,9 +23,10 @@ let state = {
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
-function showToast(msg) {
+function showToast(msg, iconName) {
   const el = document.getElementById('toast');
   el.textContent = msg;
+  if (iconName) el.insertAdjacentHTML('afterbegin', icon(iconName));
   el.style.opacity = '1';
   clearTimeout(el._timer);
   el._timer = setTimeout(() => { el.style.opacity = '0'; }, 2400);
@@ -36,12 +37,14 @@ const factionGrid = document.getElementById('faction-grid');
 FACTIONS.forEach(f => {
   const card = document.createElement('div');
   card.className = 'faction-card' + (f.id === selectedFactionId ? ' selected' : '');
+  card.style.setProperty('--realm', f.color);
+  card.style.setProperty('--realm-dark', f.dark);
   card.innerHTML = `
-    <div class="faction-header">
-      <span class="faction-dot" style="background:${f.color}; box-shadow:0 0 8px ${f.color};"></span>
-      <span>${f.name}</span>
+    <span class="realm-crest">${icon(UNIT_ICON[f.startUnit])}</span>
+    <div>
+      <div class="faction-header">${f.name}</div>
+      <div class="faction-desc">${f.bonus}</div>
     </div>
-    <div class="faction-desc">${f.bonus}</div>
   `;
   card.onclick = () => {
     selectedFactionId = f.id;

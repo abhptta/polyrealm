@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#050507" />
+  <meta name="theme-color" content="#0b0e16" />
+  <meta name="color-scheme" content="dark" />
   <link rel="icon" href="icon.png" />
   <link rel="apple-touch-icon" href="icon.png" />
   <link rel="manifest" href="manifest.json" />
@@ -13,100 +14,112 @@
 </head>
 <body>
 
-  <!-- Launcher Card Screen -->
+  <!-- Launcher -->
   <div id="launcher-screen">
     <div class="app-card">
-      <div class="app-card-header">
-        <div class="app-icon-badge">&lt;&gt;</div>
-        <div class="app-title">PolyRealm 2.5D</div>
-      </div>
-      <div class="app-card-footer">
-        <div class="app-timestamp" id="launcher-status">New campaign</div>
-        <div class="launcher-buttons">
-          <button class="open-btn secondary" id="btn-continue" style="display:none">Continue</button>
-          <button class="open-btn" id="btn-open-launcher">Open</button>
-        </div>
+      <img class="app-icon" src="icon.png" alt="" />
+      <div class="app-title">PolyRealm</div>
+      <div class="app-subtitle">2.5D realm strategy</div>
+      <div class="app-status" id="launcher-status">New campaign</div>
+      <div class="launcher-buttons">
+        <button class="btn btn-primary" id="btn-continue" style="display:none"><i data-icon="play"></i>Continue</button>
+        <button class="btn" id="btn-open-launcher">Open</button>
       </div>
     </div>
   </div>
 
-  <!-- Faction & Map Selection Modal -->
+  <!-- Campaign setup -->
   <div id="setup-screen">
     <div class="setup-container">
       <div class="setup-title">
         <span>Campaign Setup</span>
-        <button class="hud-btn" id="btn-setup-cancel" style="display:none">✕ Back to game</button>
+        <button class="btn btn-ghost btn-small" id="btn-setup-cancel" style="display:none"><i data-icon="close"></i>Back to game</button>
       </div>
 
       <div>
-        <div class="section-label">1. Select Your Realm</div>
+        <div class="section-label">1 · Choose your realm</div>
         <div class="faction-grid" id="faction-grid"></div>
       </div>
 
       <div>
-        <div class="section-label">2. Select World Map</div>
+        <div class="section-label">2 · Choose the world</div>
         <div class="map-grid" id="map-grid">
           <div class="map-card selected" data-map="sw_mountains">
-            <div class="map-title">🏔️ Southwest Mountains (30×30)</div>
-            <div class="map-sub">Pre-made 30×30 realm. 50% mountain gold ore. Only Mordor &amp; Dwarves spawn in mountains.</div>
+            <div class="map-icon"><i data-icon="mountain"></i></div>
+            <div>
+              <div class="map-title">Southwest Mountains <span class="chip">30×30</span></div>
+              <div class="map-sub">Pre-made realm. 50% of mountains hold gold ore. Only Mordor &amp; Dwarves spawn in mountains.</div>
+            </div>
           </div>
           <div class="map-card" data-map="continental">
-            <div class="map-title">🌍 Continental Pangaea (24×24)</div>
-            <div class="map-sub">Low sea level, vast connected continents, landlocked Mordor spawns.</div>
+            <div class="map-icon"><i data-icon="map"></i></div>
+            <div>
+              <div class="map-title">Continental Pangaea <span class="chip">24×24</span></div>
+              <div class="map-sub">Low sea level, vast connected continents, landlocked Mordor spawns.</div>
+            </div>
           </div>
         </div>
       </div>
 
-      <button class="start-game-btn" id="btn-start-battle">Launch Campaign</button>
+      <button class="btn btn-primary btn-large" id="btn-start-battle"><i data-icon="flag"></i>Launch Campaign</button>
     </div>
   </div>
 
-  <!-- In-Game HUD -->
+  <!-- In-game HUD -->
   <div id="hud">
     <div class="hud-top">
-      <div class="stat-pill-group">
-        <div class="stat-pill" id="hud-faction">👑 Gondor</div>
-        <div class="stat-pill">💰 <span id="hud-gold">10</span> (+<span id="hud-income">2</span>)</div>
-        <div class="stat-pill">⏳ Turn <span id="hud-turn">1</span></div>
-        <div class="stat-pill">🏰 Cities <span id="hud-cities">1</span></div>
+      <div class="realm-chip" id="hud-realm"><span class="realm-crest"><i data-icon="crown"></i></span><span id="hud-faction">Gondor</span></div>
+      <div class="stats">
+        <div class="stat" title="Gold (+income per turn)"><i data-icon="gold" class="ic-gold"></i><b id="hud-gold">10</b><small>+<span id="hud-income">2</span></small></div>
+        <div class="stat" title="Turn"><i data-icon="turn"></i><b id="hud-turn">1</b></div>
+        <div class="stat" title="Cities"><i data-icon="castle"></i><b id="hud-cities">1</b></div>
       </div>
-      <div class="stat-pill-group">
-        <button class="hud-btn" id="btn-center">🎯 Capital</button>
-        <button class="hud-btn" id="btn-menu">⚙️ Menu</button>
-      </div>
+      <button class="icon-btn" id="btn-menu" aria-label="Menu"><i data-icon="menu"></i></button>
     </div>
 
     <div class="hud-bottom">
       <div class="selection-panel" id="selection-panel">
         <div class="sel-header">
-          <span id="sel-title">Tile Info</span>
-          <span id="sel-coords" style="font-size:11px; color:#9ca3af;">(0,0)</span>
+          <span class="sel-badge" id="sel-badge"></span>
+          <div class="sel-heading">
+            <div id="sel-title">Tile Info</div>
+            <div class="sel-coords" id="sel-coords">(0,0)</div>
+          </div>
         </div>
         <div class="sel-meta" id="sel-desc">Select a unit or city to issue orders.</div>
         <div class="action-row" id="sel-actions"></div>
       </div>
-      <button class="end-turn-btn" id="btn-end-turn">End Turn ➔</button>
+      <div class="action-bar">
+        <button class="icon-btn" id="btn-center" aria-label="Centre on capital"><i data-icon="target"></i></button>
+        <button class="icon-btn" id="btn-feedback" aria-label="Send feedback"><i data-icon="feedback"></i></button>
+        <button class="end-turn-btn" id="btn-end-turn"><span>End Turn</span><i data-icon="endTurn"></i></button>
+      </div>
     </div>
   </div>
 
-  <!-- Game Over Overlay -->
+  <!-- Game over -->
   <div id="gameover-screen">
     <div class="setup-container gameover-card">
+      <div class="gameover-emblem" id="gameover-emblem"></div>
       <div class="gameover-title" id="gameover-title">Victory!</div>
       <div class="sel-meta" id="gameover-desc"></div>
-      <button class="start-game-btn" id="btn-play-again">Play Again</button>
-      <button class="hud-btn" id="btn-view-map">View Map</button>
+      <div class="gameover-stats" id="gameover-stats"></div>
+      <button class="btn btn-primary btn-large" id="btn-play-again"><i data-icon="flag"></i>Play Again</button>
+      <button class="btn btn-ghost" id="btn-view-map"><i data-icon="map"></i>View Map</button>
     </div>
   </div>
 
+  <div id="turn-banner"><small>Turn</small><b id="turn-banner-num">1</b></div>
   <div class="toast" id="toast"></div>
   <canvas id="gameCanvas"></canvas>
   <script src="js/config.js"></script>
+  <script src="js/icons.js"></script>
   <script src="js/state.js"></script>
   <script src="js/map.js"></script>
   <script src="js/game.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/render.js"></script>
+  <script src="js/anim.js"></script>
   <script src="js/input.js"></script>
   <script src="js/save.js"></script>
   <script src="js/main.js"></script>
