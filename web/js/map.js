@@ -73,7 +73,12 @@ function initGame() {
       let hasGold = false;
       const hasVillage = false;
 
-      if (isSWMountains) {
+      if (selectedMapMode === 'archipelago') {
+        // Islands: a high sea level on a finer pattern
+        const isle = smoothNoise(x * 0.24, y * 0.24, seed) * 0.75 + smoothNoise(x * 0.5, y * 0.5, seed + 9) * 0.25;
+        if (isle < 0.5) terrain = TERRAIN.WATER;
+        else if (isle > 0.8) { terrain = TERRAIN.MOUNTAIN; hasGold = Math.random() < 0.4; } else if (isle > 0.66) terrain = TERRAIN.FOREST;
+      } else if (isSWMountains) {
         // Southwest quadrant (low x, high y in isometric screen space -> x < N*0.52 && y > N*0.45)
         const inSWZone = (x < N * 0.55 && y > N * 0.42);
         if (inSWZone && elev > 0.36) {
@@ -117,7 +122,9 @@ function initGame() {
     state.map.push(row);
   }
 
+  if (state.mapMode === 'archipelago') carveChannels(N, state.players.length, seed);
   // Spawn Capitals according to Faction & Terrain Rules
+  landCache = null; // landmasses of the new terrain
   const usedCoords = [];
   state.players.forEach((p, idx) => {
     const spawn = findSpawnTile(p.faction, N, isSWMountains, usedCoords);
@@ -131,6 +138,7 @@ function initGame() {
     // Rule: When a person (or AI) chooses Mordor, there is NEVER a sea near it
     if (p.faction.id === 'mordor') {
       enforceLandlockedMordor(spawn.x, spawn.y, N);
+      landCache = null;
     }
 
     // Create Capital City
@@ -146,11 +154,22 @@ function initGame() {
       isCapital: true
     });
 
+    if (state.mapMode === 'archipelago') { carveChannels(N, state.players.length, seed); landCache = null; } // Mordor's dry land must not bridge the sea
     claimTerritory(p.id, spawn.x, spawn.y);
 
     // Spawn Starting Vanguard Unit
     spawnUnit(p.id, p.faction.startUnit, spawn.x, spawn.y);
   });
+
+  // Fish shoals on some coastal water
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const t = state.map[y][x];
+      if (t.terrain !== TERRAIN.WATER) continue;
+      const coastal = [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => inBounds(x + dx, y + dy) && state.map[y + dy][x + dx].terrain !== TERRAIN.WATER);
+      if (coastal && Math.random() < 0.2) t.fish = true;
+    }
+  }
 
   // Scatter Neutral Villages on Land
   for (let y = 2; y < N - 2; y++) {
@@ -210,6 +229,13 @@ function findSpawnTile(faction, N, isSWMountains, usedCoords) {
     if (minDist < Math.floor(N * 0.35)) continue;
 
     let score = minDist * 2;
+    if (state.mapMode === 'archipelago') {
+      // Each realm on its own island, big enough to grow on
+      const isle = landmass(x, y);
+      const size = landCache.ids.reduce((n, id) => n + (id === isle ? 1 : 0), 0);
+      if (size < 12) continue;
+      if (usedCoords.some(c => landmass(c.x, c.y) === isle)) continue;
+    }
     if (isMountainFaction && nearMountains) score += 40;
     if (faction.id === 'mordor') {
       const waterCount = countAdjacentTerrain(x, y, TERRAIN.WATER, 4);
@@ -232,6 +258,25 @@ function findSpawnTile(faction, N, isSWMountains, usedCoords) {
     }
   }
   return best;
+}
+
+// Shattered Isles: sea channels (2 tiles wide, slightly wavy) cut the map into one
+// region per realm, so every realm starts on its own island
+function carveChannels(N, realms, seed) {
+  const cols = realms <= 4 ? 2 : 3, rows = realms <= 2 ? 1 : 2;
+  const wet = (x, y) => {
+    if (!inBounds(x, y) || getCityAt(x, y)) return;
+    const t = state.map[y][x];
+    t.terrain = TERRAIN.WATER; t.hasGold = false; t.hasVillage = false;
+  };
+  for (let i = 1; i < cols; i++) {
+    const cx = Math.round((N * i) / cols);
+    for (let y = 0; y < N; y++) { const x = cx + Math.round(Math.sin(y * 0.45 + seed) * 1.2); wet(x - 1, y); wet(x, y); }
+  }
+  for (let j = 1; j < rows; j++) {
+    const cy = Math.round((N * j) / rows);
+    for (let x = 0; x < N; x++) { const y = cy + Math.round(Math.sin(x * 0.45 + seed * 2) * 1.2); wet(x, y - 1); wet(x, y); }
+  }
 }
 
 // Guarantees zero water tiles anywhere near Mordor's domain

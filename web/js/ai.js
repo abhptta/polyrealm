@@ -125,20 +125,23 @@ function runAITurn(pid) {
     const choice = aiPickUnit(pid, city);
     if (!choice) return;
     const cost = unitCost(pid, choice);
-    if (player.gold >= cost) {
+    const at = choice === 'warship' ? harbourFor(city) : city;
+    if (at && player.gold >= cost) {
       player.gold -= cost;
-      spawnUnit(pid, choice, city.x, city.y);
+      spawnUnit(pid, choice, at.x, at.y);
       unitBudget--;
     }
   });
 
   aiResearch(pid);
+  if (aiWantsSea(pid)) aiBuildHarbour(pid);
 
   // Spend spare gold growing cities: best harvest in our territory (gold ore first)
   if (player.gold >= 6) {
     let best = null;
     state.map.forEach(row => row.forEach(t => {
       const h = t.owner === pid && harvestOption(t, pid);
+      if (h && h.harbour) return; // harbours are built on purpose (aiBuildHarbour), not as growth
       if (h && (!best || h.pop > best.h.pop)) best = { t, h };
     }));
     if (best) harvestTile(pid, best.t);
@@ -150,7 +153,7 @@ function runAITurn(pid) {
   // Scouts: the fastest one or two units explore while unseen land is left
   const claimed = [];
   const scouts = new Set(aiFrontier(pid, myCities[0] || mine[0] || { x: 0, y: 0 })
-    ? [...mine].filter(u => !hasSkill(u, 'siege')).sort((a, b) => b.move - a.move || a.id.localeCompare(b.id)).slice(0, D.scouts + (myCities.length >= 3 ? 1 : 0))
+    ? [...mine].filter(u => !hasSkill(u, 'siege') && !afloat(u)).sort((a, b) => b.move - a.move || a.id.localeCompare(b.id)).slice(0, D.scouts + (myCities.length >= 3 ? 1 : 0))
     : []);
   mine.forEach(unit => {
     if (!state.units.includes(unit) || state.gameOver) return; // died earlier this turn
@@ -165,9 +168,11 @@ function runAITurn(pid) {
     if (D.retreat && aiRetreat(unit)) return;
     if (D.defend && aiDefend(unit, guarded)) return;
 
-    if (scouts.has(unit) && !enemiesOf(pid).some(e => chebyshev(e.x, e.y, unit.x, unit.y) <= 2)) {
+    // Scouts explore, unless an enemy or a village or ruin is within 2 tiles (take that first)
+    const nearbyPrize = () => { for (let y = unit.y - 2; y <= unit.y + 2; y++) for (let x = unit.x - 2; x <= unit.x + 2; x++) if (inBounds(x, y) && (state.map[y][x].hasVillage || state.map[y][x].ruins)) return true; return false; };
+    if (scouts.has(unit) && !enemiesOf(pid).some(e => chebyshev(e.x, e.y, unit.x, unit.y) <= 2) && !nearbyPrize()) {
       const spot = aiFrontier(pid, unit, claimed);
-      if (spot) { claimed.push(spot); aiStepToward(unit, spot); return; }
+      if (spot) { claimed.push(spot); aiMoveToward(unit, spot); return; }
     }
 
     // Move toward the nearest known village or ruin, known enemy city or visible
@@ -188,22 +193,37 @@ function runAITurn(pid) {
     }
 
     const dist = (a, b) => chebyshev(a.x, a.y, b.x, b.y);
-    // Hard rivals treat the player's things as closer than they are (they hunt you)
-    const score = t => dist(t, unit) - (D.huntHuman && isHuman(t.owner) ? 3 : 0);
+    // Hard rivals treat the player's things as closer than they are (they hunt you).
+    // Goals across the sea count as farther: they need a boat.
+    const score = t => dist(t, unit) - (D.huntHuman && isHuman(t.owner) ? 3 : 0) + (needsSea(unit, t) ? 8 : 0);
     const goal = targets.reduce((best, t) => (score(t) < score(best) ? t : best));
-    const options = getReachableTiles(unit);
-    if (options.length === 0) return;
-    const step = options.reduce((best, t) => (dist(t, goal) < dist(best, goal) ? t : best));
-    if (dist(step, goal) < dist(unit, goal)) {
-      moveUnit(unit, step.x, step.y);
-      aiAttack(unit);
-    }
+    aiMoveToward(unit, goal);
   });
 }
 
+// Toward a goal by land, or by sea when it lies across the water
+function aiMoveToward(unit, goal) {
+  if (hasSkill(unit, 'naval') || unit.land || needsSea(unit, goal)) {
+    if (aiNavalStep(unit, goal)) return true;
+  }
+  return aiStepToward(unit, goal);
+}
+
+// Does this realm want boats? Yes when its own land is fully explored, or a
+// known enemy city or village lies on another landmass than all its cities.
+function aiWantsSea(pid) {
+  const homes = new Set(state.cities.filter(c => c.owner === pid).map(c => landmass(c.x, c.y)));
+  if (!homes.size) return false;
+  const across = t => !homes.has(landmass(t.x, t.y));
+  if (state.cities.some(c => c.owner !== pid && aiKnows(pid, c.x, c.y) && across(c))) return true;
+  const f = aiFrontier(pid, state.cities.find(c => c.owner === pid));
+  return !!f && across(f);
+}
+
 // One move toward a spot, then attack if something is in range
-function aiStepToward(unit, goal) {
-  const options = getReachableTiles(unit);
+function aiStepToward(unit, goal, board = false) {
+  // Land units only board a boat on purpose (aiNavalStep), never by wandering onto a harbour
+  const options = getReachableTiles(unit).filter(t => board || afloat(unit) || hasSkill(unit, 'fly') || !isWater(t.x, t.y));
   if (!options.length) return false;
   const dist = t => chebyshev(t.x, t.y, goal.x, goal.y);
   const step = options.reduce((best, t) => (dist(t) < dist(best) ? t : best));
@@ -269,7 +289,8 @@ function aiPickUnit(pid, city) {
     warrior: 3, archer: 2, rider: 2,
     knight: gold >= 5 ? D.knightChance * 6 : 0,
     spartan: threatened ? 4 : 1,
-    catapult: siegeTarget && !threatened ? 2 : 0.3
+    catapult: siegeTarget && !threatened ? 2 : 0.3,
+    warship: harbourFor(city) ? (aiWantsSea(pid) ? 2 : 0.4) : 0
   };
   const options = Object.keys(weights).filter(t => canTrain(pid, t) && gold >= unitCost(pid, t) && weights[t] > 0);
   if (!options.length) return null;
@@ -296,13 +317,14 @@ function aiPlanResearch(pid) {
   const value = id => {
     const t = TECHS[id];
     let v = 0;
-    if (t.unit) v += { rider: 2, archer: 2, knight: 4, spartan: 4, dragon: 6, catapult: 3 }[t.unit] || 2;
+    if (t.unit) v += { rider: 2, archer: 2, knight: 4, spartan: 4, dragon: 6, catapult: 3, warship: 1 }[t.unit] || 2;
     if (id === 'phalanx' && foeRiders >= 2) v += 3;                       // shield wall against cavalry
     if (id === 'masonry' && threatened) v += 4;                           // walls when under pressure
     if (id === 'farming') v += Math.min(3, mine.filter(t => t.terrain === TERRAIN.PLAINS && !t.farm).length / 2);
     if (id === 'mining') v += Math.min(4, mine.filter(t => t.hasGold).length * 2);
     if (id === 'forestry') v += Math.min(3, mine.filter(t => t.terrain === TERRAIN.FOREST).length / 2) + (threatened ? 1 : 0);
     if (id === 'bronzework') v += 2;
+    if (id === 'seafaring') v += aiWantsSea(pid) ? 5 : (mine.some(t => t.terrain === TERRAIN.WATER) ? 1 : 0);
     return v - techCost(pid, id) / 6; // cheaper is better at equal value
   };
   return options.reduce((a, b) => (value(b) > value(a) ? b : a));

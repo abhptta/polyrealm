@@ -89,7 +89,9 @@ const UNIT_TYPES = {
   // Rare flyer: crosses water and mountains, fire breath at range 2 also scorches enemies next to the target
   dragon:  { name: 'Dragon',  cost: 14, hp: 20, maxHp: 20, atk: 4, def: 2, move: 3, range: 2, skills: ['fly', 'splash'] },
   // Siege engine: hurls stones 3 tiles; +50% damage against units standing in a city, fragile up close
-  catapult:{ name: 'Catapult', cost: 7, hp: 10, maxHp: 10, atk: 3, def: 1, move: 1, range: 3, skills: ['siege'] }
+  catapult:{ name: 'Catapult', cost: 7, hp: 10, maxHp: 10, atk: 3, def: 1, move: 1, range: 3, skills: ['siege'] },
+  // Warship: launched at a harbour, never leaves the water; range 2 reaches the coast
+  warship: { name: 'Warship', cost: 8, hp: 12, maxHp: 12, atk: 3, def: 2, move: 2, range: 2, skills: ['naval'] }
 };
 // Units a realm can field: each city supports (its level + 1). Free units from ruins
 // and rewards may go over the cap; training stops until the army shrinks.
@@ -104,9 +106,9 @@ const DIFFICULTY = {
   easy:   { label: 'Easy',   income: -1, budget: 1, scouts: 1, calmTurns: 25, huntHuman: false, knightChance: 0.15, defend: false, focus: false, retreat: false, plan: false,
     research: ['farming', 'mining', 'archery', 'forestry', 'riding', 'masonry'] },
   normal: { label: 'Normal', income: 0,  budget: 2, scouts: 1, calmTurns: 0,  huntHuman: false, knightChance: 0.4, defend: true, focus: true, retreat: false, plan: false,
-    research: ['mining', 'farming', 'riding', 'archery', 'chivalry', 'forestry', 'bronzework', 'masonry', 'phalanx', 'siegecraft', 'dragonlore'] },
+    research: ['mining', 'farming', 'riding', 'archery', 'chivalry', 'forestry', 'bronzework', 'masonry', 'phalanx', 'siegecraft', 'seafaring', 'dragonlore'] },
   hard:   { label: 'Hard',   income: 2,  budget: 3, scouts: 2, calmTurns: 0,  huntHuman: true,  knightChance: 0.55, defend: true, focus: true, retreat: true, plan: true,
-    research: ['riding', 'mining', 'chivalry', 'bronzework', 'phalanx', 'dragonlore', 'farming', 'masonry', 'siegecraft', 'archery', 'forestry'] }
+    research: ['riding', 'mining', 'chivalry', 'bronzework', 'phalanx', 'dragonlore', 'farming', 'masonry', 'siegecraft', 'archery', 'forestry', 'seafaring'] }
 };
 
 // Per-game settings stored in the save. New games start on Easy so beginners can win.
@@ -114,7 +116,7 @@ const DEFAULT_SETTINGS = { difficulty: 'easy', mode: 'domination', opponents: 3,
 
 // Board size per map and size choice. Medium is the concept's size for each map
 // (Southwest Mountains 30×30); Small and Large are setup options.
-const MAP_SIZES = { sw_mountains: { s: 22, m: 30, l: 36 }, continental: { s: 18, m: 24, l: 32 } };
+const MAP_SIZES = { sw_mountains: { s: 22, m: 30, l: 36 }, continental: { s: 18, m: 24, l: 32 }, archipelago: { s: 20, m: 24, l: 30 } };
 
 const TERRAIN = {
   WATER: 'water',

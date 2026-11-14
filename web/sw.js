@@ -18,6 +18,7 @@ const SHELL = [
   'js/map.js',
   'js/game.js',
   'js/vision.js',
+  'js/naval.js',
   'js/panel.js',
   'js/tech.js',
   'js/rewards.js',

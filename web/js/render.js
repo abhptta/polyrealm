@@ -236,7 +236,11 @@ function drawTerrain(x, y, tile, px, cy) {
   }
   const style = TERRAIN_STYLE[tile.terrain] || TERRAIN_STYLE.plains;
   drawTile(px, cy, style, tile.farm ? FARM_TOP : style.top[v % 3]);
-  if (tile.terrain === TERRAIN.WATER) drawWaves(px, cy, v);
+  if (tile.terrain === TERRAIN.WATER) {
+    drawWaves(px, cy, v);
+    if (tile.fish) drawFish(px, cy, v);
+    if (tile.harbour) drawHarbour(px, cy);
+  }
   if (tile.terrain === TERRAIN.FOREST) {
     drawTree(px - 9, cy - 1, 1);
     drawTree(px + 9, cy + 1, 0.9);
@@ -281,7 +285,7 @@ function terrainSignature() {
   let h = state.gridSize;
   for (const row of state.map) {
     for (const t of row) {
-      const bits = (t.explored ? 1 : 0) | (t.farm ? 2 : 0) | (t.hasGold ? 4 : 0) | (t.hasVillage ? 8 : 0) | (t.ruins ? 16 : 0);
+      const bits = (t.explored ? 1 : 0) | (t.farm ? 2 : 0) | (t.hasGold ? 4 : 0) | (t.hasVillage ? 8 : 0) | (t.ruins ? 16 : 0) | (t.fish ? 32 : 0) | (t.harbour ? 64 : 0);
       h = (Math.imul(h, 31) + bits * 7 + t.terrain.length + t.terrain.charCodeAt(0) + (t.owner === null ? 0 : t.owner + 1) * 977) | 0;
     }
   }
@@ -570,7 +574,8 @@ function drawUnit(x, y, unit, faction) {
   x += lunge.x; y += lunge.y;
   ctx.save();
   if (done) ctx.globalAlpha = 0.65;
-  if (unit.type === 'spartan' || unit.type === 'dragon' || unit.type === 'catapult') {
+  if (unit.land) drawHull(x, y, faction, 1); // aboard a boat: the token rides in a hull
+  if (!unit.land && (unit.type === 'spartan' || unit.type === 'dragon' || unit.type === 'catapult' || unit.type === 'warship')) {
     drawEliteUnit(x, y, unit, faction);
     ctx.restore();
     return;
@@ -647,11 +652,71 @@ function drawEliteUnit(x, y, unit, faction) {
     if (ready) readyRing(x, y + 1, 17, 7);
     drawCatapult(x, y, faction, unitLunge(unit));
     drawHealthBar(x, y + 5, unit);
+  } else if (unit.type === 'warship') {
+    if (ready) readyRing(x, y + 1, 19, 7.5);
+    drawWarship(x, y, faction);
+    drawHealthBar(x, y + 6, unit);
   } else {
     drawDragon(x, y, faction);
     if (ready) readyRing(x, y + 1, 17, 7);
     drawHealthBar(x, y + 5, unit);
   }
+}
+
+// Wooden hull with a realm stripe; scale 1 = boat, larger for warships
+function drawHull(x, y, f, s) {
+  ctx.beginPath();
+  ctx.ellipse(x, y + 2, 17 * s, 5 * s, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(186, 230, 253, 0.35)'; // wake
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x - 17 * s, y - 5 * s);
+  ctx.lineTo(x + 17 * s, y - 5 * s);
+  ctx.lineTo(x + 11 * s, y + 2 * s);
+  ctx.lineTo(x - 11 * s, y + 2 * s);
+  ctx.closePath();
+  ctx.fillStyle = '#7c4a26';
+  ctx.fill();
+  ctx.strokeStyle = '#3f2412'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = f.color;
+  ctx.fillRect(x - 14 * s, y - 4.5 * s, 28 * s, 1.8 * s);
+}
+
+function drawWarship(x, y, f) {
+  drawHull(x, y, f, 1.25);
+  // Mast and a realm-coloured sail
+  ctx.strokeStyle = '#3f2412'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x, y - 38); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x + 1, y - 35); ctx.quadraticCurveTo(x + 17, y - 24, x + 1, y - 10); ctx.closePath();
+  ctx.fillStyle = f.color; ctx.fill();
+  ctx.strokeStyle = f.dark; ctx.lineWidth = 1; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x - 1, y - 31); ctx.quadraticCurveTo(x - 12, y - 22, x - 1, y - 13); ctx.closePath();
+  ctx.fillStyle = hexToRgba(f.color, 0.75); ctx.fill();
+  drawRealmMark(f, x, y - 40);
+}
+
+// Harbour: a wooden pier with posts on a water tile
+function drawHarbour(x, y) {
+  ctx.fillStyle = '#8b5a2b';
+  ctx.beginPath();
+  ctx.moveTo(x - 20, y - 3); ctx.lineTo(x + 4, y - 15); ctx.lineTo(x + 10, y - 12); ctx.lineTo(x - 14, y); ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#4a2f16'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = '#4a2f16';
+  [[-18, -1], [-8, -6], [2, -11], [-12, 2], [-2, -3], [8, -8]].forEach(([dx, dy]) => ctx.fillRect(x + dx, y + dy, 2, 5));
+  drawIcon('anchor', x + 12, y - 2, 10, '#e2e8f0');
+}
+
+// Fish: two small silver fish under the surface
+function drawFish(x, y, v) {
+  ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+  [[-8, -2], [7, 3]].forEach(([dx, dy], i) => {
+    const fx = x + dx, fy = y + dy, dir = (v + i) % 2 ? 1 : -1;
+    ctx.beginPath(); ctx.ellipse(fx, fy, 4.5, 2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(fx - 4 * dir, fy); ctx.lineTo(fx - 7 * dir, fy - 2.5); ctx.lineTo(fx - 7 * dir, fy + 2.5); ctx.closePath(); ctx.fill();
+  });
 }
 
 // Each realm marks its soldiers with its own crest on top of the token

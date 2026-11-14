@@ -14,6 +14,9 @@ const ICONS = {
   spartan: { d: 'M6.5 21v-8a5.5 5.5 0 0 1 11 0v8h-3.5v-5.5h-4V21z M4.5 9C6.5 3 15 1.8 19.5 6.5' },
   dragon: { d: 'M12 20c-1.5-2-2-4-1.5-6.5L4 9.5l5 .5L5.5 4.5 11 8l1-4 1 4 5.5-3.5L15 10l5-.5-6.5 4c.5 2.5 0 4.5-1.5 6.5z' },
   // Buildings & resources
+  anchor: { d: 'M12 7.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M12 7.5V21 M8 11h8 M4.5 14.5a7.5 7.5 0 0 0 15 0 M4.5 14.5l-1.5 1.5 M19.5 14.5l1.5 1.5' },
+  warship: { d: 'M3 16h18l-2.5 4h-13z M12 16V3 M12 4l6 9h-6 M12 6l-4.5 7H12' },
+  fish: { d: 'M3 12c3-4.5 8-5.5 12-3l4-3v12l-4-3c-4 2.5-9 1.5-12-3z M14.5 11h.01' },
   castle: { d: 'M4 21V9h3v2.5h3V9h4v2.5h3V9h3v12z M10 21v-4a2 2 0 0 1 4 0v4' },
   crown: { d: 'M3.5 18 5 7l4.5 5L12 5l2.5 7L19 7l1.5 11z M4 21h16', fill: true },
   ruins: { d: 'M3.5 20.5h17 M6 20.5V9.5 M10.5 20.5V9.5 M4.5 9.5h7.5 M15 20.5v-5 M19 20.5v-8.5 M13.5 15.5h3' },
@@ -50,7 +53,7 @@ const ICONS = {
   map: { d: 'M3 6l6-2.5 6 2.5 6-2.5v14.5l-6 2.5-6-2.5-6 2.5z M9 3.5V18 M15 6v14.5' }
 };
 
-const UNIT_ICON = { warrior: 'warrior', archer: 'archer', rider: 'rider', knight: 'knight', spartan: 'spartan', dragon: 'dragon', catapult: 'catapult' };
+const UNIT_ICON = { warrior: 'warrior', archer: 'archer', rider: 'rider', knight: 'knight', spartan: 'spartan', dragon: 'dragon', catapult: 'catapult', warship: 'warship' };
 
 // HTML: <svg> markup for an icon (inherits the text colour)
 function icon(name, cls = '') {

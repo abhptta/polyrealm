@@ -59,7 +59,9 @@ function validateSave(d) {
   const owners = Array.isArray(d.players) ? d.players.length : 0;
   const onMap = o => o && isInt(o.x) && isInt(o.y) && o.x >= 0 && o.y >= 0 && o.x < N && o.y < N && isInt(o.owner) && o.owner >= 0 && o.owner < owners;
   if (!Array.isArray(d.units) || d.units.some(u => !onMap(u) || !UNIT_TYPES[u.type] || !(u.hp > 0))) problems.push('units');
-  else d.units.forEach(u => { u.skills = UNIT_TYPES[u.type].skills || []; }); // skills always follow the rules, not the save
+  else d.units.forEach(u => { // skills always follow the rules, not the save
+    if (u.land) { u.land.skills = UNIT_TYPES[u.type].skills || []; u.skills = []; } else u.skills = UNIT_TYPES[u.type].skills || [];
+  });
   if (!Array.isArray(d.cities) || d.cities.some(c => !onMap(c) || !isInt(c.level) || (c.pendingRewards && !Array.isArray(c.pendingRewards)))) problems.push('cities');
   if (d.settings && d.settings.mode && !['domination', 'chronicle'].includes(d.settings.mode)) problems.push('settings');
   if (!isInt(d.turn) || d.turn < 1) problems.push('turn');

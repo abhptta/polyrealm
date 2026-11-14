@@ -729,3 +729,83 @@ test('live fog: battle effects and sounds far from your sight do not play (no le
   assert.equal(r.hidden, 0);
   assert.ok(r.shown > 0);
 });
+
+test('naval: a harbour needs Seafaring; units board boats there, sail, and step ashore with their own stats', async () => {
+  const r = await world(() => {
+    for (let y = 0; y < 10; y++) for (const x of [3, 4, 5]) state.map[y][x].terrain = TERRAIN.WATER;
+    claimTerritory(0, 2, 2); // own water at x = 3
+    const port = state.map[2][3];
+    const before = harvestOption(port, 0);
+    state.players[0].techs.push('archery', 'forestry', 'seafaring');
+    state.players[0].gold = 20;
+    const built = harvestTile(0, port) && port.harbour;
+    spawnUnit(0, 'knight', 2, 2);
+    const k = getUnitAt(2, 2);
+    const landMoves = getReachableTiles(k).filter(t => isWater(t.x, t.y)).map(t => `${t.x},${t.y}`);
+    moveUnit(k, 3, 2);
+    const boat = { afloat: !!k.land, atk: k.atk, move: k.move, name: k.name };
+    k.moved = false;
+    const sail = getReachableTiles(k);
+    const ashore = sail.filter(t => !isWater(t.x, t.y)).map(t => t.x);
+    moveUnit(k, 4, 4); k.moved = false;
+    moveUnit(k, 6, 5);
+    return { before: !!before, built, landMoves, boat, sailFar: sail.some(t => t.x === 5), ashore: [...new Set(ashore)], landed: { afloat: !!k.land, atk: k.atk, move: k.move, name: k.name, done: k.moved && k.attacked } };
+  });
+  assert.equal(r.before, false, 'no harbour without Seafaring');
+  assert.equal(r.built, true);
+  assert.deepEqual(r.landMoves, ['3,2'], 'a land unit can only step onto its own harbour, nowhere else on the water');
+  assert.deepEqual(r.boat, { afloat: true, atk: 1, move: 3, name: 'Knight (boat)' });
+  assert.equal(r.sailFar, true);
+  assert.deepEqual(r.ashore, [2, 6], 'from the harbour the boat can land on the near shore or sail 3 tiles to the far one');
+  assert.deepEqual(r.landed, { afloat: false, atk: 4, move: 2, name: 'Knight', done: true });
+});
+
+test('naval: warships launch at a harbour, stay on water and shoot the coast; land units cannot advance onto water', async () => {
+  const r = await world(() => {
+    for (let y = 0; y < 10; y++) for (const x of [3, 4, 5]) state.map[y][x].terrain = TERRAIN.WATER;
+    claimTerritory(0, 2, 2);
+    state.map[2][3].harbour = true;
+    state.players[0].techs.push('archery', 'forestry', 'seafaring');
+    state.players[0].gold = 20;
+    state.cities[0].x = 2; state.cities[0].y = 2;
+    selectTile(2, 2);
+    const btn = [...document.querySelectorAll('#sel-actions .act-btn')].find(b => b.textContent.includes('Warship'));
+    btn.click();
+    const ship = state.units.find(u => u.type === 'warship');
+    const onLand = getReachableTiles(ship).filter(t => !isWater(t.x, t.y)).length;
+    spawnUnit(1, 'warrior', 6, 3); // on the far coast
+    ship.x = 4; ship.y = 3; // 2 tiles away
+    const coast = getAttackTargets(ship).length;
+    attackTile(ship, 6, 3);
+    return { at: [ship.x, ship.y], launched: !!ship, onLand, coast, shipStillAfloat: isWater(ship.x, ship.y) };
+  });
+  assert.equal(r.launched, true);
+  assert.equal(r.onLand, 0, 'warships never move onto land');
+  assert.equal(r.coast, 1, 'range 2 reaches a unit on the coast');
+  assert.equal(r.shipStillAfloat, true);
+});
+
+test('naval AI: with its target across the sea it builds a harbour, boards a boat and lands on the far shore', async () => {
+  const r = await world(() => {
+    window.saveGame = () => {};
+    for (let y = 0; y < 10; y++) for (const x of [4, 5, 6]) state.map[y][x].terrain = TERRAIN.WATER;
+    state.cities[1].x = 7; state.cities[1].y = 5;
+    state.map.forEach(row => row.forEach(t => { if (t.owner === 1) t.owner = null; }));
+    claimTerritory(1, 7, 5);
+    const p = state.players[1];
+    Object.assign(p, { ai: 'normal', provoked: true, gold: 30, techs: ['archery', 'forestry', 'seafaring'] });
+    aiSeenMap(1).fill(1); // it knows where the player's city is
+    spawnUnit(1, 'warrior', 8, 5);
+    let harbour = false, boarded = false, landed = false;
+    for (let t = 0; t < 12 && !landed; t++) {
+      runAITurn(1);
+      harbour = harbour || state.map.some(row => row.some(x => x.harbour && x.owner === 1));
+      boarded = boarded || state.units.some(u => u.owner === 1 && u.land);
+      landed = state.units.some(u => u.owner === 1 && !u.land && u.type !== 'warship' && landmass(u.x, u.y) === landmass(1, 1));
+      finishRound();
+      p.gold = Math.max(p.gold, 10);
+    }
+    return { harbour, boarded, landed };
+  });
+  assert.deepEqual(r, { harbour: true, boarded: true, landed: true });
+});

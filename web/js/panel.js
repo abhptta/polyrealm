@@ -78,6 +78,7 @@ function unitPanel(ui, unit, t, city) {
   } else if (mine && (t.hasVillage || (city && city.owner !== unit.owner))) {
     ui.desc.innerHTML += '<div class="sel-hint">Capture available next turn</div>';
   }
+  if (unit.land) ui.desc.innerHTML += `<div class="sel-hint">Aboard a boat: sail the water, then step onto land to go ashore as a ${unit.land.name}</div>`;
 }
 
 function cityPanel(ui, city) {
@@ -107,10 +108,15 @@ function cityPanel(ui, city) {
       ui.addButton('lock', `${spec.name} · ${TECHS[tech].name}`, null, () => openResearch(tech), { locked: true });
       return;
     }
+    const at = typeKey === 'warship' ? harbourFor(city) : { x: city.x, y: city.y };
+    if (!at) {
+      ui.addButton('anchor', `${spec.name} · needs a free harbour nearby`, null, () => showToast('Build a Harbour on water inside your borders (Seafaring).', 'anchor'), { locked: true });
+      return;
+    }
     ui.addButton(UNIT_ICON[typeKey], spec.name, cost, () => {
       state.players[pid].gold -= cost;
-      spawnUnit(pid, typeKey, city.x, city.y);
-      state.selectedUnit = getUnitAt(city.x, city.y);
+      spawnUnit(pid, typeKey, at.x, at.y);
+      state.selectedUnit = getUnitAt(at.x, at.y);
       computeUnitActions(state.selectedUnit);
       showToast(`Trained ${spec.name}!`);
     }, { disabled: state.players[pid].gold < cost || army >= cap || (typeKey === 'dragon' && dragonCount(pid) >= DRAGON_CAP) });
@@ -125,6 +131,9 @@ const TILE_TEXT = {
   village: 'Move a unit here, then found a city next turn.',
   farm: 'Farmland feeding your city.',
   plains: 'Open plains. Build a Farm for +1 City Pop.',
+  harbour: 'Harbour. Land units that step here board a boat; cities nearby can launch Warships.',
+  fish: 'Fish shoals. With Seafaring, catch them for +1 City Pop.',
+  water: 'Open water. With Seafaring, build a Harbour here inside your borders.',
   other: 'Open realm territory.'
 };
 
@@ -132,10 +141,10 @@ function tilePanel(ui, t) {
   const pid = me();
   const terrainLabel = t.terrain.charAt(0).toUpperCase() + t.terrain.slice(1);
   const terrainIcon = { water: 'water', forest: 'tree', mountain: 'mountain' }[t.terrain] || 'map';
-  const feature = t.ruins ? 'ruins' : t.hasVillage ? 'village' : t.hasGold ? 'gold' : t.farm ? 'farm' : null;
+  const feature = t.harbour ? 'anchor' : t.fish ? 'fish' : t.ruins ? 'ruins' : t.hasVillage ? 'village' : t.hasGold ? 'gold' : t.farm ? 'farm' : null;
   ui.setBadge(feature || terrainIcon, t.owner !== null ? state.players[t.owner].faction : null);
   ui.title.textContent = `${terrainLabel}${t.hasGold ? ' · Gold Ore' : ''}${t.hasVillage ? ' · Village' : ''}${t.ruins ? ' · Ancient Ruins' : ''}`;
-  const textKey = t.ruins ? 'ruins' : t.hasGold ? 'gold' : t.terrain === TERRAIN.FOREST ? 'forest'
+  const textKey = t.harbour ? 'harbour' : t.fish ? 'fish' : t.terrain === TERRAIN.WATER ? 'water' : t.ruins ? 'ruins' : t.hasGold ? 'gold' : t.terrain === TERRAIN.FOREST ? 'forest'
     : t.hasVillage ? 'village' : t.farm ? 'farm' : t.terrain === TERRAIN.PLAINS ? 'plains' : 'other';
   ui.desc.textContent = TILE_TEXT[textKey];
 

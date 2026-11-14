@@ -207,9 +207,10 @@ function getReachableTiles(unit) {
             next.push({ x: nx, y: ny });
             continue;
           }
-          if (state.map[ny][nx].terrain === TERRAIN.WATER || occupied) continue;
+          if (occupied || !canStand(unit, nx, ny)) continue;
           result.push({ x: nx, y: ny });
-          next.push({ x: nx, y: ny });
+          // Boarding at a harbour and stepping ashore both end the move there
+          if (isWater(nx, ny) === isWater(p.x, p.y) || hasSkill(unit, 'naval')) next.push({ x: nx, y: ny });
         }
       }
     });
@@ -235,6 +236,7 @@ function moveUnit(unit, nx, ny) {
   unit.x = nx;
   unit.y = ny;
   unit.moved = true;
+  afterMove(unit); // board or leave a boat
   exploreRuins(unit);
   revealFog(unit.owner);
   if (unit.owner === me()) {
@@ -308,7 +310,7 @@ function attackTile(attacker, tx, ty) {
   } else if (hasSkill(attacker, 'bash') && defender.hp > 0) {
     // Spartan shield bash: shove the target one tile back, or pin it for +1 damage
     const bx = tx + Math.sign(tx - attacker.x), by = ty + Math.sign(ty - attacker.y);
-    const free = inBounds(bx, by) && !getUnitAt(bx, by) && (state.map[by][bx].terrain !== TERRAIN.WATER || hasSkill(defender, 'fly'));
+    const free = inBounds(bx, by) && !getUnitAt(bx, by) && canStand(defender, bx, by) && isWater(bx, by) === isWater(defender.x, defender.y);
     animateBash(attacker, tx, ty, dmgToDef + (free ? 0 : 1));
     if (free) {
       animateMove(defender, tx, ty);
@@ -325,7 +327,8 @@ function attackTile(attacker, tx, ty) {
   if (defender.hp <= 0) {
     state.units = state.units.filter(u => u.id !== defender.id);
     creditKill(attacker);
-    if (attacker.range === 1) {
+    // Melee winners advance, but never between land and water
+    if (attacker.range === 1 && isWater(tx, ty) === isWater(attacker.x, attacker.y)) {
       animateMove(attacker, attacker.x, attacker.y);
       attacker.x = tx;
       attacker.y = ty;
@@ -363,6 +366,11 @@ function harvestOption(t, pid) {
 // What the tile offers regardless of research (null if nothing)
 function harvestKind(t) {
   if (getCityAt(t.x, t.y) || t.hasVillage || t.ruins) return null;
+  if (t.terrain === TERRAIN.WATER) {
+    if (t.fish) return { cost: 2, pop: 1, icon: 'fish', label: 'Catch Fish', done: 'Fish caught!', tech: 'seafaring' };
+    if (!t.harbour) return { cost: 5, pop: 1, icon: 'anchor', label: 'Build Harbour', done: 'Harbour built! Land units can board boats here.', tech: 'seafaring', harbour: true };
+    return null;
+  }
   if (t.hasGold) return { cost: 2, pop: 2, icon: 'pick', label: 'Mine Gold', done: 'Gold Ore mined!', tech: 'mining' };
   if (t.terrain === TERRAIN.FOREST) return { cost: 1, pop: 1, icon: 'axe', label: 'Harvest Timber', done: 'Timber harvested!', tech: 'forestry' };
   if (t.terrain === TERRAIN.PLAINS && !t.farm) return { cost: 2, pop: 1, icon: 'farm', label: 'Build Farm', done: 'Farm built!', tech: 'farming' };
@@ -374,7 +382,9 @@ function harvestTile(playerId, t) {
   const player = state.players[playerId];
   if (!h || player.gold < h.cost) return false;
   player.gold -= h.cost;
-  if (t.hasGold) {
+  if (t.terrain === TERRAIN.WATER) {
+    if (t.fish) t.fish = false; else t.harbour = true;
+  } else if (t.hasGold) {
     t.hasGold = false;
     player.gold += (player.faction.id === 'dwarves' ? 5 : 4);
   } else if (t.terrain === TERRAIN.FOREST) {

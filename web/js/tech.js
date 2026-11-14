@@ -15,10 +15,11 @@ const TECHS = {
   mining:    { name: 'Mining',     tier: 1, req: null,       icon: 'pick',    unlocks: 'Mine Gold ore' },
   bronzework:{ name: 'Bronzework', tier: 2, req: 'mining',   icon: 'warrior', unlocks: 'New Warriors get +1 attack' },
   phalanx:   { name: 'Phalanx',    tier: 3, req: 'bronzework', icon: 'spartan', unlocks: 'Spartan', unit: 'spartan' },
-  siegecraft:{ name: 'Siegecraft', tier: 3, req: 'masonry',  icon: 'catapult', unlocks: 'Catapult (siege engine)', unit: 'catapult' }
+  siegecraft:{ name: 'Siegecraft', tier: 3, req: 'masonry',  icon: 'catapult', unlocks: 'Catapult (siege engine)', unit: 'catapult' },
+  seafaring: { name: 'Seafaring',  tier: 3, req: 'forestry', icon: 'anchor',  unlocks: 'Harbours (units board boats), Warship, catch Fish', unit: 'warship' }
 };
 // Columns of the research screen, top to bottom
-const TECH_BRANCHES = [['farming', 'masonry', 'siegecraft'], ['riding', 'chivalry', 'dragonlore'], ['archery', 'forestry'], ['mining', 'bronzework', 'phalanx']];
+const TECH_BRANCHES = [['farming', 'masonry', 'siegecraft'], ['riding', 'chivalry', 'dragonlore'], ['archery', 'forestry', 'seafaring'], ['mining', 'bronzework', 'phalanx']];
 // Each realm starts knowing the craft of its vanguard
 const START_TECH = { gondor: 'farming', rohan: 'riding', elves: 'archery', dwarves: 'mining', mordor: 'mining', azure: 'archery' };
 
