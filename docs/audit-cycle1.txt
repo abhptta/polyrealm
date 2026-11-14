@@ -1,0 +1,29 @@
+PASS [robustness] corrupt save (invalid JSON) handled without errors -> continue shown=false
+PASS [robustness] corrupt save (v1 with empty players) handled without errors -> continue shown=false
+PASS [robustness] corrupt save (v1 missing map) handled without errors -> continue shown=false
+PASS [robustness] corrupt save (unknown faction) handled without errors -> continue shown=false
+PASS [robustness] error boundary shows a friendly message -> error screen visible=true
+FAIL [performance] drawFrame under 16ms (60fps) on iPad Retina (dpr2), 30x grid fully explored, zoomed out -> 25.91 ms
+PASS [performance] AI end turn under 50ms -> 1.4 ms
+PASS [accessibility] all visible buttons have an accessible name -> none unnamed
+FAIL [accessibility] game canvas has a role/label -> null
+FAIL [accessibility] toasts are announced (aria-live) -> null
+FAIL [accessibility] colour-blind palette option exists -> false
+FAIL [accessibility] text scale option exists -> false
+PASS [gameplay] difficulty exists -> true
+FAIL [gameplay] tutorial exists -> false
+FAIL [gameplay] tech exists -> false
+FAIL [gameplay] nextUnit exists -> false
+FAIL [gameplay] summary exists -> false
+FAIL [security] index.html sets a Content-Security-Policy -> false
+PASS [security] DEV_MODE is false -> DEV_MODE: false
+FAIL [release] PWA works offline (service worker registered) -> false
+PASS [security] no remote URLs in game code -> none
+FAIL [release] CHANGELOG.md exists -> false
+FAIL [release] docs/PRIVACY.md exists -> false
+FAIL [release] docs/RELEASE_CHECKLIST.md exists -> false
+PASS [release] .github/workflows/ci.yml exists -> true
+PASS [release] eslint.config.js exists -> true
+PASS [release] tests/unit.test.js exists -> true
+
+SUMMARY robustness 5/5 | performance 1/2 | accessibility 1/5 | gameplay 1/5 | security 2/3 | release 3/7

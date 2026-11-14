@@ -57,3 +57,21 @@ Biggest gaps, which set the cycle priorities: depth (tech tree), onboarding, AI 
 8. Accessibility: aria-live, canvas label, colour-blind palette, text scale.
 9. Release: CHANGELOG, version, privacy note, App Store/TestFlight + PWA checklist, service worker, CSP.
 10. Polytopia-style depth, later: city level-up reward choices, 30-turn score mode next to domination, siege unit, unit abilities.
+
+## Cycle 1 — robustness, tooling, difficulty (commits a3d1d9f … 1b1c925)
+
+Gate fix in this cycle: the performance probe now measures a mid-game board (15 AI turns) on the 30×30 map at dpr2, median of 5 batches. The first version used an empty 24×24 board at dpr1 and passed or failed on noise (7.96–8.97 ms).
+
+| Area | Before | After | Evidence |
+|---|---|---|---|
+| Gameplay | 4 | 5 | Easy/Normal/Hard, default Easy. Passive-player median survival: Easy 38, Normal 21, Hard 14 turns (seeded balance test). |
+| Code quality | 6 | 7 | ESLint with shared-globals detection, EditorConfig; `npm run lint` clean. |
+| Tests | 5 | 7 | 10 unit tests of rules, saves and balance (mutation check: removing the capital bonus fails a test); e2e unchanged and green; CI workflow file. |
+| Performance | 4 | 4 | Re-measured with the stricter probe: 25.9 ms/frame (30×30, dpr2). Not fixed yet. |
+| Accessibility | 3 | 3 | – |
+| Robustness | 3 | 8 | 4/4 corrupt-save probes handled; damaged saves kept aside; error boundary; v1→v2 migration test. |
+| Security | 7 | 7 | – |
+| Release | 2 | 3 | CI file, `npm start`, lint. Docs still missing. |
+| **Total** | **34** | **44/80** | `docs/audit-cycle1.txt` |
+
+Benchmark change: AI quality 3 → 4 (difficulty levels). Total 25/70.

@@ -8,8 +8,8 @@ const URL = 'file://' + path.resolve(process.env.POLYREALM_FILE || path.join(__d
 const results = [];
 const report = (area, name, ok, observed) => { results.push({ area, name, ok }); console.log(`${ok ? 'PASS' : 'FAIL'} [${area}] ${name} -> ${observed}`); };
 
-async function fresh(browser, save, viewport = { width: 390, height: 844 }) {
-  const ctx = await browser.newContext({ viewport, hasTouch: true });
+async function fresh(browser, save, viewport = { width: 390, height: 844 }, dpr = 1) {
+  const ctx = await browser.newContext({ viewport, hasTouch: true, deviceScaleFactor: dpr });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -53,15 +53,20 @@ async function fresh(browser, save, viewport = { width: 390, height: 844 }) {
 
   // Performance: render cost per frame on the biggest map, zoomed out
   {
-    const { page, ctx } = await fresh(browser, undefined, { width: 1366, height: 1024 });
-    await page.tap('#btn-open-launcher'); await page.tap('.map-card[data-map=continental]'); await page.tap('#btn-start-battle');
+    const { page, ctx } = await fresh(browser, undefined, { width: 1366, height: 1024 }, 2);
+    await page.tap('#btn-open-launcher'); await page.tap('.map-card[data-map=sw_mountains]'); await page.tap('#btn-start-battle');
     const ms = await page.evaluate(() => {
+      // Mid-game board: AI turns put units and cities everywhere, then show the whole map
+      for (let i = 0; i < 15 && !state.gameOver; i++) endTurn();
+      state.gameOver = null;
       state.map.forEach(r => r.forEach(t => { t.explored = true; }));
       state.camera.zoom = MIN_ZOOM;
-      const t0 = performance.now(); for (let i = 0; i < 60; i++) drawFrame(); return (performance.now() - t0) / 60;
+      const batches = [];
+      for (let b = 0; b < 5; b++) { const t0 = performance.now(); for (let i = 0; i < 20; i++) drawFrame(); batches.push((performance.now() - t0) / 20); }
+      return batches.sort((a, b) => a - b)[2];
     });
-    report('performance', `render() under 8ms/frame on ${await page.evaluate(() => state.gridSize)}x grid, fully explored (budget for 60fps on slower iPhones)`, ms < 8, ms.toFixed(2) + ' ms');
-    const turnMs = await page.evaluate(() => { const t0 = performance.now(); for (let i = 0; i < 10 && !state.gameOver; i++) endTurn(); return (performance.now() - t0) / 10; });
+    report('performance', `drawFrame under 16ms (60fps) on iPad Retina (dpr2), ${await page.evaluate(() => state.gridSize)}x grid fully explored, zoomed out`, ms < 16, ms.toFixed(2) + ' ms');
+    const turnMs = await page.evaluate(() => { state.gameOver = null; const t0 = performance.now(); for (let i = 0; i < 10 && !state.gameOver; i++) endTurn(); return (performance.now() - t0) / 10; });
     report('performance', 'AI end turn under 50ms', turnMs < 50, turnMs.toFixed(1) + ' ms');
     await ctx.close();
   }
