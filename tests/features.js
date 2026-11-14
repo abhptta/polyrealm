@@ -41,7 +41,7 @@ const thawClock = page => page.evaluate(() => { performance.now = window.__realN
     page.on('pageerror', e => errors.push(e.message));
     console.log('catapult, level-up, sound and units list (iPhone)');
     await page.goto(URL);
-    await page.evaluate(() => { localStorage.clear(); localStorage.setItem('polyrealm.prefs', JSON.stringify({ tutorialDone: true })); });
+    await page.evaluate(() => { localStorage.clear(); localStorage.setItem('polyrealm.prefs', JSON.stringify({ tutorialDone: true, tips: false })); });
     await page.reload();
     check(await page.evaluate(() => audio === null), 'no audio context before the first tap');
     await page.tap('#btn-open-launcher');

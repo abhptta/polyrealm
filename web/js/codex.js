@@ -47,6 +47,7 @@ document.getElementById('btn-codex-close').onclick = () => { document.getElement
 function renderSettings() {
   document.getElementById('set-colorblind').setAttribute('aria-checked', String(!!prefs.colorblind));
   document.getElementById('set-sound').setAttribute('aria-checked', String(!!prefs.sound));
+  document.getElementById('set-tips').setAttribute('aria-checked', String(!!prefs.tips));
   const vol = document.getElementById('set-volume');
   vol.value = Math.round(prefs.volume * 100);
   vol.disabled = !prefs.sound;
@@ -67,6 +68,7 @@ function changePrefs(change) {
 }
 document.getElementById('set-colorblind').onclick = () => changePrefs({ colorblind: !prefs.colorblind });
 document.getElementById('set-sound').onclick = () => { changePrefs({ sound: !prefs.sound }); setVolume(); sfx('tap'); };
+document.getElementById('set-tips').onclick = () => { changePrefs({ tips: !prefs.tips }); if (!prefs.tips) hideTip(); };
 document.getElementById('set-volume').oninput = e => { prefs.volume = Number(e.target.value) / 100; setVolume(); };
 document.getElementById('set-volume').onchange = () => { savePrefs(); sfx('tap'); };
 document.querySelectorAll('#textscale-seg .seg-btn').forEach(b => { b.onclick = () => changePrefs({ textScale: Number(b.dataset.ts) }); });

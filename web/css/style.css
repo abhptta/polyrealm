@@ -292,6 +292,20 @@ button { font: inherit; color: inherit; }
 .tutorial #btn-tut-next[hidden] { display: none; }
 .tut-target { animation: tut-pulse 1.4s ease-in-out infinite; box-shadow: 0 0 0 3px var(--gold); }
 @keyframes tut-pulse { 50% { box-shadow: 0 0 0 7px rgba(251, 191, 36, 0.35); } }
+.tip-card {
+  position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--safe-t) + 66px); z-index: 84;
+  width: min(380px, calc(100vw - 24px)); background: rgba(30, 41, 70, 0.97); border: 1px solid var(--line-strong);
+  border-left: 4px solid var(--gold); border-radius: var(--r-lg); padding: var(--sp-3) var(--sp-4); box-shadow: var(--shadow);
+  display: flex; flex-direction: column; gap: var(--sp-2); animation: tip-in 0.25s var(--ease);
+}
+.tip-card[hidden] { display: none; }
+.tip-head { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-md); }
+.tip-icon { display: inline-flex; color: var(--gold); }
+.tip-icon .ic { width: 20px; height: 20px; }
+.tip-card p { margin: 0; font-size: var(--fs-sm); color: var(--text-2); line-height: 1.45; }
+.tip-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); }
+@keyframes tip-in { from { opacity: 0; transform: translate(-50%, -6px); } }
+@media (prefers-reduced-motion: reduce) { .tip-card { animation: none; } }
 #settings-screen { z-index: 92; background: rgba(6, 8, 13, 0.86); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .setting-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) 0; }
 .setting-row div { display: flex; flex-direction: column; gap: 2px; }
@@ -513,6 +527,7 @@ button { font: inherit; color: inherit; }
   pointer-events: none;
   box-shadow: var(--shadow);
 }
+body.tip-open .toast { top: calc(var(--safe-t) + 66px + var(--tip-h, 150px)); }
 .toast[style*="opacity: 1"] { transform: translate(-50%, 0); }
 
 #turn-banner {

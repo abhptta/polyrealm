@@ -174,12 +174,21 @@
     <button class="btn btn-primary btn-small" id="btn-tut-next" hidden>Got it</button>
   </div>
 
+  <!-- One-time contextual tip -->
+  <div class="tip-card" id="tip-card" role="status" aria-live="polite" hidden>
+    <div class="tip-head"><span class="tip-icon" id="tip-icon" aria-hidden="true"></span><b id="tip-title"></b></div>
+    <p id="tip-text"></p>
+    <div class="tip-actions"><button class="btn btn-ghost btn-small" id="btn-tip-off">No more tips</button><button class="btn btn-primary btn-small" id="btn-tip-ok">Got it</button></div>
+  </div>
+
   <!-- Settings -->
   <div id="settings-screen" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="setup-container menu-card">
       <div class="setup-title"><span id="settings-title">Settings</span><button class="icon-btn" id="btn-settings-close" aria-label="Close settings"><i data-icon="close"></i></button></div>
       <div class="setting-row"><div><b id="lbl-cb">Colour-blind palette</b><small>Realm colours that stay distinct with red-green colour blindness</small></div>
         <button class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-cb" id="set-colorblind"></button></div>
+      <div class="setting-row"><div><b id="lbl-tips">Tips</b><small>Short hints the first time you meet fog, boats, catapults and more</small></div>
+        <button class="switch" role="switch" aria-checked="true" aria-labelledby="lbl-tips" id="set-tips"></button></div>
       <div class="setting-row"><div><b id="lbl-sound">Sound effects</b><small>Short synthesised sounds for moves, battles and level-ups</small></div>
         <button class="switch" role="switch" aria-checked="true" aria-labelledby="lbl-sound" id="set-sound"></button></div>
       <div class="setting-row volume-row"><label for="set-volume"><b>Volume</b></label>
@@ -276,6 +285,7 @@
   <script src="js/save.js"></script>
   <script src="js/hotseat.js"></script>
   <script src="js/tutorial.js"></script>
+  <script src="js/tips.js"></script>
   <script src="js/codex.js"></script>
   <script src="js/realmlist.js"></script>
   <script src="js/main.js"></script>

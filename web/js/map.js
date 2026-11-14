@@ -19,6 +19,7 @@ function smoothNoise(x, y, seed) {
 }
 
 function initGame() {
+  if (typeof hideTip === 'function') hideTip();
   const isSWMountains = selectedMapMode === 'sw_mountains';
   state.settings = { ...DEFAULT_SETTINGS, ...setupSettings };
   // Medium keeps the concept's sizes (Southwest Mountains 30×30)

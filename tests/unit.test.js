@@ -851,3 +851,43 @@ test('AI escorts catapults: a catapult moves next to a guard and never walks ahe
   assert.equal(r.nextToGuard, true);
   assert.equal(r.closerToGuard, true);
 });
+
+test('tips: each shows once, one at a time, never during the tutorial or a handoff, and can be turned off', async () => {
+  const r = await world(() => {
+    const shown = () => (document.getElementById('tip-card').hidden ? null : document.getElementById('tip-title').textContent);
+    tutorialStep = 0; state.turn = 2;
+    renderSelectionPanel();
+    const duringTutorial = shown();
+    tutorialStep = -1;
+    renderSelectionPanel();
+    const fog = shown();
+    spawnUnit(0, 'catapult', 2, 2);
+    renderSelectionPanel();
+    const stillFog = shown();                      // one at a time
+    document.getElementById('btn-tip-ok').click();  // the next waiting tip follows
+    const catapult = shown();
+    document.getElementById('btn-tip-ok').click();
+    renderSelectionPanel();
+    const none = shown();
+    state.handoff = true; spawnUnit(1, 'warrior', 3, 3);
+    renderSelectionPanel();
+    const duringHandoff = shown();
+    state.handoff = false;
+    renderSelectionPanel();
+    const enemy = shown();
+    document.getElementById('btn-tip-off').click();
+    state.mapMode = 'archipelago';
+    renderSelectionPanel();
+    return { duringTutorial, fog, stillFog, catapult, none, duringHandoff, enemy, off: shown(), saved: JSON.parse(localStorage.getItem(PREFS_KEY)) };
+  });
+  assert.equal(r.duringTutorial, null);
+  assert.equal(r.fog, 'Fog of war');
+  assert.equal(r.stillFog, 'Fog of war');
+  assert.equal(r.catapult, 'Catapults');
+  assert.equal(r.none, null, 'a tip never shows twice');
+  assert.equal(r.duringHandoff, null);
+  assert.equal(r.enemy, 'Enemy in sight');
+  assert.equal(r.off, null);
+  assert.deepEqual(r.saved.tipsSeen, ['fog', 'catapult', 'enemy']);
+  assert.equal(r.saved.tips, false);
+});

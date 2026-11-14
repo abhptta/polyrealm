@@ -46,7 +46,7 @@ $('btn-realm-list').addEventListener('click', closeMenu);
 $('btn-launcher-codex').onclick = openCodex;
 $('btn-launcher-settings').onclick = openSettings;
 $('btn-menu-settings').onclick = () => { closeMenu(); openSettings(); };
-$('btn-menu-tutorial').onclick = () => { closeMenu(); startTutorial(); };
+$('btn-menu-tutorial').onclick = () => { closeMenu(); hideTip(); Object.assign(prefs, { tips: true, tipsSeen: [] }); savePrefs(); startTutorial(); };
 $('menu-screen').onclick = e => { if (e.target.id === 'menu-screen') closeMenu(); };
 $('btn-setup-cancel').onclick = () => showScreen(null);
 

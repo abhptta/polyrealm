@@ -94,6 +94,7 @@ function savedGameInfo() {
 }
 
 function loadGame() {
+  if (typeof hideTip === 'function') hideTip();
   const data = readSave();
   if (!data) return false;
   Object.assign(state, {

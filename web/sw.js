@@ -30,6 +30,7 @@ const SHELL = [
   'js/save.js',
   'js/hotseat.js',
   'js/tutorial.js',
+  'js/tips.js',
   'js/codex.js',
   'js/realmlist.js',
   'js/main.js'

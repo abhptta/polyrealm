@@ -7,6 +7,7 @@ function renderSelectionPanel() {
   requestRender();
   updateReadyCount();
   tutorialTick();
+  tipsTick();
   const panel = document.getElementById('selection-panel');
   if (!state.selectedTile) {
     panel.style.display = 'none';
