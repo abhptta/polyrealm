@@ -98,7 +98,7 @@ const FACTIONS = [
     crest: 'lotus',
     city: 'dome',
     startUnit: 'warrior',
-    bonus: 'Fertile lands: harvests cost 1 gold less; +2 starting gold',
+    bonus: 'Fertile lands: harvests cost 1 gold less; +1 starting gold',
     prefersMountains: false
   },
   {

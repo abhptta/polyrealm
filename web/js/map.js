@@ -61,7 +61,7 @@ function initGame() {
     id: idx,
     faction: f,
     isHuman: idx < humans, // pass-and-play: the first realms after yours are the other players
-    gold: f.id === 'azure' ? 8 : f.id === 'indian' ? 7 : 5,
+    gold: f.id === 'azure' ? 8 : f.id === 'indian' ? 6 : 5,
     alive: true,
     techs: [START_TECH[f.id]]
   }));

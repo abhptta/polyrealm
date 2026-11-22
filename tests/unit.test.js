@@ -1007,7 +1007,7 @@ test('new realms: each has its own colours, crest, city style, start, perk and A
     play('knights'); a.hp = 4; a.moved = false; a.attacked = false; state.map[4][4].owner = 0; finishRound(); const healed = a.hp;
     // Every realm can start a game from the setup cards
     const cards = document.querySelectorAll('.faction-card').length;
-    const started = ids.map(id => { selectedFactionId = id; selectedMapMode = 'continental'; initGame(); return state.players[0].faction.id === id && state.units.some(u => u.owner === 0 && u.type === f(id).startUnit) && state.players[0].techs[0] === START_TECH[id] && state.players[0].gold === (id === 'indian' ? 7 : 5); });
+    const started = ids.map(id => { selectedFactionId = id; selectedMapMode = 'continental'; initGame(); return state.players[0].faction.id === id && state.units.some(u => u.owner === 0 && u.type === f(id).startUnit) && state.players[0].techs[0] === START_TECH[id] && state.players[0].gold === (id === 'indian' ? 6 : 5); });
     return { colours, complete, everyAi, capital, farm, farmNormal, farmPop: farmOpt.pop, farmNormalPop: farmNormalOpt.pop, fresh, scratched, plain, healed, cards, started, total: FACTIONS.length };
   });
   assert.equal(r.total, 10);

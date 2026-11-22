@@ -1,0 +1,36 @@
+
+All ten realms, Normal AI, random maps  (400 games, 60-turn limit, avg 59.1 turns)
+level          wins%  survive%  cities  kills  lost  K/L   techs   (per seat; wins% = share of games won)
+normal          100       78     3.8   30.9  31.1  0.99   14.1
+realm               seats  wins%  survive%  cities   (wins% = share of the games it played that it won; fair = 25%)
+knights               148     33       80     5.0
+rohan                 154     31       82     5.2
+dwarves               175     27       81     3.6
+azure                 152     26       77     3.6
+chinese               158     24       78     3.7
+gondor                156     24       78     3.3
+mordor                216     24       80     3.6
+indian                132     23       75     3.3
+samurai               153     22       79     3.4
+elves                 156     17       72     2.9
+units: warrior 36.9/game K/L 0.49, rider 20.4/game K/L 0.29, knight 19.8/game K/L 1.38, archer 19.8/game K/L 1.12, swordsman 15.4/game K/L 0.86, spearman 14.9/game K/L 0.46, spartan 11.0/game K/L 1.90, axeman 8.2/game K/L 0.63, berserker 6.4/game K/L 1.44, dragon 3.2/game K/L 11.06, catapult 2.3/game K/L 6.36, warship 0.3/game K/L 2.32
+first trained: dragon turn 38.0 (in 87% of games, by turn 20 in 4%), spartan turn 29.0 (in 98% of games, by turn 20 in 12%), knight turn 14.5 (in 100% of games, by turn 20 in 82%), berserker turn 27.8 (in 91% of games, by turn 20 in 28%)
+naval per game: realms with Seafaring 3.4, harbours 1.0, boardings 9.7, landings abroad 3.4, back home 1.1, still at sea 1.0, sunk 4.3, warships 0.3
+
+Premium premade worlds, all realms, Normal AI  (400 games, 60-turn limit, avg 60 turns)
+level          wins%  survive%  cities  kills  lost  K/L   techs   (per seat; wins% = share of games won)
+normal          100       93     3.3   35.5  35.6  1.00   14.7
+realm               seats  wins%  survive%  cities   (wins% = share of the games it played that it won; fair = 25%)
+chinese               163     34       96     3.6
+samurai               163     29       92     3.4
+mordor                167     25       90     3.2
+indian                143     24       94     3.3
+azure                 161     24       93     3.3
+knights               153     24       90     3.3
+rohan                 157     23       93     3.4
+elves                 162     23       94     3.3
+gondor                165     22       95     3.3
+dwarves               166     22       88     3.0
+units: warrior 40.4/game K/L 0.52, archer 22.5/game K/L 1.12, rider 22.1/game K/L 0.28, knight 20.8/game K/L 1.33, swordsman 16.7/game K/L 0.87, spearman 15.6/game K/L 0.49, spartan 13.9/game K/L 1.66, axeman 8.3/game K/L 0.57, berserker 7.0/game K/L 1.39, dragon 5.1/game K/L 9.81, catapult 2.0/game K/L 4.28
+first trained: dragon turn 38.7 (in 100% of games, by turn 20 in 0%), spartan turn 31.1 (in 100% of games, by turn 20 in 2%), knight turn 11.8 (in 100% of games, by turn 20 in 94%), berserker turn 29.0 (in 99% of games, by turn 20 in 25%)
+naval per game: realms with Seafaring 3.8, harbours 0.1, boardings 0.0, landings abroad 0.0, back home 0.0, still at sea 0.0, sunk 0.0, warships 0.0

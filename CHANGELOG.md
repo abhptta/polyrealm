@@ -14,13 +14,13 @@ Dragon and Spartan rework: the Dragon is the late-game top unit, the Spartan sec
 - **Spartan**: 9 gold (was 7), 16 HP (was 14), attack 4 (was 3), defence 4; Phalanx is now tier 4 and needs Bronzework and Smithing.
 - Combat power (health x (attack + defence)): Dragon 252, Spartan 128, then Knight 105, Swordsman 84, Berserker 72, Warship 60, Axeman 48, Catapult 40. The Dragon and Spartan are also the two most expensive units.
 - Research screen and Codex list every tech a tech needs; the Codex shows the Dragon's city level and new Spartan and Dragon notes; new one-time tips for both.
-- Realm balance after the change: Elves' Archers and Dwarves' Spartans cost 1 gold less (their realm perks). Azure's and Dwarves' AI research paths follow the new prerequisites.
+- Realm balance after the change: Elves' Archers and Dwarves' Spartans cost 1 gold less (their realm perks); the Indian Empire starts with +1 gold (was +2), since it led premade maps at 37%. Azure's and Dwarves' AI research paths follow the new prerequisites.
 - AI simulation reports the average first turn each elite unit is trained.
 
 ### Balance (seeded AI-vs-AI, 4 Normal AIs)
 - First Dragon: turn 27.6 -> 38.2 on random maps (by turn 20 in 20% -> 4% of games, 400 games); turn 29.5 -> 39.0 on premade maps (9% -> 1%). Dragons trained per game 8.7 -> 3.3, kills per loss 4.25 -> 11.18.
 - Spartan: first trained around turn 29 (unchanged, mid game); kills per loss 1.39 -> 1.95, the best of all land units after the Dragon (Catapult excepted, which strikes from range).
-- Realm win rates, random maps (400 games): 17-31% (fair share 25%).
+- Realm win rates, 400 games each (fair share 25%): random maps 17-33%, premade maps 22-34% (`docs/ai-sim-realms-400.txt`).
 
 ## 0.5.0 (2026-11-15)
 
