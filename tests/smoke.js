@@ -43,6 +43,11 @@ async function run(browser, device, map) {
   page.on('dialog', d => d.accept());
   const cdp = await context.newCDPSession(page);
   const shot = n => page.screenshot({ path: `${SHOTS}/${device.name}-${map}-${n}.png` });
+  // Seeded maps and AI, so a run is repeatable (SMOKE_SEED picks another world)
+  await page.addInitScript(seed => {
+    let t = seed >>> 0;
+    Math.random = () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
+  }, Number(process.env.SMOKE_SEED || 11));
 
   await page.goto(URL);
   await page.evaluate(() => localStorage.clear());

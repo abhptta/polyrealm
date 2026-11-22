@@ -176,22 +176,15 @@ function drawFrame() {
   const minY = -view.h / 2 / z - state.camera.y - TILE_H, maxY = view.h / 2 / z - state.camera.y + TILE_H * 2;
 
   const cache = terrainCache();
-  if (cache) blitTerrainCache(cache);
 
-  // Remembered but not currently seen: one dim layer, drawn as a single path
-  ctx.beginPath();
-  for (let y = 0; y < N; y++) {
-    for (let x = 0; x < N; x++) {
-      const tile = state.map[y][x];
-      if (!tile.explored || sees[key(x, y)]) continue;
-      const pos = gridToScreen(x, y);
-      if (pos.x < minX || pos.x > maxX || pos.y < minY || pos.y > maxY) continue;
-      const cy = pos.y + tileYOffset(tile);
-      ctx.moveTo(pos.x, cy - TILE_H / 2); ctx.lineTo(pos.x + TILE_W / 2, cy); ctx.lineTo(pos.x, cy + TILE_H / 2); ctx.lineTo(pos.x - TILE_W / 2, cy); ctx.closePath();
-    }
-  }
-  ctx.fillStyle = 'rgba(6, 8, 13, 0.32)';
-  ctx.fill();
+  // Remembered but not currently seen: one dim layer. With the terrain cache, terrain
+  // and dim layer are composited into one image (rebuilt only when sight or terrain
+  // changes), so a frame is one copy; filling ~1000 diamonds at Retina resolution
+  // every frame cost ~12 ms on the Large board.
+  const dim = cache && dimCache(cache, sees);
+  if (dim) blitTerrainCache(dim);
+  else if (cache) blitTerrainCache(cache);
+  else { ctx.beginPath(); dimPath(sees, minX, maxX, minY, maxY); ctx.fillStyle = DIM_FILL; ctx.fill(); }
 
   const unitsToDraw = [];
   for (let y = 0; y < N; y++) {
@@ -336,6 +329,42 @@ function terrainCache() {
   ctx = main;
   terrainCacheData = { canvas: off, sig, scale: want, N, x: bx, y: by, w: bw, h: bh };
   return terrainCacheData;
+}
+
+const DIM_FILL = 'rgba(6, 8, 13, 0.32)';
+function dimPath(sees, minX = -Infinity, maxX = Infinity, minY = -Infinity, maxY = Infinity) {
+  const N = state.gridSize;
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const tile = state.map[y][x];
+      if (!tile.explored || sees[y * N + x]) continue;
+      const pos = gridToScreen(x, y);
+      if (pos.x < minX || pos.x > maxX || pos.y < minY || pos.y > maxY) continue;
+      const cy = pos.y + tileYOffset(tile);
+      ctx.moveTo(pos.x, cy - TILE_H / 2); ctx.lineTo(pos.x + TILE_W / 2, cy); ctx.lineTo(pos.x, cy + TILE_H / 2); ctx.lineTo(pos.x - TILE_W / 2, cy); ctx.closePath();
+    }
+  }
+}
+
+// Terrain cache plus the dim layer, at the same scale and bounds
+let dimCacheData = null;
+function dimCache(tc, sees) {
+  const N = state.gridSize;
+  let sig = N;
+  for (let i = 0; i < N * N; i++) sig = (Math.imul(sig, 31) + (state.map[(i / N) | 0][i % N].explored && !sees[i] ? 1 : 0)) | 0;
+  const c = dimCacheData;
+  if (c && c.sig === sig && c.scale === tc.scale && c.N === N && c.tsig === tc.sig) return c;
+  const off = (c && c.canvas) || document.createElement('canvas');
+  off.width = tc.canvas.width; off.height = tc.canvas.height;
+  const main = ctx;
+  ctx = off.getContext('2d');
+  ctx.setTransform(tc.scale, 0, 0, tc.scale, -tc.x * tc.scale, -tc.y * tc.scale);
+  ctx.clearRect(tc.x, tc.y, tc.w, tc.h);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(tc.canvas, 0, 0); ctx.restore();
+  ctx.beginPath(); dimPath(sees); ctx.fillStyle = DIM_FILL; ctx.fill();
+  ctx = main;
+  dimCacheData = { canvas: off, sig, tsig: tc.sig, scale: tc.scale, N, x: tc.x, y: tc.y, w: tc.w, h: tc.h };
+  return dimCacheData;
 }
 
 // Copy the cache to the screen. At the exact scale this is a straight copy at a

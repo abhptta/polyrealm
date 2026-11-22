@@ -23,6 +23,10 @@ function pinchInfo() {
 }
 
 canvas.addEventListener('pointerdown', e => {
+  // A new first finger means any pointer still listed lost its 'up' (an overlay
+  // appeared, or the system took the gesture): drop it, or this drag would be
+  // treated as a pinch
+  if (e.isPrimary) { pointers.clear(); gesture = null; }
   canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pointers.size === 1) {
@@ -71,6 +75,7 @@ function endPointer(e, cancelled) {
 }
 canvas.addEventListener('pointerup', e => endPointer(e, false));
 canvas.addEventListener('pointercancel', e => endPointer(e, true));
+canvas.addEventListener('lostpointercapture', e => endPointer(e, true));
 
 canvas.addEventListener('wheel', e => {
   e.preventDefault();
