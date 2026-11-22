@@ -133,9 +133,9 @@ const REALM_AI = {
   gondor:  { text: 'Steadfast: holds its cities with warriors and spearmen, walls early.', units: { warrior: 1.3, spearman: 1.3 }, research: ['farming', 'masonry'] },
   rohan:   { text: 'Horse lords: riders and knights, fast village raids.', units: { rider: 1.6, knight: 1.4 }, research: ['riding', 'chivalry'] },
   elves:   { text: 'Woodland archers: shoots from the forests behind a hedge of spears.', units: { archer: 1.6, spearman: 1.3 }, research: ['archery', 'drill', 'forestry'] },
-  dwarves: { text: 'Mountain clans: axemen and Spartans, digs for gold.', units: { axeman: 1.5, spartan: 1.3 }, research: ['mining', 'bronzework'] },
+  dwarves: { text: 'Mountain clans: axemen and Spartans, digs for gold.', units: { axeman: 1.5, spartan: 1.3 }, research: ['mining', 'bronzework', 'drill', 'smithing', 'phalanx'] },
   mordor:  { text: 'Endless hosts: cheap warriors and berserkers, attacks early.', units: { warrior: 1.5, berserker: 1.5 }, research: ['drill', 'smithing', 'fury'] },
-  azure:   { text: 'Scholars: researches fast and saves for a Dragon.', units: { archer: 1.2, catapult: 1.3 }, research: ['riding', 'chivalry', 'dragonlore'] },
+  azure:   { text: 'Scholars: researches fast and saves for a Dragon.', units: { archer: 1.2, catapult: 1.3 }, research: ['riding', 'chivalry', 'farming', 'masonry', 'drill', 'smithing', 'dragonlore'] },
   samurai: { text: 'Duellists: swordsmen and archers in disciplined lines, strikes first.', units: { swordsman: 2, archer: 1.3, berserker: 1.2 }, research: ['drill', 'smithing', 'archery'] },
   indian:  { text: 'Builders: grows its cities first and guards them with spearmen.', units: { spearman: 1.7, archer: 1.3 }, research: ['farming', 'drill', 'masonry'] },
   chinese: { text: 'Patient empire: archers on the walls, then siege engines.', units: { archer: 1.5, catapult: 1.6, spearman: 1.2 }, research: ['archery', 'farming', 'masonry', 'siegecraft'] },
@@ -157,9 +157,10 @@ const UNIT_TYPES = {
   // All attack, little armour; its blows do not weaken as it is wounded
   berserker: { name: 'Berserker', cost: 6, hp: 12, maxHp: 12, atk: 5, def: 1, move: 1, range: 1, skills: ['rage'] },
   // Elite shield-wall infantry: +1 DEF per adjacent friendly unit (max +2); its attack bashes the target back a tile
-  spartan: { name: 'Spartan', cost: 7, hp: 14, maxHp: 14, atk: 3, def: 4, move: 1, range: 1, skills: ['shieldwall', 'bash', 'shield'] },
-  // Rare flyer: crosses water and mountains, fire breath at range 2 also scorches enemies next to the target
-  dragon:  { name: 'Dragon',  cost: 14, hp: 20, maxHp: 20, atk: 4, def: 2, move: 3, range: 2, skills: ['fly', 'splash'] },
+  spartan: { name: 'Spartan', cost: 9, hp: 16, maxHp: 16, atk: 4, def: 4, move: 1, range: 1, skills: ['shieldwall', 'bash', 'shield'] },
+  // Late-game flyer and the strongest unit: crosses water and mountains, fire breath at range 2 also
+  // scorches enemies next to the target. Needs Dragonlore (tier 5) and a level 3 city
+  dragon:  { name: 'Dragon',  cost: 22, hp: 28, maxHp: 28, atk: 6, def: 3, move: 3, range: 2, skills: ['fly', 'splash'], minLevel: 3 },
   // Siege engine: hurls stones 3 tiles; +50% damage against units standing in a city, fragile up close
   catapult:{ name: 'Catapult', cost: 7, hp: 10, maxHp: 10, atk: 3, def: 1, move: 1, range: 3, skills: ['siege'] },
   // Warship: launched at a harbour, never leaves the water; range 2 reaches the coast

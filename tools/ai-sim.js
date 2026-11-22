@@ -55,9 +55,9 @@ async function run() {
         state.players.forEach(p => { p.ai = level(p.id); p.provoked = true; });
         const kills = {}, spawned = {};
         const ck = creditKill, su = spawnUnit;
-        const typeSpawned = {};
+        const typeSpawned = {}, firstTurn = {};
         window.creditKill = u => { if (u) { kills[u.owner] = (kills[u.owner] || 0) + 1; unitRow(u.type).kills++; } ck(u); };
-        window.spawnUnit = (o, ...a) => { spawned[o] = (spawned[o] || 0) + 1; typeSpawned[a[0]] = (typeSpawned[a[0]] || 0) + 1; unitRow(a[0]).trained++; if (a[0] === 'warship') naval.warships++; su(o, ...a); };
+        window.spawnUnit = (o, ...a) => { spawned[o] = (spawned[o] || 0) + 1; typeSpawned[a[0]] = (typeSpawned[a[0]] || 0) + 1; if (!(a[0] in firstTurn)) firstTurn[a[0]] = state.turn; unitRow(a[0]).trained++; if (a[0] === 'warship') naval.warships++; su(o, ...a); };
         const em = embark, de = disembark;
         const shore = u => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inBounds(u.x + dx, u.y + dy) && !isWater(u.x + dx, u.y + dy)) return landmass(u.x + dx, u.y + dy); return -1; };
         window.embark = u => { naval.boardings++; u.simFrom = shore(u); em(u); };
@@ -78,6 +78,8 @@ async function run() {
         const alive = state.players.filter(p => p.alive);
         const winner = alive.length === 1 ? alive[0] : alive.reduce((a, b) => (realmScore(b.id) > realmScore(a.id) ? b : a));
         Object.keys(typeSpawned).forEach(t => { unitRow(t).lost += typeSpawned[t] - state.units.filter(u => u.type === t).length; });
+        // First turn each unit type was trained in this game (starting units excluded)
+        Object.entries(firstTurn).forEach(([t, turn]) => { const u = unitRow(t); u.firstSum = (u.firstSum || 0) + turn; u.firstGames = (u.firstGames || 0) + 1; if (turn <= 20) u.byTurn20 = (u.byTurn20 || 0) + 1; });
         state.players.forEach(p => {
           const rs = realms[p.faction.id] = realms[p.faction.id] || { seats: 0, wins: 0, survived: 0, cities: 0 };
           rs.seats++; if (p === winner) rs.wins++; if (p.alive) rs.survived++; rs.cities += state.cities.filter(c => c.owner === p.id).length;
@@ -111,6 +113,7 @@ async function run() {
       });
     }
     console.log('units: ' + Object.entries(r.units).sort((a, b) => b[1].trained - a[1].trained).map(([t, u]) => `${t} ${(u.trained / r.games).toFixed(1)}/game K/L ${(u.kills / Math.max(1, u.lost)).toFixed(2)}`).join(', '));
+    console.log('first trained: ' + ['dragon', 'spartan', 'knight', 'berserker'].filter(t => r.units[t] && r.units[t].firstGames).map(t => { const u = r.units[t]; return `${t} turn ${(u.firstSum / u.firstGames).toFixed(1)} (in ${Math.round(100 * u.firstGames / r.games)}% of games, by turn 20 in ${Math.round(100 * (u.byTurn20 || 0) / r.games)}%)`; }).join(', '));
     console.log(`naval per game: realms with Seafaring ${g(r.naval.seafaring)}, harbours ${g(r.naval.harbours)}, boardings ${g(r.naval.boardings)}, landings abroad ${g(r.naval.landings)}, back home ${g(r.naval.returns)}, still at sea ${g(r.naval.atSea)}, sunk ${g(r.naval.boardings - r.naval.landings - r.naval.returns - r.naval.atSea)}, warships ${g(r.naval.warships)}`);
   }
   await browser.close();

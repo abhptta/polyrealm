@@ -1,7 +1,8 @@
 // ==========================================
 // 4b. RESEARCH (tech tree)
 // ==========================================
-// Four branches. A tech needs the one before it in its branch. Cost grows with
+// Five branches. A tech needs the one before it in its branch, plus any listed
+// in `also` (late techs draw on other branches). Cost grows with
 // the number of cities you own, so a wide empire researches more slowly:
 //   cost = tier × cities + 3   (Azure Imperium pays 25% less, rounded up)
 const TECHS = {
@@ -9,12 +10,12 @@ const TECHS = {
   masonry:   { name: 'Masonry',    tier: 2, req: 'farming',  icon: 'castle',  unlocks: 'City walls: your units defend +50% in your cities, and a siege does not stop their gold' },
   riding:    { name: 'Riding',     tier: 1, req: null,       icon: 'rider',   unlocks: 'Rider', unit: 'rider' },
   chivalry:  { name: 'Chivalry',   tier: 2, req: 'riding',   icon: 'knight',  unlocks: 'Knight', unit: 'knight' },
-  dragonlore:{ name: 'Dragonlore', tier: 4, req: 'chivalry', icon: 'dragon',  unlocks: 'Dragon (one per realm)', unit: 'dragon' },
+  dragonlore:{ name: 'Dragonlore', tier: 5, req: 'chivalry', also: ['masonry', 'smithing'], icon: 'dragon', unlocks: 'Dragon (one per realm, trained in a level 3 city)', unit: 'dragon' },
   archery:   { name: 'Archery',    tier: 1, req: null,       icon: 'archer',  unlocks: 'Archer', unit: 'archer' },
   forestry:  { name: 'Forestry',   tier: 2, req: 'archery',  icon: 'axe',     unlocks: 'Axeman; Harvest Timber; +25% defence in forests', unit: 'axeman' },
   mining:    { name: 'Mining',     tier: 1, req: null,       icon: 'pick',    unlocks: 'Mine Gold ore' },
   bronzework:{ name: 'Bronzework', tier: 2, req: 'mining',   icon: 'warrior', unlocks: 'New Warriors get +1 attack' },
-  phalanx:   { name: 'Phalanx',    tier: 3, req: 'bronzework', icon: 'spartan', unlocks: 'Spartan', unit: 'spartan' },
+  phalanx:   { name: 'Phalanx',    tier: 4, req: 'bronzework', also: ['smithing'], icon: 'spartan', unlocks: 'Spartan', unit: 'spartan' },
   siegecraft:{ name: 'Siegecraft', tier: 3, req: 'masonry',  icon: 'catapult', unlocks: 'Catapult (siege engine)', unit: 'catapult' },
   drill:     { name: 'Drill',      tier: 1, req: null,       icon: 'spearman', unlocks: 'Spearman', unit: 'spearman' },
   smithing:  { name: 'Smithing',   tier: 2, req: 'drill',    icon: 'swordsman', unlocks: 'Swordsman', unit: 'swordsman' },
@@ -35,10 +36,12 @@ function techCost(pid, id) {
 }
 
 // 'owned' | 'available' | 'locked'
+// Every tech this one needs: the one before it in its branch and any in `also`
+const techReqs = id => [TECHS[id].req, ...(TECHS[id].also || [])].filter(Boolean);
+
 function techState(pid, id) {
   if (hasTech(pid, id)) return 'owned';
-  const req = TECHS[id].req;
-  return !req || hasTech(pid, req) ? 'available' : 'locked';
+  return techReqs(id).every(r => hasTech(pid, r)) ? 'available' : 'locked';
 }
 
 function research(pid, id) {
@@ -59,6 +62,9 @@ function canTrain(pid, type) {
   const t = unitTech(type);
   return !t || hasTech(pid, t);
 }
+
+// Some units also need a grown city (the Dragon needs a level 3 roost)
+const cityCanTrain = (city, type) => city.level >= (UNIT_TYPES[type].minLevel || 1);
 
 // ---- Research screen ----
 let techFocus = null;
@@ -89,7 +95,7 @@ function renderResearch() {
   document.querySelectorAll('.tech-node').forEach(b => { b.onclick = () => { techFocus = b.dataset.tech; renderResearch(); }; });
 
   const t = TECHS[techFocus], st = techState(me(), techFocus), cost = techCost(me(), techFocus);
-  const need = t.req ? `Needs ${TECHS[t.req].name}. ` : '';
+  const need = techReqs(techFocus).length ? `Needs ${techReqs(techFocus).map(r => TECHS[r].name).join(' and ')}. ` : '';
   let action = '';
   if (st === 'available') {
     action = `<button class="btn btn-primary" id="btn-do-research" ${player.gold < cost ? 'disabled' : ''}>${icon('research')}Research for ${cost} gold</button>`;

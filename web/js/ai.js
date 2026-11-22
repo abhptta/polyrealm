@@ -321,7 +321,7 @@ function aiDefend(unit, guarded) {
 function aiPickUnit(pid, city) {
   const D = difficulty(pid);
   const gold = state.players[pid].gold;
-  if (canTrain(pid, 'dragon') && dragonCount(pid) < DRAGON_CAP && gold >= unitCost(pid, 'dragon')) return 'dragon';
+  if (canTrain(pid, 'dragon') && cityCanTrain(city, 'dragon') && dragonCount(pid) < DRAGON_CAP && gold >= unitCost(pid, 'dragon')) return 'dragon';
   const threatened = enemiesOf(pid).some(u => chebyshev(u.x, u.y, city.x, city.y) <= 3);
   // Catapults when a known enemy city is within reach of this one
   const siegeTarget = state.cities.some(c => c.owner !== pid && aiKnows(pid, c.x, c.y) && chebyshev(c.x, c.y, city.x, city.y) <= 6);
@@ -343,7 +343,7 @@ function aiPickUnit(pid, city) {
   // Realm personality: each realm leans on the units it is known for
   const lean = state.players[pid].faction.ai && state.players[pid].faction.ai.units;
   if (lean) Object.keys(lean).forEach(t => { if (weights[t] !== undefined) weights[t] *= lean[t]; });
-  const options = Object.keys(weights).filter(t => canTrain(pid, t) && gold >= unitCost(pid, t) && weights[t] > 0);
+  const options = Object.keys(weights).filter(t => canTrain(pid, t) && cityCanTrain(city, t) && gold >= unitCost(pid, t) && weights[t] > 0);
   if (!options.length) return null;
   let roll = Math.random() * options.reduce((s, t) => s + weights[t], 0);
   return options.find(t => (roll -= weights[t]) < 0) || options[0];

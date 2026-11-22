@@ -111,6 +111,10 @@ function cityPanel(ui, city) {
       ui.addButton('lock', `${spec.name} · ${TECHS[tech].name}`, null, () => openResearch(tech), { locked: true });
       return;
     }
+    if (!cityCanTrain(city, typeKey)) {
+      ui.addButton('lock', `${spec.name} · needs a level ${spec.minLevel} city`, null, () => showToast(`${spec.name}s are trained only in a level ${spec.minLevel} city. Grow this city first.`, 'castle'), { locked: true });
+      return;
+    }
     const at = typeKey === 'warship' ? harbourFor(city) : { x: city.x, y: city.y };
     if (!at) {
       ui.addButton('anchor', `${spec.name} · needs a free harbour nearby`, null, () => showToast('Build a Harbour on water inside your borders (Seafaring).', 'anchor'), { locked: true });

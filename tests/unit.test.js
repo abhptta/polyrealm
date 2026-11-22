@@ -222,14 +222,14 @@ test('Spartan shield bash pushes the target back, or pins it for +1 damage', asy
     spawnUnit(0, 'spartan', 4, 5); spawnUnit(1, 'knight', 5, 5);
     attackTile(getUnitAt(4, 5), 5, 5);
     const pushed = state.units.find(u => u.owner === 1);
-    const free = { x: pushed.x, y: pushed.y, counter: getUnitAt(4, 5).hp };
+    const free = { x: pushed.x, y: pushed.y, counter: getUnitAt(4, 5).hp, full: UNIT_TYPES.spartan.maxHp };
     state.units = [];
     spawnUnit(0, 'spartan', 4, 5); spawnUnit(1, 'knight', 5, 5); spawnUnit(1, 'warrior', 6, 5);
     attackTile(getUnitAt(4, 5), 5, 5);
     return { free, pinnedHp: getUnitAt(5, 5).hp };
   });
   assert.deepEqual([r.free.x, r.free.y], [6, 5], 'pushed one tile away');
-  assert.equal(r.free.counter, 14, 'a pushed target is out of reach and cannot hit back');
+  assert.equal(r.free.counter, r.free.full, 'a pushed target is out of reach and cannot hit back');
   assert.ok(r.pinnedHp < 15 - 1, 'pinned target took the extra damage');
 });
 
@@ -250,18 +250,19 @@ test('Dragon fire breath splashes enemies next to the target, never friends', as
     spawnUnit(1, 'warrior', 5, 5); spawnUnit(1, 'warrior', 6, 5); spawnUnit(0, 'warrior', 5, 6); spawnUnit(1, 'warrior', 8, 8);
     attackTile(getUnitAt(3, 5), 5, 5);
     const hp = (x, y) => (getUnitAt(x, y) || { hp: 0 }).hp;
-    return { target: hp(5, 5), splash: hp(6, 5), friend: hp(5, 6), far: hp(8, 8), dragon: getUnitAt(3, 5).hp };
+    return { target: hp(5, 5), splash: hp(6, 5), friend: hp(5, 6), far: hp(8, 8), dragon: getUnitAt(3, 5).hp, full: UNIT_TYPES.dragon.maxHp };
   });
   assert.ok(r.target < 10 && r.splash < 10, JSON.stringify(r));
   assert.equal(r.friend, 10);
   assert.equal(r.far, 10);
-  assert.equal(r.dragon, 20, 'melee targets at range 2 cannot hit back');
+  assert.equal(r.dragon, r.full, 'melee targets at range 2 cannot hit back');
 });
 
 test('one Dragon per realm: the AI never trains a second', async () => {
   const r = await world(() => {
     state.players[1].techs = Object.keys(TECHS);
     state.players[1].gold = 100;
+    state.cities[1].level = 3; // a dragon roost
     const first = aiPickUnit(1, state.cities[1]);
     spawnUnit(1, 'dragon', 7, 7);
     const picks = Array.from({ length: 50 }, () => aiPickUnit(1, state.cities[1]));
@@ -1063,4 +1064,32 @@ test('premium premade worlds: fixed hand-made boards, six capital sites joined b
   });
   assert.ok(r.length >= 3 && r.length <= 5, 'three to five premade worlds');
   r.forEach(m => assert.deepEqual(m, { key: m.key, square: true, sites: 6, joined: true, onSites: true, size: true, villages: true, ruins: true, gold: true, dryMordor: true, card: true }));
+});
+
+test('Dragon is the late-game top unit and the Spartan is second: combat power, cost, tech depth and city level', async () => {
+  const r = await world(() => {
+    // Combat power: health times attack plus defence
+    const power = t => UNIT_TYPES[t].maxHp * (UNIT_TYPES[t].atk + UNIT_TYPES[t].def);
+    const ranked = Object.keys(UNIT_TYPES).sort((a, b) => power(b) - power(a));
+    const costRank = Object.keys(UNIT_TYPES).sort((a, b) => UNIT_TYPES[b].cost - UNIT_TYPES[a].cost);
+    // Every tech needed before a unit can be trained
+    const depth = t => { const seen = new Set(); const walk = id => { if (!id || seen.has(id)) return; seen.add(id); techReqs(id).forEach(walk); }; walk(unitTech(t)); return seen.size; };
+    // A realm that knows everything still cannot raise a Dragon in a small city
+    state.players[1].techs = Object.keys(TECHS); state.players[1].gold = 100;
+    const city = state.cities[1];
+    city.level = 2; const small = Array.from({ length: 30 }, () => aiPickUnit(1, city));
+    city.level = 3; const roost = aiPickUnit(1, city);
+    // Without Masonry and Smithing, Dragonlore stays locked even after Chivalry
+    state.players[0].techs = ['riding', 'chivalry'];
+    const locked = techState(0, 'dragonlore');
+    state.players[0].techs.push('farming', 'masonry', 'drill', 'smithing');
+    const open = techState(0, 'dragonlore');
+    return { top: ranked.slice(0, 2), costTop: costRank.slice(0, 2), dragonDepth: depth('dragon'), spartanDepth: depth('spartan'), knightDepth: depth('knight'), smallDragon: small.includes('dragon'), roost, locked, open };
+  });
+  assert.deepEqual(r.top, ['dragon', 'spartan'], 'Dragon strongest, Spartan second');
+  assert.deepEqual(r.costTop, ['dragon', 'spartan'], 'and the two most expensive');
+  assert.ok(r.dragonDepth >= 6 && r.spartanDepth >= 4 && r.spartanDepth > r.knightDepth, JSON.stringify(r));
+  assert.equal(r.smallDragon, false, 'no Dragon from a city below level 3');
+  assert.equal(r.roost, 'dragon');
+  assert.deepEqual([r.locked, r.open], ['locked', 'available']);
 });
