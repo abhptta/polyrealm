@@ -1141,6 +1141,7 @@ test('Great Wall: a ridge splits the board 3 sites a side, one thin pass is the 
     const passTiles = [];
     m.rows.forEach((row, y) => wallCols.forEach(x => { if (row[x] !== 'W') passTiles.push({ x, y }); }));
     const passRows = new Set(passTiles.map(p => p.y)).size;
+    const passMud = passTiles.length > 0 && passTiles.every(p => m.rows[p.y][p.x] === 'b');
     // Flood over a predicate from a west site
     const flood = ok => {
       const seen = new Set([sites[0].x + ',' + sites[0].y]); const q = [sites[0]];
@@ -1177,11 +1178,11 @@ test('Great Wall: a ridge splits the board 3 sites a side, one thin pass is the 
     spawnUnit(1, 'rider', start.x + 1, start.y);
     const u = state.units[state.units.length - 1];
     for (let i = 0; i < 25 && u.x <= wallCols[wallCols.length - 1]; i++) { u.moved = false; u.attacked = false; aiStepToward(u, target); }
-    return { sites: sites.length, west, wallThick: wallCols.length, passRows, joined: eastSites.every(s => withPass.has(s.x + ',' + s.y)),
+    return { sites: sites.length, west, wallThick: wallCols.length, passRows, passMud, joined: eastSites.every(s => withPass.has(s.x + ',' + s.y)),
       cutByPass: eastSites.every(s => !noPass.has(s.x + ',' + s.y)), noSeaRoute: eastSites.every(s => !anyRoute.has(s.x + ',' + s.y)),
       dragonOk, crossed: u.x > wallCols[wallCols.length - 1], standsOnRidge: state.map.flat().some(t => t.ridge && getUnitAt(t.x, t.y)) };
   });
-  assert.deepEqual(r, { sites: 6, west: 3, wallThick: r.wallThick, passRows: 1, joined: true, cutByPass: true, noSeaRoute: true, dragonOk: true, crossed: true, standsOnRidge: false });
+  assert.deepEqual(r, { sites: 6, west: 3, wallThick: r.wallThick, passRows: 1, passMud: true, joined: true, cutByPass: true, noSeaRoute: true, dragonOk: true, crossed: true, standsOnRidge: false });
   assert.ok(r.wallThick >= 4, 'a thick wall');
 });
 

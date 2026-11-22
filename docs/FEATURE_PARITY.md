@@ -77,3 +77,11 @@ Next: wild game and roads (P3), monuments (P3).
 ## Round 4 (v0.5.0)
 
 Moved to **have**: tribes (ten realms with their own start, perk and AI personality) and the swordsman row (four new foot soldiers with counters). New beyond the reference: four hand-made premium maps (Crown of Peaks, Twin Rivers, The Inland Sea, Frontier Wall), each a fixed board with six capital sites.
+
+## Round 6 (v0.6.0)
+
+New beyond the reference:
+- **Map structures:** ruined cities, revived for 5 gold as level 3 cities; battlefields, brown mud where a fight promotes every unit on the patch to Veteran.
+- **Great Wall premade map:** an impassable ridge with one pass, and no sea route around it.
+- **Opponents 1-9:** up to all ten realms, with boards that grow past 6 realms.
+- **Extreme difficulty.**

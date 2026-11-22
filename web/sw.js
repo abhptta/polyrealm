@@ -1,7 +1,7 @@
 // PolyRealm service worker: makes the home-screen web app work offline.
 // Network first (friends get updates when online), cache as the offline fallback.
 // Bump CACHE when releasing so old files are dropped.
-const CACHE = 'polyrealm-0.5.1';
+const CACHE = 'polyrealm-0.6.0';
 const SHELL = [
   './',
   'index.html',

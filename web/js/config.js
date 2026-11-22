@@ -214,7 +214,7 @@ const APP_CONFIG = {
   FEEDBACK_URL: 'mailto:?subject=PolyRealm%20feedback',
   // Developer tools (reveal map, +gold). MUST stay false in any build you
   // give to friends: players get no debug or cheat controls.
-  VERSION: '0.5.1', // keep in step with package.json and CHANGELOG.md
+  VERSION: '0.6.0', // keep in step with package.json and CHANGELOG.md
   DEV_MODE: false,
   SAVE_KEY: 'polyrealm.save.v1'
 };

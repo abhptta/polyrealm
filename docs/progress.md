@@ -1,5 +1,20 @@
 # Progress: continuous-improvement runs
 
+## Round 6 (v0.6.0): structures, Great Wall, ten realms, Extreme
+
+**Completed.** Units r6u1 to r6u5 (see docs/decisions.tsv).
+- **r6u1:** ruined cities.
+- **r6u2:** Great Wall map (impassable ridge, AI road pathing).
+- **r6u3:** opponents 1-9.
+- **r6u4:** Extreme difficulty.
+- **r6u5:** battlefields.
+
+All tests and the audit's performance probes pass; balance is in CHANGELOG 0.6.0.
+
+**Open issues.** On Great Wall the AI rarely pushes across the pass (it fights its own half first); southern sites win more than northern ones (AI scan order, seen on a flipped map too), and Mordor (2%) always gets a northern dry site. No device run yet (no Xcode).
+
+**Next action.** Item 1 of "Remaining backlog" in docs/QUALITY_REVIEW.md.
+
 ## Round 4 (v0.5.0): realms, units, premium maps
 
 **Completed.** r4c1 to r4c4 (see docs/QUALITY_REVIEW.md "Improvement round 4").

@@ -3,6 +3,43 @@
 All notable changes to PolyRealm. Versions follow [Semantic Versioning](https://semver.org/):
 bump `package.json`, `APP_CONFIG.VERSION` in `web/js/config.js` and `CACHE` in `web/sw.js` together.
 
+## 0.6.0 (2026-11-22)
+
+Round 6: map structures, the Great Wall, up to ten realms and Extreme difficulty (decisions r6u1-r6u5 in `docs/decisions.tsv`).
+
+### Added
+- **Ruined cities** (broken walls and a toppled tower). A unit that starts its turn on one can pay 5 gold to revive it as a level 3 city of its realm. There are no level-up rewards for this.
+  - They exist from the start only: generated maps get max(2, size/8), and each premade map has 2. Cities taken in war are captured, never razed.
+  - The AI revives a ruin before spending its gold elsewhere, and heads for known ruins. There is also a Codex entry and a tip.
+- **Battlefields**: brown mud patches of 3-5 tiles, placed between capitals on generated maps and marked on premade maps.
+  - When a fight involves a unit standing on mud, every unit on that patch, yours and the enemy's, becomes a Veteran (+5 max HP, fully healed). Each unit can be promoted once.
+  - Promotions show gold chevrons rising with a "Veteran!" banner, staggered when several units are promoted at once.
+  - Mud can't be farmed. There is a Codex entry and a tip.
+  - The AI prefers fights that promote more of its own units than the enemy's, and breaks movement ties toward mud.
+- **Great Wall** (premium premade map): a 4-tile-thick impassable ridge runs from edge to edge, with three capital sites on each side.
+  - The only crossing is one thin pass, and the whole pass is battlefield mud. More mud lies at both ends.
+  - No unit can enter the ridge, dragons included. The lakes are landlocked, so there is no sea route around it.
+  - On ridge maps the AI walks by real road distance, so it finds the pass.
+- **Opponents 1-9**: fight any number of rivals up to all nine other realms.
+  - Generated boards keep their size up to 6 realms and grow by sqrt(realms / 6) beyond that, to a maximum of 48. For example, Continental Medium goes from 24 to 31 and Southwest Mountains Large from 36 to 47.
+  - Capital spacing tightens to match, and Shattered Isles carves up to 12 island regions.
+  - Premade worlds have six capital sites, so they allow 5 rivals at most. The picker disables 6-9 and a note explains why.
+- **Extreme difficulty** (for pros): Hard's tactics, plus:
+  - income +4 and +4 start gold
+  - research at 70% cost, up to two techs a turn
+  - bigger armies, and earlier growth spending
+  - These bonuses go to AI realms only.
+
+### Balance (seeded AI-vs-AI, 400 games each)
+- Difficulty order, one seat each: Easy 0%, Normal 10%, Hard 30%, Extreme 60% of games won. Extreme vs Hard, 2 seats each: 67% to 33%.
+- Realm win rates:
+  - random maps 13-36% (fair 25%)
+  - premade maps 16-33%
+  - ten realms in one game 6-18% (fair 10%); 61% of realms survive to turn 60
+- Battlefields cause about 7-14 promotions per game (Great Wall about 31).
+- Great Wall, six realms (fair 17%): Knights 34% down to Mordor 2%. Realms fight their own half first, and about 1 unit per game crosses the pass. Open issue: the southern sites win more than the northern ones, and Mordor's dry start is always a northern site.
+- Performance (`tools/audit.js`) with 10 realms on 47x47: a frame draws in 3.1 ms, 12.5 ms while pinch-zooming, and the AI turn takes 9.3 ms.
+
 ## 0.5.1 (2026-11-22)
 
 Dragon and Spartan rework: the Dragon is the late-game top unit, the Spartan second (see `docs/ai-sim.txt`).

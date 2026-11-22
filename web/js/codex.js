@@ -38,7 +38,7 @@ function codexHTML() {
       <li>${icon('mountain')}Mountains give +50% defence, forests +25% (+50% for Elves or with Forestry).</li>
       <li>${icon('ruins')}Ancient ruins: the first unit to step on them finds gold, a free tech, old maps or a new warrior.</li>
       <li>${icon('castle')}Ruined cities: broken walls and a toppled tower. A unit that starts its turn there can pay ${CITY_RUIN_COST} gold to revive it as a level ${CITY_RUIN_LEVEL} city of its realm. Ruins are there from the start; cities taken in war are captured, never razed.</li>
-      <li>${icon('mountain')}Great Wall ridge: dark twin crags on the Great Wall map. No unit can enter them, and dragons cannot fly over; the single pass is the only way between the halves, and its lakes are landlocked, so there is no sea route either.</li>
+      <li>${icon('mountain')}Great Wall ridge: dark twin crags on the Great Wall map. No unit can enter them, and dragons cannot fly over; the single pass, all battlefield mud, is the only way between the halves (any fight on it makes every unit on the pass a Veteran), and its lakes are landlocked, so there is no sea route either.</li>
       <li>${icon('flag')}Battlefields: patches of brown mud, often between capitals. When a fight involves a unit standing on the mud, every unit on that patch, yours and the enemy's, becomes a Veteran (+${VETERAN_HP} max HP, fully healed) unless it already is one.</li>
       <li>${icon('star')}Veterans: a unit that destroys ${VETERAN_KILLS} enemies gains +${VETERAN_HP} max HP and heals fully.</li>
       <li>${icon('heart')}Units that rest a turn in your land heal 2 HP.</li>

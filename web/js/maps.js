@@ -136,7 +136,7 @@ const PREMADE_MAPS = {
   greatwall: {
     name: 'Great Wall',
     icon: 'mountain',
-    desc: 'A colossal mountain wall splits the world in two, three realms a side. One thin pass is the only road across: no sea route, and even dragons cannot fly the peaks.',
+    desc: 'A colossal mountain wall splits the world in two, three realms a side. One thin pass of battlefield mud is the only road across: every fight there makes veterans. No sea route, and even dragons cannot fly the peaks.',
     rows: [
       '..f...f..mWWWWm..f...f..',
       '.f..v....mWWWWm....v..f.',
@@ -149,7 +149,7 @@ const PREMADE_MAPS = {
       '.f...r..f.WWWW.f..r...f.',
       'f......c.mWWWWm.c......f',
       '..f.f...bmWWWWmb...f.f..',
-      '.v....5bb......bb6....v.',
+      '.v....5bb.bbbb.bb6....v.',
       'f...f...bmWWWWmb...f...f',
       '..~~F..f.mWWWWm.f..F~~..',
       '.~F~~.....WWWW.....~~F~.',

@@ -146,7 +146,7 @@ const TILE_TEXT = {
   fish: 'Fish shoals. With Seafaring, catch them for +1 City Pop.',
   water: 'Open water. With Seafaring, build a Harbour here inside your borders.',
   battlefield: 'Battlefield mud. When a fight involves a unit on this patch, every unit standing on the patch becomes a Veteran: +5 max HP, fully healed.',
-  ridge: 'Impassable peaks. No unit can enter or fly over them: go round by the pass.',
+  ridge: 'Impassable peaks. No unit can enter or fly over them: go round by the pass (battlefield mud).',
   get cityRuin() { return `A fallen city. A unit that starts its turn here can revive it for ${CITY_RUIN_COST} gold as a level ${CITY_RUIN_LEVEL} city.`; },
   other: 'Open realm territory.'
 };
