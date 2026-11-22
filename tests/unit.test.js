@@ -262,7 +262,7 @@ test('one Dragon per realm: the AI never trains a second', async () => {
   const r = await world(() => {
     state.players[1].techs = Object.keys(TECHS);
     state.players[1].gold = 100;
-    state.cities[1].level = 3; // a dragon roost
+    state.cities[1].level = 4; // a dragon roost
     const first = aiPickUnit(1, state.cities[1]);
     spawnUnit(1, 'dragon', 7, 7);
     const picks = Array.from({ length: 50 }, () => aiPickUnit(1, state.cities[1]));
@@ -1077,19 +1077,21 @@ test('Dragon is the late-game top unit and the Spartan is second: combat power, 
     // A realm that knows everything still cannot raise a Dragon in a small city
     state.players[1].techs = Object.keys(TECHS); state.players[1].gold = 100;
     const city = state.cities[1];
-    city.level = 2; const small = Array.from({ length: 30 }, () => aiPickUnit(1, city));
-    city.level = 3; const roost = aiPickUnit(1, city);
-    // Without Masonry and Smithing, Dragonlore stays locked even after Chivalry
+    city.level = 3; const small = Array.from({ length: 30 }, () => aiPickUnit(1, city));
+    city.level = 4; const roost = aiPickUnit(1, city);
+    // Dragonlore needs Chivalry, Siegecraft (after Masonry) and Smithing
     state.players[0].techs = ['riding', 'chivalry'];
     const locked = techState(0, 'dragonlore');
     state.players[0].techs.push('farming', 'masonry', 'drill', 'smithing');
+    const almost = techState(0, 'dragonlore');
+    state.players[0].techs.push('siegecraft');
     const open = techState(0, 'dragonlore');
-    return { top: ranked.slice(0, 2), costTop: costRank.slice(0, 2), dragonDepth: depth('dragon'), spartanDepth: depth('spartan'), knightDepth: depth('knight'), smallDragon: small.includes('dragon'), roost, locked, open };
+    return { top: ranked.slice(0, 2), costTop: costRank.slice(0, 2), dragonDepth: depth('dragon'), spartanDepth: depth('spartan'), knightDepth: depth('knight'), smallDragon: small.includes('dragon'), roost, locked, almost, open };
   });
   assert.deepEqual(r.top, ['dragon', 'spartan'], 'Dragon strongest, Spartan second');
   assert.deepEqual(r.costTop, ['dragon', 'spartan'], 'and the two most expensive');
-  assert.ok(r.dragonDepth >= 6 && r.spartanDepth >= 4 && r.spartanDepth > r.knightDepth, JSON.stringify(r));
-  assert.equal(r.smallDragon, false, 'no Dragon from a city below level 3');
+  assert.ok(r.dragonDepth >= 7 && r.spartanDepth >= 4 && r.spartanDepth > r.knightDepth, JSON.stringify(r));
+  assert.equal(r.smallDragon, false, 'no Dragon from a city below level 4');
   assert.equal(r.roost, 'dragon');
-  assert.deepEqual([r.locked, r.open], ['locked', 'available']);
+  assert.deepEqual([r.locked, r.almost, r.open], ['locked', 'locked', 'available']);
 });

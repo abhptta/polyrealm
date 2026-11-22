@@ -82,6 +82,10 @@ const seed = () => { let s = 4242; Math.random = () => ((s = (s * 1664525 + 1013
   }
   await page.evaluate(() => { state.selectedUnit = null; state.selectedTile = null; openCodex(); });
   await shot('codex');
+  // The two strongest units in the Codex: Spartan and Dragon with cost, tech and city level
+  await page.evaluate(() => { const row = [...document.querySelectorAll('#codex-screen .codex-row')].find(r => /Spartan/.test(r.querySelector('b').textContent)); row.scrollIntoView({ block: 'start' }); });
+  await page.waitForTimeout(150);
+  await shot('codex-spartan-dragon');
   await page.evaluate(() => { document.getElementById('codex-screen').style.display = 'none'; });
 
   // Animated frames (motion allowed): fire breath and shield bash

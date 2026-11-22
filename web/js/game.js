@@ -25,7 +25,8 @@ function spawnUnit(ownerId, typeKey, x, y) {
 
 // Mordor bonus: aggressive military output (Warriors and Knights cost 1 less)
 function unitCost(playerId, typeKey) {
-  const cheap = state.players[playerId].faction.id === 'mordor' && (typeKey === 'warrior' || typeKey === 'knight');
+  const realm = state.players[playerId].faction.id;
+  const cheap = (realm === 'mordor' && (typeKey === 'warrior' || typeKey === 'knight')) || (realm === 'elves' && typeKey === 'archer') || (realm === 'dwarves' && typeKey === 'spartan');
   return UNIT_TYPES[typeKey].cost - (cheap ? 1 : 0);
 }
 

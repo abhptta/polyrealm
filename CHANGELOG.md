@@ -3,6 +3,25 @@
 All notable changes to PolyRealm. Versions follow [Semantic Versioning](https://semver.org/):
 bump `package.json`, `APP_CONFIG.VERSION` in `web/js/config.js` and `CACHE` in `web/sw.js` together.
 
+## 0.5.1 (2026-11-22)
+
+Dragon and Spartan rework: the Dragon is the late-game top unit, the Spartan second (see `docs/ai-sim.txt`).
+
+### Changed
+- **Dragon**: 22 gold (was 14), 28 HP (was 20), attack 6 (was 4), defence 3 (was 2); still range 2, 3 moves, flying, one per realm.
+  - Dragonlore is now tier 5 and needs Chivalry, Siegecraft (after Masonry) and Smithing: 7 techs in all.
+  - It can only be trained in a level 4 city; the city panel says so.
+- **Spartan**: 9 gold (was 7), 16 HP (was 14), attack 4 (was 3), defence 4; Phalanx is now tier 4 and needs Bronzework and Smithing.
+- Combat power (health x (attack + defence)): Dragon 252, Spartan 128, then Knight 105, Swordsman 84, Berserker 72, Warship 60, Axeman 48, Catapult 40. The Dragon and Spartan are also the two most expensive units.
+- Research screen and Codex list every tech a tech needs; the Codex shows the Dragon's city level and new Spartan and Dragon notes; new one-time tips for both.
+- Realm balance after the change: Elves' Archers and Dwarves' Spartans cost 1 gold less (their realm perks). Azure's and Dwarves' AI research paths follow the new prerequisites.
+- AI simulation reports the average first turn each elite unit is trained.
+
+### Balance (seeded AI-vs-AI, 4 Normal AIs)
+- First Dragon: turn 27.6 -> 38.2 on random maps (by turn 20 in 20% -> 4% of games, 400 games); turn 29.5 -> 39.0 on premade maps (9% -> 1%). Dragons trained per game 8.7 -> 3.3, kills per loss 4.25 -> 11.18.
+- Spartan: first trained around turn 29 (unchanged, mid game); kills per loss 1.39 -> 1.95, the best of all land units after the Dragon (Catapult excepted, which strikes from range).
+- Realm win rates, random maps (400 games): 17-31% (fair share 25%).
+
 ## 0.5.0 (2026-11-15)
 
 Round 4: new realms, new units and premium maps (see `docs/QUALITY_REVIEW.md`, `docs/ai-sim.txt`, `docs/audit-r4.txt`).

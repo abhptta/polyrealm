@@ -10,7 +10,7 @@ const TECHS = {
   masonry:   { name: 'Masonry',    tier: 2, req: 'farming',  icon: 'castle',  unlocks: 'City walls: your units defend +50% in your cities, and a siege does not stop their gold' },
   riding:    { name: 'Riding',     tier: 1, req: null,       icon: 'rider',   unlocks: 'Rider', unit: 'rider' },
   chivalry:  { name: 'Chivalry',   tier: 2, req: 'riding',   icon: 'knight',  unlocks: 'Knight', unit: 'knight' },
-  dragonlore:{ name: 'Dragonlore', tier: 5, req: 'chivalry', also: ['masonry', 'smithing'], icon: 'dragon', unlocks: 'Dragon (one per realm, trained in a level 3 city)', unit: 'dragon' },
+  dragonlore:{ name: 'Dragonlore', tier: 5, req: 'chivalry', also: ['siegecraft', 'smithing'], icon: 'dragon', unlocks: 'Dragon (one per realm, trained in a level 4 city)', unit: 'dragon' },
   archery:   { name: 'Archery',    tier: 1, req: null,       icon: 'archer',  unlocks: 'Archer', unit: 'archer' },
   forestry:  { name: 'Forestry',   tier: 2, req: 'archery',  icon: 'axe',     unlocks: 'Axeman; Harvest Timber; +25% defence in forests', unit: 'axeman' },
   mining:    { name: 'Mining',     tier: 1, req: null,       icon: 'pick',    unlocks: 'Mine Gold ore' },
@@ -63,7 +63,7 @@ function canTrain(pid, type) {
   return !t || hasTech(pid, t);
 }
 
-// Some units also need a grown city (the Dragon needs a level 3 roost)
+// Some units also need a grown city (the Dragon needs a level 4 roost)
 const cityCanTrain = (city, type) => city.level >= (UNIT_TYPES[type].minLevel || 1);
 
 // ---- Research screen ----

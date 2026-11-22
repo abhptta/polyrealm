@@ -12,7 +12,7 @@ const UNIT_NOTES = {
   swordsman: 'Solid all-rounder with a shield: good attack and defence, no weak spot except Axemen.',
   axeman: 'Shield-breaker: +50% damage against shield units (Spartans, Swordsmen) and the Spartan shield wall does not help them. Thin armour.',
   berserker: 'All attack, little armour. Its blows stay full strength even when it is badly wounded, so it hits hard to the end. Keep it away from archers.',
-  dragon: 'The strongest unit, for the late game: needs Dragonlore (after Chivalry, Masonry and Smithing) and a level 3 city. Flies over water, mountains and units. Fire breath hits 2 tiles away and scorches every enemy next to the target for half damage. Only one Dragon per realm at a time.'
+  dragon: 'The strongest unit, for the late game: needs Dragonlore (after Chivalry, Siegecraft and Smithing) and a level 4 city. Flies over water, mountains and units. Fire breath hits 2 tiles away and scorches every enemy next to the target for half damage. Only one Dragon per realm at a time.'
 };
 
 function codexHTML() {
