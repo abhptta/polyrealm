@@ -1,5 +1,18 @@
 # Progress: continuous-improvement runs
 
+## Round 4 (v0.5.0): realms, units, premium maps
+
+**Completed.** r4c1 to r4c4 (see docs/QUALITY_REVIEW.md "Improvement round 4").
+- **Scorecard:** 66 → 68 out of 80. **Audit probes:** 31 out of 31.
+- **r4c1:** Large board 2.0 ms static / 7.9 ms pinch-zoom; seeded smoke drag test.
+- **r4c2:** Spearman, Swordsman, Axeman, Berserker with counters and a Warfare tech branch.
+- **r4c3:** Samurai, Indian Empire, Chinese Empire, Knights of Elysium; Crown of Peaks, Twin Rivers, The Inland Sea, Frontier Wall; fair rival shuffle.
+- **r4c4:** Knight 6 gold; every realm 16-35% (random maps) and 18-32% (premade) over 200 games.
+
+**Open issues.** No device run (no Xcode). Smart AI still trails classic in wins under fog (47/54). Premade games rarely end before turn 60.
+
+**Next action.** Item 1 of "Remaining backlog" in docs/QUALITY_REVIEW.md.
+
 ## Round 2 (v0.3.0): started 23:06 CET on Sat 14 Nov 2026, cap 3 cycles or about 2.5 h
 
 **Completed.** All 3 cycles are done (r2c1 to r2c3; see docs/QUALITY_REVIEW.md "Improvement round 2").

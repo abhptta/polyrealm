@@ -230,25 +230,69 @@ Naval per isles game: 3.6 harbours, 37.7 boardings, 13.2 landings abroad, 5.2 ba
 | Juice & feedback | 8 | 8 |
 | **Total** | **51** | **55/70** |
 
+## Improvement round 4: realms, units, premium maps (commits 858631b to v0.5.0)
+
+| Cycle | Work |
+|---|---|
+| r4c1 | Large board under 12 ms (dim layer composited into the terrain cache); seeded smoke test, drag starts on open map, stale-pointer fix |
+| r4c2 | Spearman, Swordsman, Axeman, Berserker: counters, Warfare branch, sprites, icons, AI counter-picks, codex, tips |
+| r4c3 | Samurai, Indian Empire, Chinese Empire, Knights of Elysium with perks and AI personalities; four premium premade maps; fair rival shuffle; realm/unit sim stats |
+| r4c4 | Balance (Knight 6 gold), v0.5.0 release, docs, audit, sims |
+
+**Realm win rates, 200 seeded games each, 4 Normal AIs (`docs/ai-sim.txt`; fair share 25%).**
+
+| Realm | Random maps | Premade maps |
+|---|---|---|
+| Knights of Elysium | 35% | 29% |
+| Rohan | 31% | 18% |
+| Azure Imperium | 30% | 25% |
+| Samurai | 27% | 26% |
+| Chinese Empire | 26% | 31% |
+| Mordor | 25% | 26% |
+| Gondor | 22% | 23% |
+| Dwarves | 21% | 18% |
+| Indian Empire | 17% | 32% |
+| Elves | 16% | 24% |
+
+Units, random maps (trained per game, kills per loss): warrior 36.2/0.48, archer 20.1/1.11, rider 20.1/0.30, knight 19.6/1.44, spearman 15.2/0.46, swordsman 14.9/0.91, spartan 11.1/1.38, dragon 8.8/4.24, axeman 8.1/0.65, berserker 6.3/1.50, catapult 1.8/6.69. No unit is both common and efficient; dragon and catapult trade well but are rare and expensive.
+
+**Proven findings.**
+1. Rival picks used `sort(() => random - 0.5)`, which is biased: the realms at the end of `FACTIONS` (the four new ones) got 24-40 seats in 200 games against 144 for Rohan. Replaced with Fisher-Yates; seats are now 64-106.
+2. An Indian perk that adds farm population won 51-59% of premade games even at a higher farm price: premade games end on score (93-99% of realms survive), and population per tile snowballs into city levels. A gold perk (harvests 1 cheaper, +2 start gold) gives 17%/32%.
+3. Rohan's 38-41% was the Knight, not Rohan's AI (cutting its rider lean made it worse). Knight 5 -> 6 gold brings Rohan to 31% and keeps every realm within 16-35%.
+4. The seas e2e only passed on its one seed; three hidden assumptions (shore tile, explored target, camera framing) broke when randomness shifted. Now passes on 6 seeds.
+
+| Area | Round 3 | Round 4 | Evidence |
+|---|---|---|---|
+| Gameplay | 10 | 10 | 10 realms, 11 land units with counters, 7 maps |
+| Code quality | 8 | 8 | `maps.js` and `soldiers.js` as small modules; realm perks are one rule each |
+| Tests | 9 | 9 | 56 unit tests, 5 e2e suites, green on web and single-file builds; seas test seed-robust |
+| Performance | 7 | 9 | Large board 2.02 ms static, 7.88 ms pinch-zoom (`docs/audit-r4.txt`) |
+| Accessibility | 8 | 8 | Realm cards keep text labels; colour-blind palette covers the new realms |
+| Robustness | 8 | 8 | Premade boards and realm AI survive saves |
+| Security | 9 | 9 | Unchanged |
+| Release | 7 | 7 | 0.5.0 everywhere |
+| **Total** | **66** | **68/80** | audit: 31/31 probes |
+
 ## Scorecard: start to end
 
-| Area | Cycle 0 (f7dc03f) | Cycle 3 (v0.2.0) | Round 2 (v0.3.0) | Round 3 (v0.4.0) |
-|---|---|---|---|---|
-| Gameplay | 4 | 9 | 9 | 10 |
-| Code quality | 6 | 7 | 8 | 8 |
-| Tests | 5 | 9 | 9 | 9 |
-| Performance | 4 | 8 | 7 | 7 |
-| Accessibility | 3 | 7 | 8 | 8 |
-| Robustness | 3 | 8 | 8 | 8 |
-| Security | 7 | 9 | 9 | 9 |
-| Release | 2 | 7 | 7 | 7 |
-| **Total** | **34/80** | **64/80** | **65/80** | **66/80** |
-| Benchmark | 24/70 | 45/70 | 51/70 | 55/70 |
-| Audit probes passing | 7/27 | 27/27 | 29/29 | 27/29 |
+| Area | Cycle 0 (f7dc03f) | Cycle 3 (v0.2.0) | Round 2 (v0.3.0) | Round 3 (v0.4.0) | Round 4 (v0.5.0) |
+|---|---|---|---|---|---|
+| Gameplay | 4 | 9 | 9 | 10 | 10 |
+| Code quality | 6 | 7 | 8 | 8 | 8 |
+| Tests | 5 | 9 | 9 | 9 | 9 |
+| Performance | 4 | 8 | 7 | 7 | 9 |
+| Accessibility | 3 | 7 | 8 | 8 | 8 |
+| Robustness | 3 | 8 | 8 | 8 | 8 |
+| Security | 7 | 9 | 9 | 9 | 9 |
+| Release | 2 | 7 | 7 | 7 | 7 |
+| **Total** | **34/80** | **64/80** | **65/80** | **66/80** | **68/80** |
+| Benchmark | 24/70 | 45/70 | 51/70 | 55/70 | 57/70 |
+| Audit probes passing | 7/27 | 27/27 | 29/29 | 27/29 | 31/31 |
 
 ## Remaining backlog (priority order)
-1. **Large-board frame time** back under 12 ms (bisect the naval/fog draw cost; cache unit tokens and city sprites).
-2. **Device test on a real iPhone and iPad** (needs Xcode on the Mac).
-3. **AI win edge under fog:** better target memory, terrain use, and finishing island games (86% survival on Shattered Isles).
-4. **More resources** (wild game) and roads.
+1. **Device test on a real iPhone and iPad** (needs Xcode on the Mac).
+2. **AI win edge under fog:** better target memory, terrain use, and finishing island games (86% survival on Shattered Isles).
+3. **More resources** (wild game) and roads.
+4. **Premade maps:** few eliminations by turn 60 (93% survive); a map-specific win goal could help.
 5. **Release:** TestFlight internal testing, following `docs/RELEASE_CHECKLIST.md`.

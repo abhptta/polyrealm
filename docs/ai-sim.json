@@ -1,77 +1,197 @@
 {
-  "date": "2026-11-14T23:43:58.842Z",
+  "date": "2026-11-22T08:16:55.542Z",
   "turns": 60,
   "results": [
     {
       "name": "Smart vs classic tactics (same economy)",
       "games": 200,
-      "avgTurns": 58.9,
+      "avgTurns": 57.7,
       "stats": {
         "smart": {
           "seats": 400,
           "wins": 93,
-          "survived": 286,
-          "cities": 1808,
-          "kills": 19184,
-          "lost": 17393,
-          "techs": 4543,
+          "survived": 282,
+          "cities": 1741,
+          "kills": 16810,
+          "lost": 14716,
+          "techs": 5516,
           "winShare": 47
         },
         "classic": {
           "seats": 400,
           "wins": 107,
-          "survived": 293,
-          "cities": 1873,
-          "kills": 18171,
-          "lost": 20130,
-          "techs": 4455,
+          "survived": 270,
+          "cities": 1924,
+          "kills": 14415,
+          "lost": 16677,
+          "techs": 5345,
           "winShare": 54
         }
       },
       "naval": {
         "harbours": 1,
-        "boardings": 2,
+        "boardings": 21,
         "warships": 0,
-        "landings": 0,
-        "returns": 2,
-        "atSea": 0,
-        "seafaring": 680
-      }
+        "landings": 20,
+        "returns": 0,
+        "atSea": 1,
+        "seafaring": 616
+      },
+      "realms": {
+        "gondor": {
+          "seats": 84,
+          "wins": 22,
+          "survived": 60,
+          "cities": 396
+        },
+        "mordor": {
+          "seats": 113,
+          "wins": 25,
+          "survived": 86,
+          "cities": 450
+        },
+        "rohan": {
+          "seats": 67,
+          "wins": 24,
+          "survived": 49,
+          "cities": 456
+        },
+        "dwarves": {
+          "seats": 98,
+          "wins": 17,
+          "survived": 69,
+          "cities": 402
+        },
+        "elves": {
+          "seats": 75,
+          "wins": 15,
+          "survived": 52,
+          "cities": 309
+        },
+        "azure": {
+          "seats": 78,
+          "wins": 20,
+          "survived": 46,
+          "cities": 336
+        },
+        "knights": {
+          "seats": 71,
+          "wins": 26,
+          "survived": 46,
+          "cities": 410
+        },
+        "samurai": {
+          "seats": 76,
+          "wins": 16,
+          "survived": 49,
+          "cities": 280
+        },
+        "chinese": {
+          "seats": 76,
+          "wins": 19,
+          "survived": 56,
+          "cities": 362
+        },
+        "indian": {
+          "seats": 62,
+          "wins": 16,
+          "survived": 39,
+          "cities": 264
+        }
+      },
+      "units": {
+        "warrior": {
+          "trained": 9330,
+          "kills": 3925,
+          "lost": 7885
+        },
+        "rider": {
+          "trained": 4892,
+          "kills": 1422,
+          "lost": 4425
+        },
+        "spearman": {
+          "trained": 3815,
+          "kills": 1509,
+          "lost": 3207
+        },
+        "knight": {
+          "trained": 4970,
+          "kills": 6796,
+          "lost": 4100
+        },
+        "dragon": {
+          "trained": 1975,
+          "kills": 6149,
+          "lost": 1511
+        },
+        "archer": {
+          "trained": 4824,
+          "kills": 3303,
+          "lost": 3846
+        },
+        "axeman": {
+          "trained": 1898,
+          "kills": 908,
+          "lost": 1456
+        },
+        "swordsman": {
+          "trained": 3433,
+          "kills": 2387,
+          "lost": 2502
+        },
+        "spartan": {
+          "trained": 2354,
+          "kills": 2326,
+          "lost": 1397
+        },
+        "berserker": {
+          "trained": 1376,
+          "kills": 1436,
+          "lost": 857
+        },
+        "catapult": {
+          "trained": 437,
+          "kills": 1064,
+          "lost": 207
+        }
+      },
+      "seatsPerGame": 4
     },
     {
       "name": "Easy vs Normal vs Hard",
       "games": 200,
-      "avgTurns": 55.4,
+      "avgTurns": 56.8,
       "stats": {
         "easy": {
           "seats": 200,
-          "wins": 1,
-          "survived": 36,
-          "cities": 96,
-          "kills": 1433,
-          "lost": 4398,
-          "techs": 1156,
+          "wins": 2,
+          "survived": 57,
+          "cities": 156,
+          "kills": 2209,
+          "lost": 4693,
+          "techs": 1430,
           "winShare": 1
         },
         "normal": {
           "seats": 400,
-          "wins": 70,
-          "survived": 219,
-          "cities": 1557,
-          "kills": 16192,
-          "lost": 18087,
-          "techs": 4373,
-          "winShare": 35
+          "wins": 95,
+          "survived": 259,
+          "cities": 1894,
+          "kills": 14937,
+          "lost": 16389,
+          "techs": 5398,
+          "winShare": 48
         },
         "hard": {
           "seats": 200,
-          "wins": 129,
-          "survived": 168,
-          "cities": 2020,
-          "kills": 13934,
-          "lost": 9248,
-          "techs": 2356,
-          "winShare": 65
+          "wins": 103,
+          "survived": 160,
+          "cities": 1600,
+          "kills": 11666,
+          "lost": 7874,
+          "techs": 2915,
+          "winShare": 52
         }
       },
       "naval": {
@@ -81,44 +201,606 @@
         "landings": 0,
         "returns": 0,
         "atSea": 0,
-        "seafaring": 504
-      }
+        "seafaring": 479
+      },
+      "realms": {
+        "gondor": {
+          "seats": 84,
+          "wins": 27,
+          "survived": 56,
+          "cities": 463
+        },
+        "mordor": {
+          "seats": 113,
+          "wins": 22,
+          "survived": 74,
+          "cities": 472
+        },
+        "rohan": {
+          "seats": 67,
+          "wins": 27,
+          "survived": 46,
+          "cities": 492
+        },
+        "dwarves": {
+          "seats": 98,
+          "wins": 21,
+          "survived": 65,
+          "cities": 406
+        },
+        "elves": {
+          "seats": 75,
+          "wins": 16,
+          "survived": 38,
+          "cities": 286
+        },
+        "azure": {
+          "seats": 78,
+          "wins": 26,
+          "survived": 44,
+          "cities": 392
+        },
+        "knights": {
+          "seats": 71,
+          "wins": 20,
+          "survived": 40,
+          "cities": 351
+        },
+        "samurai": {
+          "seats": 76,
+          "wins": 15,
+          "survived": 39,
+          "cities": 261
+        },
+        "chinese": {
+          "seats": 76,
+          "wins": 17,
+          "survived": 42,
+          "cities": 343
+        },
+        "indian": {
+          "seats": 62,
+          "wins": 9,
+          "survived": 32,
+          "cities": 184
+        }
+      },
+      "units": {
+        "warrior": {
+          "trained": 8938,
+          "kills": 3468,
+          "lost": 7236
+        },
+        "rider": {
+          "trained": 4906,
+          "kills": 1331,
+          "lost": 4298
+        },
+        "spearman": {
+          "trained": 3804,
+          "kills": 1367,
+          "lost": 3132
+        },
+        "dragon": {
+          "trained": 1414,
+          "kills": 4926,
+          "lost": 1043
+        },
+        "knight": {
+          "trained": 4800,
+          "kills": 6436,
+          "lost": 3676
+        },
+        "archer": {
+          "trained": 4784,
+          "kills": 3463,
+          "lost": 3607
+        },
+        "swordsman": {
+          "trained": 3170,
+          "kills": 1960,
+          "lost": 2116
+        },
+        "axeman": {
+          "trained": 1991,
+          "kills": 922,
+          "lost": 1471
+        },
+        "berserker": {
+          "trained": 1434,
+          "kills": 1586,
+          "lost": 835
+        },
+        "catapult": {
+          "trained": 492,
+          "kills": 1243,
+          "lost": 196
+        },
+        "spartan": {
+          "trained": 2259,
+          "kills": 2110,
+          "lost": 1346
+        }
+      },
+      "seatsPerGame": 4
     },
     {
       "name": "Shattered Isles: Normal vs Hard at sea",
       "games": 200,
-      "avgTurns": 59.9,
+      "avgTurns": 60,
       "stats": {
         "normal": {
           "seats": 400,
-          "wins": 90,
-          "survived": 349,
-          "cities": 782,
-          "kills": 6265,
-          "lost": 7029,
-          "techs": 4760,
-          "winShare": 45
+          "wins": 70,
+          "survived": 334,
+          "cities": 689,
+          "kills": 4850,
+          "lost": 5690,
+          "techs": 5929,
+          "winShare": 35
         },
         "hard": {
           "seats": 400,
-          "wins": 110,
-          "survived": 345,
-          "cities": 844,
-          "kills": 7954,
-          "lost": 7331,
-          "techs": 4793,
-          "winShare": 55
+          "wins": 130,
+          "survived": 346,
+          "cities": 900,
+          "kills": 7607,
+          "lost": 6892,
+          "techs": 5950,
+          "winShare": 65
         }
       },
       "naval": {
-        "harbours": 716,
-        "boardings": 7537,
-        "warships": 457,
-        "landings": 2637,
-        "returns": 1041,
-        "atSea": 782,
-        "seafaring": 789
-      }
+        "harbours": 674,
+        "boardings": 6725,
+        "warships": 249,
+        "landings": 2525,
+        "returns": 940,
+        "atSea": 714,
+        "seafaring": 778
+      },
+      "realms": {
+        "gondor": {
+          "seats": 88,
+          "wins": 20,
+          "survived": 75,
+          "cities": 164
+        },
+        "mordor": {
+          "seats": 86,
+          "wins": 23,
+          "survived": 76,
+          "cities": 182
+        },
+        "rohan": {
+          "seats": 73,
+          "wins": 25,
+          "survived": 65,
+          "cities": 173
+        },
+        "dwarves": {
+          "seats": 83,
+          "wins": 22,
+          "survived": 66,
+          "cities": 151
+        },
+        "elves": {
+          "seats": 80,
+          "wins": 20,
+          "survived": 69,
+          "cities": 178
+        },
+        "azure": {
+          "seats": 84,
+          "wins": 20,
+          "survived": 67,
+          "cities": 155
+        },
+        "knights": {
+          "seats": 76,
+          "wins": 22,
+          "survived": 62,
+          "cities": 147
+        },
+        "samurai": {
+          "seats": 82,
+          "wins": 17,
+          "survived": 69,
+          "cities": 160
+        },
+        "indian": {
+          "seats": 68,
+          "wins": 14,
+          "survived": 58,
+          "cities": 127
+        },
+        "chinese": {
+          "seats": 80,
+          "wins": 17,
+          "survived": 73,
+          "cities": 152
+        }
+      },
+      "units": {
+        "warrior": {
+          "trained": 3388,
+          "kills": 751,
+          "lost": 2629
+        },
+        "rider": {
+          "trained": 1704,
+          "kills": 262,
+          "lost": 1379
+        },
+        "spearman": {
+          "trained": 1234,
+          "kills": 230,
+          "lost": 949
+        },
+        "dragon": {
+          "trained": 2241,
+          "kills": 6875,
+          "lost": 1659
+        },
+        "spartan": {
+          "trained": 1715,
+          "kills": 776,
+          "lost": 955
+        },
+        "knight": {
+          "trained": 2097,
+          "kills": 1317,
+          "lost": 1382
+        },
+        "swordsman": {
+          "trained": 1357,
+          "kills": 432,
+          "lost": 887
+        },
+        "axeman": {
+          "trained": 720,
+          "kills": 182,
+          "lost": 502
+        },
+        "archer": {
+          "trained": 1957,
+          "kills": 632,
+          "lost": 1514
+        },
+        "berserker": {
+          "trained": 736,
+          "kills": 420,
+          "lost": 471
+        },
+        "warship": {
+          "trained": 249,
+          "kills": 347,
+          "lost": 153
+        },
+        "catapult": {
+          "trained": 219,
+          "kills": 233,
+          "lost": 102
+        }
+      },
+      "seatsPerGame": 4
+    },
+    {
+      "name": "All ten realms, Normal AI, random maps",
+      "games": 200,
+      "avgTurns": 59.2,
+      "stats": {
+        "normal": {
+          "seats": 800,
+          "wins": 200,
+          "survived": 621,
+          "cities": 3040,
+          "kills": 25487,
+          "lost": 25598,
+          "techs": 11282,
+          "winShare": 100
+        }
+      },
+      "naval": {
+        "harbours": 229,
+        "boardings": 1856,
+        "warships": 64,
+        "landings": 685,
+        "returns": 221,
+        "atSea": 207,
+        "seafaring": 680
+      },
+      "realms": {
+        "gondor": {
+          "seats": 82,
+          "wins": 18,
+          "survived": 61,
+          "cities": 246,
+          "winRate": 22
+        },
+        "mordor": {
+          "seats": 106,
+          "wins": 27,
+          "survived": 80,
+          "cities": 358,
+          "winRate": 25
+        },
+        "rohan": {
+          "seats": 71,
+          "wins": 22,
+          "survived": 63,
+          "cities": 360,
+          "winRate": 31
+        },
+        "dwarves": {
+          "seats": 87,
+          "wins": 18,
+          "survived": 72,
+          "cities": 312,
+          "winRate": 21
+        },
+        "elves": {
+          "seats": 80,
+          "wins": 13,
+          "survived": 56,
+          "cities": 259,
+          "winRate": 16
+        },
+        "azure": {
+          "seats": 79,
+          "wins": 24,
+          "survived": 59,
+          "cities": 320,
+          "winRate": 30
+        },
+        "knights": {
+          "seats": 75,
+          "wins": 26,
+          "survived": 58,
+          "cities": 388,
+          "winRate": 35
+        },
+        "indian": {
+          "seats": 64,
+          "wins": 11,
+          "survived": 50,
+          "cities": 186,
+          "winRate": 17
+        },
+        "chinese": {
+          "seats": 78,
+          "wins": 20,
+          "survived": 61,
+          "cities": 309,
+          "winRate": 26
+        },
+        "samurai": {
+          "seats": 78,
+          "wins": 21,
+          "survived": 61,
+          "cities": 302,
+          "winRate": 27
+        }
+      },
+      "units": {
+        "warrior": {
+          "trained": 7245,
+          "kills": 2915,
+          "lost": 6070
+        },
+        "rider": {
+          "trained": 4024,
+          "kills": 1074,
+          "lost": 3588
+        },
+        "spearman": {
+          "trained": 3045,
+          "kills": 1170,
+          "lost": 2529
+        },
+        "knight": {
+          "trained": 3912,
+          "kills": 4700,
+          "lost": 3260
+        },
+        "archer": {
+          "trained": 4026,
+          "kills": 3460,
+          "lost": 3126
+        },
+        "berserker": {
+          "trained": 1250,
+          "kills": 1208,
+          "lost": 804
+        },
+        "dragon": {
+          "trained": 1750,
+          "kills": 5133,
+          "lost": 1210
+        },
+        "catapult": {
+          "trained": 351,
+          "kills": 1057,
+          "lost": 158
+        },
+        "swordsman": {
+          "trained": 2985,
+          "kills": 2036,
+          "lost": 2247
+        },
+        "axeman": {
+          "trained": 1627,
+          "kills": 798,
+          "lost": 1227
+        },
+        "spartan": {
+          "trained": 2211,
+          "kills": 1865,
+          "lost": 1351
+        },
+        "warship": {
+          "trained": 64,
+          "kills": 71,
+          "lost": 28
+        }
+      },
+      "seatsPerGame": 4
+    },
+    {
+      "name": "Premium premade worlds, all realms, Normal AI",
+      "games": 200,
+      "avgTurns": 60,
+      "stats": {
+        "normal": {
+          "seats": 800,
+          "wins": 200,
+          "survived": 744,
+          "cities": 2650,
+          "kills": 28534,
+          "lost": 28578,
+          "techs": 11806,
+          "winShare": 100
+        }
+      },
+      "naval": {
+        "harbours": 10,
+        "boardings": 1,
+        "warships": 0,
+        "landings": 0,
+        "returns": 1,
+        "atSea": 0,
+        "seafaring": 765
+      },
+      "realms": {
+        "gondor": {
+          "seats": 88,
+          "wins": 20,
+          "survived": 81,
+          "cities": 286,
+          "winRate": 23
+        },
+        "mordor": {
+          "seats": 86,
+          "wins": 22,
+          "survived": 74,
+          "cities": 267,
+          "winRate": 26
+        },
+        "rohan": {
+          "seats": 73,
+          "wins": 13,
+          "survived": 69,
+          "cities": 240,
+          "winRate": 18
+        },
+        "dwarves": {
+          "seats": 83,
+          "wins": 15,
+          "survived": 79,
+          "cities": 265,
+          "winRate": 18
+        },
+        "elves": {
+          "seats": 80,
+          "wins": 19,
+          "survived": 74,
+          "cities": 263,
+          "winRate": 24
+        },
+        "azure": {
+          "seats": 84,
+          "wins": 21,
+          "survived": 73,
+          "cities": 249,
+          "winRate": 25
+        },
+        "knights": {
+          "seats": 76,
+          "wins": 22,
+          "survived": 73,
+          "cities": 269,
+          "winRate": 29
+        },
+        "samurai": {
+          "seats": 82,
+          "wins": 21,
+          "survived": 79,
+          "cities": 292,
+          "winRate": 26
+        },
+        "indian": {
+          "seats": 68,
+          "wins": 22,
+          "survived": 64,
+          "cities": 221,
+          "winRate": 32
+        },
+        "chinese": {
+          "seats": 80,
+          "wins": 25,
+          "survived": 78,
+          "cities": 298,
+          "winRate": 31
+        }
+      },
+      "units": {
+        "warrior": {
+          "trained": 8017,
+          "kills": 3972,
+          "lost": 7128
+        },
+        "rider": {
+          "trained": 4377,
+          "kills": 1166,
+          "lost": 4015
+        },
+        "knight": {
+          "trained": 3963,
+          "kills": 4747,
+          "lost": 3379
+        },
+        "swordsman": {
+          "trained": 3077,
+          "kills": 2221,
+          "lost": 2394
+        },
+        "berserker": {
+          "trained": 1318,
+          "kills": 1493,
+          "lost": 881
+        },
+        "archer": {
+          "trained": 4499,
+          "kills": 4165,
+          "lost": 3725
+        },
+        "spearman": {
+          "trained": 3052,
+          "kills": 1289,
+          "lost": 2593
+        },
+        "axeman": {
+          "trained": 1611,
+          "kills": 852,
+          "lost": 1217
+        },
+        "spartan": {
+          "trained": 2777,
+          "kills": 2210,
+          "lost": 1667
+        },
+        "dragon": {
+          "trained": 2100,
+          "kills": 5655,
+          "lost": 1441
+        },
+        "catapult": {
+          "trained": 315,
+          "kills": 764,
+          "lost": 138
+        }
+      },
+      "seatsPerGame": 4
     }
   ]
 }

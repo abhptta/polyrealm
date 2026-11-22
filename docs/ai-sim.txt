@@ -1,19 +1,56 @@
 
-Smart vs classic tactics (same economy)  (200 games, 60-turn limit, avg 58.9 turns)
+Smart vs classic tactics (same economy)  (200 games, 60-turn limit, avg 57.7 turns)
 level          wins%  survive%  cities  kills  lost  K/L   techs   (per seat; wins% = share of games won)
-smart            47       72     4.5   48.0  43.5  1.10   11.4
-classic          54       73     4.7   45.4  50.3  0.90   11.1
-naval per game: realms with Seafaring 3.4, harbours 0.0, boardings 0.0, landings abroad 0.0, back home 0.0, still at sea 0.0, sunk 0.0, warships 0.0
+smart            47       71     4.4   42.0  36.8  1.14   13.8
+classic          54       68     4.8   36.0  41.7  0.86   13.4
+units: warrior 46.6/game K/L 0.50, knight 24.9/game K/L 1.66, rider 24.5/game K/L 0.32, archer 24.1/game K/L 0.86, spearman 19.1/game K/L 0.47, swordsman 17.2/game K/L 0.95, spartan 11.8/game K/L 1.66, dragon 9.9/game K/L 4.07, axeman 9.5/game K/L 0.62, berserker 6.9/game K/L 1.68, catapult 2.2/game K/L 5.14
+naval per game: realms with Seafaring 3.1, harbours 0.0, boardings 0.1, landings abroad 0.1, back home 0.0, still at sea 0.0, sunk 0.0, warships 0.0
 
-Easy vs Normal vs Hard  (200 games, 60-turn limit, avg 55.4 turns)
+Easy vs Normal vs Hard  (200 games, 60-turn limit, avg 56.8 turns)
 level          wins%  survive%  cities  kills  lost  K/L   techs   (per seat; wins% = share of games won)
-easy              1       18     0.5    7.2  22.0  0.33    5.8
-normal           35       55     3.9   40.5  45.2  0.90   10.9
-hard             65       84    10.1   69.7  46.2  1.51   11.8
-naval per game: realms with Seafaring 2.5, harbours 0.0, boardings 0.0, landings abroad 0.0, back home 0.0, still at sea 0.0, sunk 0.0, warships 0.0
+easy              1       29     0.8   11.0  23.5  0.47    7.2
+normal           48       65     4.7   37.3  41.0  0.91   13.5
+hard             52       80     8.0   58.3  39.4  1.48   14.6
+units: warrior 44.7/game K/L 0.48, rider 24.5/game K/L 0.31, knight 24.0/game K/L 1.75, archer 23.9/game K/L 0.96, spearman 19.0/game K/L 0.44, swordsman 15.8/game K/L 0.93, spartan 11.3/game K/L 1.57, axeman 10.0/game K/L 0.63, berserker 7.2/game K/L 1.90, dragon 7.1/game K/L 4.72, catapult 2.5/game K/L 6.34
+naval per game: realms with Seafaring 2.4, harbours 0.0, boardings 0.0, landings abroad 0.0, back home 0.0, still at sea 0.0, sunk 0.0, warships 0.0
 
-Shattered Isles: Normal vs Hard at sea  (200 games, 60-turn limit, avg 59.9 turns)
+Shattered Isles: Normal vs Hard at sea  (200 games, 60-turn limit, avg 60 turns)
 level          wins%  survive%  cities  kills  lost  K/L   techs   (per seat; wins% = share of games won)
-normal           45       87     2.0   15.7  17.6  0.89   11.9
-hard             55       86     2.1   19.9  18.3  1.08   12.0
-naval per game: realms with Seafaring 3.9, harbours 3.6, boardings 37.7, landings abroad 13.2, back home 5.2, still at sea 3.9, sunk 15.4, warships 2.3
+normal           35       84     1.7   12.1  14.2  0.85   14.8
+hard             65       87     2.3   19.0  17.2  1.10   14.9
+units: warrior 16.9/game K/L 0.29, dragon 11.2/game K/L 4.14, knight 10.5/game K/L 0.95, archer 9.8/game K/L 0.42, spartan 8.6/game K/L 0.81, rider 8.5/game K/L 0.19, swordsman 6.8/game K/L 0.49, spearman 6.2/game K/L 0.24, berserker 3.7/game K/L 0.89, axeman 3.6/game K/L 0.36, warship 1.2/game K/L 2.27, catapult 1.1/game K/L 2.28
+naval per game: realms with Seafaring 3.9, harbours 3.4, boardings 33.6, landings abroad 12.6, back home 4.7, still at sea 3.6, sunk 12.7, warships 1.2
+
+All ten realms, Normal AI, random maps  (200 games, 60-turn limit, avg 59.2 turns)
+level          wins%  survive%  cities  kills  lost  K/L   techs   (per seat; wins% = share of games won)
+normal          100       78     3.8   31.9  32.0  1.00   14.1
+realm               seats  wins%  survive%  cities   (wins% = share of the games it played that it won; fair = 25%)
+knights                75     35       77     5.2
+rohan                  71     31       89     5.1
+azure                  79     30       75     4.1
+samurai                78     27       78     3.9
+chinese                78     26       78     4.0
+mordor                106     25       75     3.4
+gondor                 82     22       74     3.0
+dwarves                87     21       83     3.6
+indian                 64     17       78     2.9
+elves                  80     16       70     3.2
+units: warrior 36.2/game K/L 0.48, archer 20.1/game K/L 1.11, rider 20.1/game K/L 0.30, knight 19.6/game K/L 1.44, spearman 15.2/game K/L 0.46, swordsman 14.9/game K/L 0.91, spartan 11.1/game K/L 1.38, dragon 8.8/game K/L 4.24, axeman 8.1/game K/L 0.65, berserker 6.3/game K/L 1.50, catapult 1.8/game K/L 6.69, warship 0.3/game K/L 2.54
+naval per game: realms with Seafaring 3.4, harbours 1.1, boardings 9.3, landings abroad 3.4, back home 1.1, still at sea 1.0, sunk 3.7, warships 0.3
+
+Premium premade worlds, all realms, Normal AI  (200 games, 60-turn limit, avg 60 turns)
+level          wins%  survive%  cities  kills  lost  K/L   techs   (per seat; wins% = share of games won)
+normal          100       93     3.3   35.7  35.7  1.00   14.8
+realm               seats  wins%  survive%  cities   (wins% = share of the games it played that it won; fair = 25%)
+indian                 68     32       94     3.3
+chinese                80     31       98     3.7
+knights                76     29       96     3.5
+samurai                82     26       96     3.6
+mordor                 86     26       86     3.1
+azure                  84     25       87     3.0
+elves                  80     24       93     3.3
+gondor                 88     23       92     3.3
+dwarves                83     18       95     3.2
+rohan                  73     18       95     3.3
+units: warrior 40.1/game K/L 0.56, archer 22.5/game K/L 1.12, rider 21.9/game K/L 0.29, knight 19.8/game K/L 1.40, swordsman 15.4/game K/L 0.93, spearman 15.3/game K/L 0.50, spartan 13.9/game K/L 1.33, dragon 10.5/game K/L 3.92, axeman 8.1/game K/L 0.70, berserker 6.6/game K/L 1.69, catapult 1.6/game K/L 5.54
+naval per game: realms with Seafaring 3.8, harbours 0.1, boardings 0.0, landings abroad 0.0, back home 0.0, still at sea 0.0, sunk 0.0, warships 0.0
