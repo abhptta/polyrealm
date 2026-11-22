@@ -11,15 +11,18 @@ const TECHS = {
   chivalry:  { name: 'Chivalry',   tier: 2, req: 'riding',   icon: 'knight',  unlocks: 'Knight', unit: 'knight' },
   dragonlore:{ name: 'Dragonlore', tier: 4, req: 'chivalry', icon: 'dragon',  unlocks: 'Dragon (one per realm)', unit: 'dragon' },
   archery:   { name: 'Archery',    tier: 1, req: null,       icon: 'archer',  unlocks: 'Archer', unit: 'archer' },
-  forestry:  { name: 'Forestry',   tier: 2, req: 'archery',  icon: 'axe',     unlocks: 'Harvest Timber; +25% defence in forests' },
+  forestry:  { name: 'Forestry',   tier: 2, req: 'archery',  icon: 'axe',     unlocks: 'Axeman; Harvest Timber; +25% defence in forests', unit: 'axeman' },
   mining:    { name: 'Mining',     tier: 1, req: null,       icon: 'pick',    unlocks: 'Mine Gold ore' },
   bronzework:{ name: 'Bronzework', tier: 2, req: 'mining',   icon: 'warrior', unlocks: 'New Warriors get +1 attack' },
   phalanx:   { name: 'Phalanx',    tier: 3, req: 'bronzework', icon: 'spartan', unlocks: 'Spartan', unit: 'spartan' },
   siegecraft:{ name: 'Siegecraft', tier: 3, req: 'masonry',  icon: 'catapult', unlocks: 'Catapult (siege engine)', unit: 'catapult' },
+  drill:     { name: 'Drill',      tier: 1, req: null,       icon: 'spearman', unlocks: 'Spearman', unit: 'spearman' },
+  smithing:  { name: 'Smithing',   tier: 2, req: 'drill',    icon: 'swordsman', unlocks: 'Swordsman', unit: 'swordsman' },
+  fury:      { name: 'Battle Fury', tier: 3, req: 'smithing', icon: 'berserker', unlocks: 'Berserker', unit: 'berserker' },
   seafaring: { name: 'Seafaring',  tier: 3, req: 'forestry', icon: 'anchor',  unlocks: 'Harbours (units board boats), Warship, catch Fish', unit: 'warship' }
 };
 // Columns of the research screen, top to bottom
-const TECH_BRANCHES = [['farming', 'masonry', 'siegecraft'], ['riding', 'chivalry', 'dragonlore'], ['archery', 'forestry', 'seafaring'], ['mining', 'bronzework', 'phalanx']];
+const TECH_BRANCHES = [['farming', 'masonry', 'siegecraft'], ['riding', 'chivalry', 'dragonlore'], ['archery', 'forestry', 'seafaring'], ['mining', 'bronzework', 'phalanx'], ['drill', 'smithing', 'fury']];
 // Each realm starts knowing the craft of its vanguard
 const START_TECH = { gondor: 'farming', rohan: 'riding', elves: 'archery', dwarves: 'mining', mordor: 'mining', azure: 'archery' };
 

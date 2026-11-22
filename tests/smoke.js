@@ -134,7 +134,8 @@ async function run(browser, device, map) {
 
   // Drag pan
   const cam0 = await page.evaluate(() => ({ ...state.camera }));
-  const c = { x: device.viewport.width / 2, y: device.viewport.height / 2 };
+  // Drag on open map: the upper third, clear of the bottom sheet
+  const c = { x: device.viewport.width / 2, y: device.viewport.height * 0.3 };
   await touch(cdp, 'touchStart', [c]);
   for (let i = 1; i <= 5; i++) await touch(cdp, 'touchMove', [{ x: c.x + i * 20, y: c.y + i * 10 }]);
   await touch(cdp, 'touchEnd', []);

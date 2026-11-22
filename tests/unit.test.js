@@ -937,3 +937,52 @@ test('siege: an enemy next to a city stops its gold, walls or Masonry keep it pa
   });
   assert.deepEqual(r, { free: 2, sieged: 0, total: 2, logged: true, walls: 2, masonry: 2 });
 });
+
+test('new units: Spearman braces against cavalry and dragons, Axeman splits shields, Berserker keeps its strength, Swordsman is the all-rounder', async () => {
+  const r = await world(() => {
+    const dmg = (a, d, setup) => { state.units = []; spawnUnit(0, a, 4, 4); spawnUnit(1, d, 5, 4); const A = getUnitAt(4, 4), B = getUnitAt(5, 4); if (setup) setup(A, B); return combatPreview(A, B); };
+    return {
+      spearVsKnight: dmg('spearman', 'knight').dmg, warriorVsKnight: dmg('warrior', 'knight').dmg,
+      knightIntoSpear: (() => { dmg('knight', 'spearman'); return counterDamage(getUnitAt(5, 4), 10, getUnitAt(4, 4)); })(), knightIntoWarrior: (() => { dmg('knight', 'warrior'); return counterDamage(getUnitAt(5, 4), 10, getUnitAt(4, 4)); })(),
+      spearVsDragon: dmg('spearman', 'dragon').dmg, spearVsWarrior: dmg('spearman', 'warrior').dmg, warriorVsWarrior: dmg('warrior', 'warrior').dmg,
+      axeVsSpartan: dmg('axeman', 'spartan', (A, B) => { spawnUnit(1, 'warrior', 6, 4); spawnUnit(1, 'warrior', 6, 5); }).dmg,
+      swordVsSpartan: dmg('swordsman', 'spartan', (A, B) => { spawnUnit(1, 'warrior', 6, 4); spawnUnit(1, 'warrior', 6, 5); }).dmg,
+      axeVsSword: dmg('axeman', 'swordsman').dmg, axeVsArcher: dmg('axeman', 'archer').dmg, warriorVsArcher: dmg('warrior', 'archer').dmg,
+      berserkHurt: dmg('berserker', 'warrior', A => { A.hp = 3; }).dmg, berserkFull: dmg('berserker', 'warrior').dmg,
+      knightHurt: dmg('knight', 'warrior', A => { A.hp = 4; }).dmg, knightFull: dmg('knight', 'warrior').dmg,
+      locked: ['spearman', 'swordsman', 'axeman', 'berserker'].map(t => canTrain(0, t)),
+      techs: ['spearman', 'swordsman', 'axeman', 'berserker'].map(unitTech),
+      icons: ['spearman', 'swordsman', 'axeman', 'berserker'].every(t => ICONS[UNIT_ICON[t]] && SOLDIER_SPRITES[t] && UNIT_NOTES[t])
+    };
+  });
+  assert.ok(r.spearVsKnight > r.warriorVsKnight, `spear ${r.spearVsKnight} vs warrior ${r.warriorVsKnight} into a knight`);
+  assert.ok(r.knightIntoSpear > r.knightIntoWarrior, 'a braced spear strikes back harder at a knight');
+  assert.ok(r.spearVsDragon > r.spearVsWarrior);
+  assert.equal(r.spearVsWarrior, r.warriorVsWarrior, 'no bonus against foot soldiers');
+  assert.ok(r.axeVsSpartan > r.swordVsSpartan, `axe ${r.axeVsSpartan} vs sword ${r.swordVsSpartan} into a walled Spartan`);
+  assert.ok(r.axeVsSword > r.axeVsArcher - 3, 'cleave pays off against shields');
+  assert.equal(r.berserkHurt, r.berserkFull, 'rage: wounds do not weaken a Berserker');
+  assert.ok(r.knightHurt < r.knightFull);
+  assert.deepEqual(r.locked, [false, false, false, false]);
+  assert.deepEqual(r.techs, ['drill', 'smithing', 'forestry', 'fury']);
+  assert.equal(r.icons, true);
+});
+
+test('new units: the AI trains spearmen against cavalry and axemen against shields when it has them', async () => {
+  const r = await world(() => {
+    state.settings.difficulty = 'normal';
+    state.players[1].techs.push('drill', 'archery', 'forestry', 'smithing');
+    state.players[1].gold = 99;
+    const city = state.cities.find(c => c.owner === 1);
+    const count = () => { const n = {}; for (let i = 0; i < 400; i++) { const t = aiPickUnit(1, city); n[t] = (n[t] || 0) + 1; } return n; };
+    const calm = count();
+    spawnUnit(0, 'knight', 6, 6); spawnUnit(0, 'rider', 6, 7); spawnUnit(0, 'rider', 7, 6);
+    const vsCavalry = count();
+    state.units = []; spawnUnit(0, 'swordsman', 6, 6); spawnUnit(0, 'spartan', 6, 7); spawnUnit(0, 'swordsman', 7, 6);
+    const vsShields = count();
+    return { calm, vsCavalry, vsShields };
+  });
+  assert.ok((r.vsCavalry.spearman || 0) > 2 * (r.calm.spearman || 1), JSON.stringify(r));
+  assert.ok((r.vsShields.axeman || 0) > 2 * (r.calm.axeman || 1), JSON.stringify(r));
+  assert.ok((r.calm.swordsman || 0) > 0);
+});

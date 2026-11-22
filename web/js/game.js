@@ -268,15 +268,29 @@ function defenceBonus(defender) {
   return terrainBonus;
 }
 
+// Samurai: a blow struck at full health deals +1 damage
+const realmStrikeBonus = a => (state.players[a.owner].faction.id === 'samurai' && a.hp === a.maxHp ? 1 : 0);
+
+// Unit-type matchups: Spearmen brace against riders, knights and dragons;
+// Axemen split shields
+const braceVs = (unit, foe) => hasSkill(unit, 'brace') && (hasSkill(foe, 'mounted') || hasSkill(foe, 'fly'));
+const cleaveVs = (unit, foe) => hasSkill(unit, 'cleave') && hasSkill(foe, 'shield');
+
 function attackDamage(attacker, defender) {
   // Siege engines hit units holding a city 50% harder
   const siege = hasSkill(attacker, 'siege') && getCityAt(defender.x, defender.y) ? 1.5 : 1;
-  return Math.max(1, Math.round((attacker.atk * (attacker.hp / attacker.maxHp)) * 2.4 * siege - unitDefence(defender) * defenceBonus(defender) * 0.6));
+  const matchup = braceVs(attacker, defender) || cleaveVs(attacker, defender) ? 1.5 : 1;
+  // Berserkers hit as hard when wounded; everyone else weakens with lost HP
+  const vigour = hasSkill(attacker, 'rage') ? 1 : attacker.hp / attacker.maxHp;
+  // An axe ignores the shield wall's bonus
+  const def = hasSkill(attacker, 'cleave') ? defender.def : unitDefence(defender);
+  return Math.max(1, Math.round(attacker.atk * vigour * 2.4 * siege * matchup - def * defenceBonus(defender) * 0.6) + realmStrikeBonus(attacker));
 }
 
 // Counter-attack from a defender that survived (uses its remaining HP)
-function counterDamage(defender, hpLeft = defender.hp) {
-  return Math.max(1, Math.round((unitDefence(defender) * (hpLeft / defender.maxHp)) * 1.8));
+function counterDamage(defender, hpLeft = defender.hp, attacker = null) {
+  const matchup = attacker && braceVs(defender, attacker) ? 1.5 : 1;
+  return Math.max(1, Math.round((unitDefence(defender) * (hpLeft / defender.maxHp)) * 1.8 * matchup));
 }
 
 // What an attack would do, without doing it (used by the AI and the attack preview)
@@ -286,7 +300,7 @@ function combatPreview(attacker, defender) {
   const kills = left <= 0;
   const inReach = chebyshev(attacker.x, attacker.y, defender.x, defender.y) <= defender.range;
   // A shield bash shoves the target out of melee reach, so only ranged targets hit back
-  const counter = !kills && inReach && (!hasSkill(attacker, 'bash') || defender.range > 1) ? counterDamage(defender, left) : 0;
+  const counter = !kills && inReach && (!hasSkill(attacker, 'bash') || defender.range > 1) ? counterDamage(defender, left, attacker) : 0;
   return { dmg, kills, counter, dies: attacker.hp - counter <= 0 };
 }
 
@@ -346,7 +360,7 @@ function attackTile(attacker, tx, ty) {
     else if (defender.owner === me()) showToast(`Your ${defender.name} was destroyed by ${state.players[attacker.owner].faction.name}!`);
     logEvent(defender.owner, 'skull', `Your ${defender.name} was destroyed by ${state.players[attacker.owner].faction.name}`, 'bad');
   } else if (chebyshev(attacker.x, attacker.y, defender.x, defender.y) <= defender.range) {
-    const dmgToAtk = counterDamage(defender);
+    const dmgToAtk = counterDamage(defender, defender.hp, attacker);
     attacker.hp -= dmgToAtk;
     if (attacker.hp <= 0) {
       state.units = state.units.filter(u => u.id !== attacker.id);

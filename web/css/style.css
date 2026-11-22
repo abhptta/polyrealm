@@ -341,7 +341,7 @@ button { font: inherit; color: inherit; }
 @media (min-width: 900px) { .turn-summary { left: auto; right: calc(var(--safe-r, 0px) + 360px); transform: none; } }
 #research-screen { z-index: 90; background: rgba(6, 8, 13, 0.82); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .research-card { max-width: 560px; }
-.tech-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-2); }
+.tech-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--sp-2); }
 .tech-col { display: flex; flex-direction: column; gap: var(--sp-2); position: relative; }
 .tech-node {
   position: relative; min-height: 76px; padding: var(--sp-2) 4px; border-radius: var(--r-md); font: inherit; color: var(--text);
@@ -455,6 +455,10 @@ button { font: inherit; color: inherit; }
   padding: var(--sp-3) var(--sp-4) var(--sp-4);
   box-shadow: var(--shadow);
   animation: sheet-in 0.22s var(--ease);
+  /* A city can train a dozen unit types: keep most of the map visible and scroll */
+  max-height: 42dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .selection-panel::before {
   content: '';

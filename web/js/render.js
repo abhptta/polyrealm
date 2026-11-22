@@ -604,7 +604,7 @@ function drawUnit(x, y, unit, faction) {
   ctx.save();
   if (done) ctx.globalAlpha = 0.65;
   if (unit.land) drawHull(x, y, faction, 1); // aboard a boat: the token rides in a hull
-  if (!unit.land && (unit.type === 'spartan' || unit.type === 'dragon' || unit.type === 'catapult' || unit.type === 'warship')) {
+  if (!unit.land && (unit.type === 'spartan' || unit.type === 'dragon' || unit.type === 'catapult' || unit.type === 'warship' || SOLDIER_SPRITES[unit.type])) {
     drawEliteUnit(x, y, unit, faction);
     ctx.restore();
     return;
@@ -665,7 +665,15 @@ function readyRing(x, y, rx, ry) {
 
 function drawEliteUnit(x, y, unit, faction) {
   const ready = unit.owner === me() && !unit.moved && !unit.attacked;
-  if (unit.type === 'spartan') {
+  if (SOLDIER_SPRITES[unit.type]) {
+    ctx.beginPath();
+    ctx.ellipse(x, y + 1, 13, 5.5, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fill();
+    if (ready) readyRing(x, y + 1, 15, 6.5);
+    SOLDIER_SPRITES[unit.type](x, y, faction);
+    drawHealthBar(x, y + 5, unit);
+  } else if (unit.type === 'spartan') {
     ctx.beginPath();
     ctx.ellipse(x, y + 1, 13, 5.5, 0, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(0,0,0,0.35)';

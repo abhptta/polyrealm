@@ -24,6 +24,7 @@ const SHELL = [
   'js/rewards.js',
   'js/ai.js',
   'js/render.js',
+  'js/soldiers.js',
   'js/anim.js',
   'js/sound.js',
   'js/input.js',

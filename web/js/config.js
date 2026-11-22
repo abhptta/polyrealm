@@ -82,10 +82,18 @@ const FACTIONS = [
 const UNIT_TYPES = {
   warrior: { name: 'Warrior', cost: 2, hp: 10, maxHp: 10, atk: 2, def: 2, move: 1, range: 1 },
   archer:  { name: 'Archer',  cost: 3, hp: 8,  maxHp: 8,  atk: 2, def: 1, move: 1, range: 2 },
-  rider:   { name: 'Rider',   cost: 3, hp: 10, maxHp: 10, atk: 2, def: 1, move: 2, range: 1 },
-  knight:  { name: 'Knight',  cost: 5, hp: 15, maxHp: 15, atk: 4, def: 3, move: 2, range: 1 },
+  rider:   { name: 'Rider',   cost: 3, hp: 10, maxHp: 10, atk: 2, def: 1, move: 2, range: 1, skills: ['mounted'] },
+  knight:  { name: 'Knight',  cost: 5, hp: 15, maxHp: 15, atk: 4, def: 3, move: 2, range: 1, skills: ['mounted'] },
+  // Pike line: +50% damage against mounted units and flyers, when it attacks and when it strikes back
+  spearman:  { name: 'Spearman',  cost: 3, hp: 10, maxHp: 10, atk: 2, def: 2, move: 1, range: 1, skills: ['brace'] },
+  // Solid all-rounder with a shield
+  swordsman: { name: 'Swordsman', cost: 5, hp: 14, maxHp: 14, atk: 3, def: 3, move: 1, range: 1, skills: ['shield'] },
+  // Shield-breaker: +50% damage against shield units (Spartans, Swordsmen) and ignores the shield wall
+  axeman:    { name: 'Axeman',    cost: 4, hp: 12, maxHp: 12, atk: 3, def: 1, move: 1, range: 1, skills: ['cleave'] },
+  // All attack, little armour; its blows do not weaken as it is wounded
+  berserker: { name: 'Berserker', cost: 6, hp: 12, maxHp: 12, atk: 5, def: 1, move: 1, range: 1, skills: ['rage'] },
   // Elite shield-wall infantry: +1 DEF per adjacent friendly unit (max +2); its attack bashes the target back a tile
-  spartan: { name: 'Spartan', cost: 7, hp: 14, maxHp: 14, atk: 3, def: 4, move: 1, range: 1, skills: ['shieldwall', 'bash'] },
+  spartan: { name: 'Spartan', cost: 7, hp: 14, maxHp: 14, atk: 3, def: 4, move: 1, range: 1, skills: ['shieldwall', 'bash', 'shield'] },
   // Rare flyer: crosses water and mountains, fire breath at range 2 also scorches enemies next to the target
   dragon:  { name: 'Dragon',  cost: 14, hp: 20, maxHp: 20, atk: 4, def: 2, move: 3, range: 2, skills: ['fly', 'splash'] },
   // Siege engine: hurls stones 3 tiles; +50% damage against units standing in a city, fragile up close
@@ -105,11 +113,11 @@ const DIFFICULTY = {
   // attacks; retreat = pull badly hurt units back to heal; plan = choose research by need;
   // gather = wait near an enemy city until friends arrive; escort = catapults stay next to a guard.
   easy:   { label: 'Easy',   income: -1, budget: 1, scouts: 1, calmTurns: 25, huntHuman: false, knightChance: 0.15, defend: false, focus: false, retreat: false, plan: false, gather: false, escort: false,
-    research: ['farming', 'mining', 'archery', 'forestry', 'riding', 'masonry'] },
+    research: ['farming', 'mining', 'archery', 'drill', 'forestry', 'riding', 'masonry'] },
   normal: { label: 'Normal', income: 0,  budget: 2, scouts: 1, calmTurns: 0,  huntHuman: false, knightChance: 0.4, defend: true, focus: true, retreat: false, plan: false, gather: true, escort: true,
-    research: ['mining', 'farming', 'riding', 'archery', 'chivalry', 'forestry', 'bronzework', 'masonry', 'phalanx', 'siegecraft', 'seafaring', 'dragonlore'] },
+    research: ['mining', 'farming', 'riding', 'drill', 'archery', 'chivalry', 'smithing', 'forestry', 'bronzework', 'masonry', 'phalanx', 'fury', 'siegecraft', 'seafaring', 'dragonlore'] },
   hard:   { label: 'Hard',   income: 2,  budget: 3, scouts: 2, calmTurns: 0,  huntHuman: true,  knightChance: 0.55, defend: true, focus: true, retreat: true, plan: true, gather: true, escort: true,
-    research: ['riding', 'mining', 'chivalry', 'bronzework', 'phalanx', 'dragonlore', 'farming', 'masonry', 'siegecraft', 'archery', 'forestry', 'seafaring'] }
+    research: ['riding', 'mining', 'chivalry', 'drill', 'smithing', 'bronzework', 'phalanx', 'fury', 'dragonlore', 'farming', 'masonry', 'siegecraft', 'archery', 'forestry', 'seafaring'] }
 };
 
 // Per-game settings stored in the save. New games start on Easy so beginners can win.

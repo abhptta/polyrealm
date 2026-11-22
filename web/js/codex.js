@@ -8,6 +8,10 @@ const UNIT_NOTES = {
   knight: 'Heavy cavalry: strong attack and 2 moves.',
   spartan: 'Shield wall: +1 defence for each friendly unit next to it (up to +2). Shield bash shoves the target back a tile, so it can\'t strike back; if the tile behind is blocked, the target is pinned and takes +1 damage.',
   catapult: 'Siege engine: hurls stones 3 tiles away and deals 50% more damage to units holding a city. Fragile if enemies reach it.',
+  spearman: 'Pike line: +50% damage against Riders, Knights and Dragons, both when it attacks and when it strikes back. Cheap; the answer to cavalry.',
+  swordsman: 'Solid all-rounder with a shield: good attack and defence, no weak spot except Axemen.',
+  axeman: 'Shield-breaker: +50% damage against shield units (Spartans, Swordsmen) and the Spartan shield wall does not help them. Thin armour.',
+  berserker: 'All attack, little armour. Its blows stay full strength even when it is badly wounded, so it hits hard to the end. Keep it away from archers.',
   dragon: 'Flies over water, mountains and units. Fire breath hits 2 tiles away and scorches every enemy next to the target for half damage. Only one Dragon per realm at a time.'
 };
 

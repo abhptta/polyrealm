@@ -325,13 +325,24 @@ function aiPickUnit(pid, city) {
   const threatened = enemiesOf(pid).some(u => chebyshev(u.x, u.y, city.x, city.y) <= 3);
   // Catapults when a known enemy city is within reach of this one
   const siegeTarget = state.cities.some(c => c.owner !== pid && aiKnows(pid, c.x, c.y) && chebyshev(c.x, c.y, city.x, city.y) <= 6);
+  // Counters: spearmen against visible cavalry and dragons, axemen against shields
+  const foes = enemiesOf(pid).filter(u => chebyshev(u.x, u.y, city.x, city.y) <= 6);
+  const mounted = foes.filter(u => hasSkill(u, 'mounted') || hasSkill(u, 'fly')).length;
+  const shields = foes.filter(u => hasSkill(u, 'shield')).length;
   const weights = {
     warrior: 3, archer: 2, rider: 2,
     knight: gold >= 5 ? D.knightChance * 6 : 0,
     spartan: threatened ? 4 : 1,
     catapult: siegeTarget && !threatened ? 2 : 0.3,
-    warship: harbourFor(city) ? (aiWantsSea(pid) ? 2 : 0.4) : 0
+    warship: harbourFor(city) ? (aiWantsSea(pid) ? 2 : 0.4) : 0,
+    spearman: 1 + mounted * 1.5,
+    swordsman: 2,
+    axeman: 1 + shields * 1.5,
+    berserker: threatened ? 0.6 : 1.4
   };
+  // Realm personality: each realm leans on the units it is known for
+  const lean = state.players[pid].faction.ai && state.players[pid].faction.ai.units;
+  if (lean) Object.keys(lean).forEach(t => { if (weights[t] !== undefined) weights[t] *= lean[t]; });
   const options = Object.keys(weights).filter(t => canTrain(pid, t) && gold >= unitCost(pid, t) && weights[t] > 0);
   if (!options.length) return null;
   let roll = Math.random() * options.reduce((s, t) => s + weights[t], 0);
@@ -343,7 +354,9 @@ function aiPickUnit(pid, city) {
 function aiResearch(pid) {
   const p = state.players[pid];
   const D = difficulty(pid);
-  const id = D.plan ? aiPlanResearch(pid) : D.research.find(t => techState(pid, t) === 'available');
+  // Easy and Normal: the realm's own favourites first, then the level's wish list
+  const lean = (p.faction.ai && p.faction.ai.research) || [];
+  const id = D.plan ? aiPlanResearch(pid) : [...lean, ...D.research].find(t => techState(pid, t) === 'available');
   if (id && p.gold - techCost(pid, id) >= 2) research(pid, id);
 }
 
@@ -353,11 +366,15 @@ function aiPlanResearch(pid) {
   if (!options.length) return null;
   const mine = state.map.flat().filter(t => t.owner === pid);
   const threatened = state.cities.some(c => c.owner === pid && enemiesOf(pid).some(e => chebyshev(e.x, e.y, c.x, c.y) <= 3));
-  const foeRiders = enemiesOf(pid).filter(u => u.type === 'rider' || u.type === 'knight').length;
+  const foeRiders = enemiesOf(pid).filter(u => hasSkill(u, 'mounted')).length;
   const value = id => {
     const t = TECHS[id];
     let v = 0;
-    if (t.unit) v += { rider: 2, archer: 2, knight: 4, spartan: 4, dragon: 6, catapult: 3, warship: 1 }[t.unit] || 2;
+    if (t.unit) v += { rider: 2, archer: 2, knight: 4, spartan: 4, dragon: 6, catapult: 3, warship: 1, spearman: 2, swordsman: 3, axeman: 2, berserker: 3 }[t.unit] || 2;
+    if (id === 'drill' && foeRiders >= 1) v += 2;                         // pikes against cavalry
+    if (id === 'forestry' && enemiesOf(pid).some(u => hasSkill(u, 'shield'))) v += 2; // axes against shields
+    const lean = state.players[pid].faction.ai;
+    if (lean && lean.research && lean.research.includes(id)) v += 2;      // realm personality
     if (id === 'phalanx' && foeRiders >= 2) v += 3;                       // shield wall against cavalry
     if (id === 'masonry' && threatened) v += 4;                           // walls when under pressure
     if (id === 'farming') v += Math.min(3, mine.filter(t => t.terrain === TERRAIN.PLAINS && !t.farm).length / 2);
