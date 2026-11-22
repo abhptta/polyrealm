@@ -14,7 +14,7 @@ Status as of improvement round 2 (v0.3.0). Status: **have** / **partial** / **mi
 | Modes | Tutorial / boot camp | have | P1 | Guided first-run tutorial |
 | Modes | Pass-and-play local multiplayer | have | – | 2 or 3 humans on one device, full-screen handoff card, separate fog per player |
 | AI | Four bot levels; higher = more aggressive and more starting income | have | – | Easy / Normal / Hard: income, aggression, and tactics (defend, focus fire, retreat, planned research), measured by AI-vs-AI sims |
-| Tribes | Many tribes, each with a unique starting tech and unit | have | P1 | 6 realms with bonuses; give each a starting tech |
+| Tribes | Many tribes, each with a unique starting tech and unit | have | – | 10 realms, each with its own colours, crest, city style, start unit, start tech, perk and AI personality |
 | Tech | 3-tier branching tree; cost = tier × cities + base | have | P1 | 4 branches, 10 techs (tiers 1–4), cost = tier × cities + 3; Azure pays 25% less |
 | Tech | Techs unlock units, harvests, buildings, abilities | have | P1 | Riding→Rider, Archery→Archer, Forestry/Farming/Mining harvests, Chivalry→Knight, Phalanx→Spartan, Dragonlore→Dragon |
 | Economy | Stars per turn from city levels; capital bonus | have | – | Gold per turn |
@@ -25,7 +25,7 @@ Status as of improvement round 2 (v0.3.0). Status: **have** / **partial** / **mi
 | Cities | City walls / siege stops income | have | – | An enemy next to a city stops its gold; Walls reward or Masonry keep it paid |
 | Units | Warrior, Rider, Archer, Knight | have | – | Same roles, own stats |
 | Units | Defender (high DEF) | have | P1 | Spartan (shield wall) fills this role, stronger |
-| Units | Swordsman, Catapult (siege), Giant (super unit) | partial | P3 | Catapult (Siegecraft): range 3, +50% vs city defenders; Dragon is our super unit; no swordsman |
+| Units | Swordsman, Catapult (siege), Giant (super unit) | have | – | Swordsman (Smithing), Spearman (Drill, braces vs mounted), Axeman (Forestry, cleaves shields), Berserker (Battle Fury); Catapult (Siegecraft); Dragon is our super unit |
 | Units | Naval: ports, rafts/boats, ships | have | – | Seafaring: harbour, boats on boarding, Warships; Shattered Isles map; AI uses the sea |
 | Units | Explorer (auto scouting) | missing | P3 | Scout reward |
 | Units | Unit skills (dash, escape, fortify, splash, fly) | have | P1 | Fly + splash (Dragon), shield wall (Spartan), fortify in cities |
@@ -73,3 +73,7 @@ Next, in priority order (original form):
 Moved to **have**: live fog of war, naval play (with the Shattered Isles map), siege stopping income. Fish added to resources. Deliberate difference: on Shattered Isles, Mordor's landlocked start is re-carved by channels so its dry land never bridges the sea.
 
 Next: wild game and roads (P3), monuments (P3).
+
+## Round 4 (v0.5.0)
+
+Moved to **have**: tribes (ten realms with their own start, perk and AI personality) and the swordsman row (four new foot soldiers with counters). New beyond the reference: four hand-made premium maps (Crown of Peaks, Twin Rivers, The Inland Sea, Frontier Wall), each a fixed board with six capital sites.

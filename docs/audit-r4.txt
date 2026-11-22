@@ -1,0 +1,33 @@
+PASS [robustness] corrupt save (invalid JSON) handled without errors -> continue shown=false
+PASS [robustness] corrupt save (v1 with empty players) handled without errors -> continue shown=false
+PASS [robustness] corrupt save (v1 missing map) handled without errors -> continue shown=false
+PASS [robustness] corrupt save (unknown faction) handled without errors -> continue shown=false
+PASS [robustness] error boundary shows a friendly message -> error screen visible=true
+PASS [performance] drawFrame under 12ms on iPad Retina (dpr2), 30x grid, 4 realms, fully explored, zoomed out -> 1.56 ms
+PASS [performance] drawFrame under 16ms while pinch-zooming (4 realms) -> 6.29 ms
+PASS [performance] AI end turn under 50ms (3 rivals) -> 2.5 ms
+PASS [performance] drawFrame under 12ms on iPad Retina (dpr2), 36x grid, 6 realms, fully explored, zoomed out -> 2.02 ms
+PASS [performance] drawFrame under 16ms while pinch-zooming (6 realms) -> 7.88 ms
+PASS [performance] AI end turn under 50ms (5 rivals) -> 4.2 ms
+PASS [accessibility] all visible buttons have an accessible name -> none unnamed
+PASS [accessibility] game canvas has a role/label -> Game map. Tap tiles to select; the panel below describes the selection. For a screen-reader friendly list of units, cities and moves, open Menu, then Units and cities list.
+PASS [accessibility] toasts are announced (aria-live) -> polite
+PASS [accessibility] colour-blind palette option exists -> true
+PASS [accessibility] text scale option exists -> true
+PASS [gameplay] difficulty exists -> true
+PASS [gameplay] tutorial exists -> true
+PASS [gameplay] tech exists -> true
+PASS [gameplay] nextUnit exists -> true
+PASS [gameplay] summary exists -> true
+PASS [security] index.html sets a Content-Security-Policy -> true
+PASS [security] DEV_MODE is false -> DEV_MODE: false
+PASS [release] PWA works offline (service worker registered) -> true
+PASS [security] no remote URLs in game code -> none
+PASS [release] CHANGELOG.md exists -> true
+PASS [release] docs/PRIVACY.md exists -> true
+PASS [release] docs/RELEASE_CHECKLIST.md exists -> true
+PASS [release] .github/workflows/ci.yml exists -> true
+PASS [release] eslint.config.js exists -> true
+PASS [release] tests/unit.test.js exists -> true
+
+SUMMARY robustness 5/5 | performance 6/6 | accessibility 5/5 | gameplay 5/5 | security 3/3 | release 7/7

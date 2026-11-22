@@ -121,7 +121,7 @@ test('saves from a newer app version are not loaded', async () => {
 
 // Balance: a player who does nothing at all should last longest on Easy and
 // shortest on Hard. Seeded random so the result is the same every run.
-async function passiveSurvival(diff, games = 12) {
+async function passiveSurvival(diff, games = 24) {
   const page = await browser.newPage();
   await page.goto(URL);
   const r = await page.evaluate(([diff, games]) => {
@@ -147,7 +147,7 @@ test('difficulty: Easy is gentlest, Hard is harshest, and a passive beginner usu
   const normal = await passiveSurvival('normal');
   const hard = await passiveSurvival('hard');
   assert.ok(easy.median > normal.median && normal.median > hard.median, JSON.stringify({ easy, normal, hard }));
-  assert.ok(easy.past30 >= 8, `Easy: ${easy.past30}/12 passive games last past turn 30`);
+  assert.ok(easy.past30 >= 16, `Easy: ${easy.past30}/24 passive games last past turn 30`);
 });
 
 test('new games default to Easy', async () => {

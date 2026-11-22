@@ -3,6 +3,43 @@
 All notable changes to PolyRealm. Versions follow [Semantic Versioning](https://semver.org/):
 bump `package.json`, `APP_CONFIG.VERSION` in `web/js/config.js` and `CACHE` in `web/sw.js` together.
 
+## 0.5.0 (2026-11-15)
+
+Round 4: new realms, new units and premium maps (see `docs/QUALITY_REVIEW.md`, `docs/ai-sim.txt`, `docs/audit-r4.txt`).
+
+### Added
+- Four new realms, each with its own colours, crest, city style, start unit and tech, perk and AI personality:
+  - **Samurai** (blossom crest, tiered keeps): start Spearman + Drill; +1 damage when attacking at full health; AI fields swordsmen and archers.
+  - **Indian Empire** (lotus crest, domed palaces): start Warrior + Farming; harvests cost 1 gold less and +2 starting gold; AI grows first and guards with spearmen.
+  - **Chinese Empire** (jade crest, pagodas): start Archer + Archery; the capital pays +1 extra gold; AI favours archers and siege.
+  - **Knights of Elysium** (winged crest, spires): start Rider + Riding; resting units heal 3 HP instead of 2; AI favours knights.
+- Every realm (old and new) now has an AI personality: preferred units and research, shown in the Codex ("As a rival: ...").
+- Codex: a Realms section with each realm's crest, start, perk and AI style.
+- Four new foot soldiers with their own sprites, icons, Codex notes and tips, and a new Warfare branch in the tech tree:
+  - **Spearman** (Drill, 3 gold): braces, +50% against mounted units and dragons.
+  - **Swordsman** (Smithing, 5 gold): sturdy all-rounder with a shield.
+  - **Axeman** (Forestry, 4 gold): cleaves, +50% against shield units and ignores the shield wall.
+  - **Berserker** (Battle Fury, 6 gold): attack 5, defence 1, no wound penalty.
+- The AI trains counters to what it sees (spearmen against cavalry, axemen against shields).
+- Four premium premade maps, hand-made fixed boards with six capital sites, marked Premium on setup:
+  - **Crown of Peaks**: a ring of mountains around a golden valley of ruins, four passes.
+  - **Twin Rivers**: two rivers split the land into three bands, with fords.
+  - **The Inland Sea**: every realm shares one great lake with islands.
+  - **Frontier Wall**: a mountain wall splits open plains from wild woods, three passes.
+- AI simulation: per-realm win rates and per-unit stats, an all-realms experiment and a premade-maps experiment (`AI_SIM_EXP` picks experiments by name).
+
+### Changed
+- Large board (36x36, 6 realms) frame time back under target: the dimmed fog layer is cached with the terrain (36x36 about 8.5 ms, 30x30 about 6.5 ms per frame).
+- The unit/city panel is capped at 42% of the screen height and scrolls, so it never covers the middle of the map on iPhone.
+- Rival realms are now picked with a fair shuffle; the old one rarely picked realms at the end of the list.
+- Hard AI research: walls when threatened and real needs beat the realm's research preference.
+- Knight costs 6 gold (was 5): at 5 it out-classed the new Swordsman and the two cavalry realms led the 200-game sim (Rohan 38-41%).
+
+### Fixed
+- Flaky smoke drag test: seeded randomness, the drag starts on open map, and a lost pointer no longer leaves a stale gesture.
+- Shattered Isles e2e no longer depends on one lucky seed (harbour with a shore tile, sail target in explored water, camera framing); passes on seeds 3, 5, 7, 11, 13, 17.
+- Passive-survival difficulty test uses 24 seeded games instead of 12, so a small balance change cannot flip its order by chance.
+
 ## 0.4.0 (2026-11-15)
 
 Improvement round 3 (see `docs/QUALITY_REVIEW.md`, `docs/ai-sim.txt`, `docs/audit-r3.txt`).

@@ -147,7 +147,7 @@ const UNIT_TYPES = {
   warrior: { name: 'Warrior', cost: 2, hp: 10, maxHp: 10, atk: 2, def: 2, move: 1, range: 1 },
   archer:  { name: 'Archer',  cost: 3, hp: 8,  maxHp: 8,  atk: 2, def: 1, move: 1, range: 2 },
   rider:   { name: 'Rider',   cost: 3, hp: 10, maxHp: 10, atk: 2, def: 1, move: 2, range: 1, skills: ['mounted'] },
-  knight:  { name: 'Knight',  cost: 5, hp: 15, maxHp: 15, atk: 4, def: 3, move: 2, range: 1, skills: ['mounted'] },
+  knight:  { name: 'Knight',  cost: 6, hp: 15, maxHp: 15, atk: 4, def: 3, move: 2, range: 1, skills: ['mounted'] },
   // Pike line: +50% damage against mounted units and flyers, when it attacks and when it strikes back
   spearman:  { name: 'Spearman',  cost: 3, hp: 10, maxHp: 10, atk: 2, def: 2, move: 1, range: 1, skills: ['brace'] },
   // Solid all-rounder with a shield

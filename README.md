@@ -1,6 +1,6 @@
 # PolyRealm 2.5D
 
-A turn-based 2.5D isometric strategy game (six fantasy realms, two maps) that runs in any browser and as an app on your own iPhone and iPad. Personal project — see `docs/GAME_CONCEPT.md` for the design.
+A turn-based 2.5D isometric strategy game (ten realms, three generated worlds and four hand-made premium maps) that runs in any browser and as an app on your own iPhone and iPad. Personal project — see `docs/GAME_CONCEPT.md` for the design.
 
 ## Play in a browser (quickest)
 With Node installed: `npm install`, then `npm start` and open http://localhost:8080. Or, with nothing installed:
@@ -36,6 +36,7 @@ web/                 the game (plain HTML/CSS/JS, no build step)
   js/config.js       error screen, factions, units, terrain, difficulty, APP_CONFIG (version, feedback link, DEV_MODE)
   js/prefs.js        settings saved on the device (tutorial done, colour-blind palette, text size, sound, volume)
   js/icons.js        custom SVG icon set, shared by the HTML and the canvas
+  js/maps.js         premium premade worlds (fixed hand-made boards) and their setup cards
   js/state.js        game state + setup screen cards
   js/map.js          map generation and spawns
   js/game.js         units, cities, combat, harvesting
@@ -44,6 +45,7 @@ web/                 the game (plain HTML/CSS/JS, no build step)
   js/rewards.js      city level-up rewards, Chronicle score, veterans, ancient ruins
   js/ai.js           turn order, AI opponents (Easy/Normal/Hard tactics), victory/defeat, turn summary
   js/render.js       2.5D isometric renderer
+  js/soldiers.js     sprites for the foot soldiers (Spearman, Swordsman, Axeman, Berserker)
   js/anim.js         move/attack/siege/level-up/turn animations (off with reduced motion)
   js/sound.js        synthesised sound effects (WebAudio, starts on the first tap)
   js/input.js        tap / drag / pinch / wheel
@@ -57,7 +59,7 @@ web/                 the game (plain HTML/CSS/JS, no build step)
   js/realmlist.js    units and cities list (VoiceOver-friendly play)
   js/main.js         screens and app start
 ios/                 Xcode project made by Capacitor (don't edit ios/App/App/public — it's copied from web/)
-tests/unit.test.js   rule tests (balance, saves, tech, elite units, ruins, veterans)
+tests/unit.test.js   rule tests (balance, saves, tech, elite units, ruins, veterans, realms, new units, premade maps)
 tests/smoke.js       headless test on iPhone + iPad screen sizes
 tests/hotseat.js     setup options + pass-and-play e2e
 tests/features.js    catapult, level-up, sound settings and units list e2e
