@@ -17,7 +17,11 @@ const CB_COLORS = {
   elves:   { color: '#56b4e9', dark: '#0b4f75' },
   dwarves: { color: '#e69f00', dark: '#6b4a00' },
   mordor:  { color: '#9b59b6', dark: '#3b1d4a' },
-  azure:   { color: '#0072b2', dark: '#00314d' }
+  azure:   { color: '#0072b2', dark: '#00314d' },
+  samurai: { color: '#cc79a7', dark: '#5c2a47' },
+  indian:  { color: '#009e73', dark: '#00402f' },
+  chinese: { color: '#d55e00', dark: '#5a2000' },
+  knights: { color: '#b0b0b0', dark: '#333333' }
 };
 let baseColors = null;
 function applyPrefs() {

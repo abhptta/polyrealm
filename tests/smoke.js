@@ -55,7 +55,8 @@ async function run(browser, device, map) {
   await shot('1-launcher');
   await page.tap('#btn-open-launcher');
   await page.tap(`.map-card[data-map=${map}]`);
-  check(await page.evaluate(() => document.querySelector('#setup-screen .setup-container').getBoundingClientRect().top >= 0), 'setup screen title is reachable (not cut off at the top)');
+  // Tapping a map card lower down scrolls the sheet; scrolled back up, the title must be fully on screen
+  check(await page.evaluate(() => { document.getElementById('setup-screen').scrollTop = 0; document.querySelector('#setup-screen .setup-container').scrollIntoView({ block: 'start' }); return document.querySelector('#setup-screen .setup-container').getBoundingClientRect().top >= 0; }), 'setup screen title is reachable (not cut off at the top)');
   check(await page.evaluate(() => document.querySelector('[data-difficulty].selected').dataset.difficulty === 'easy'), 'Easy difficulty is selected by default');
   await shot('2-setup');
   await page.tap('#btn-start-battle');

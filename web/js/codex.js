@@ -25,7 +25,11 @@ function codexHTML() {
   }).join('');
   const techs = TECH_BRANCHES.map(col => col.map(id => `<li>${icon(TECHS[id].icon)}<b>${TECHS[id].name}</b> (tier ${TECHS[id].tier}${TECHS[id].req ? `, after ${TECHS[TECHS[id].req].name}` : ''}): ${TECHS[id].unlocks}</li>`).join('')).join('');
   const rewards = Object.keys(CITY_REWARDS).map(l => `<li>${icon('star')}<b>Level ${l}${l === '5' ? '+' : ''}:</b> ${CITY_REWARDS[l].map(r => `${r.name} (${r.text})`).join(' or ')}</li>`).join('');
-  return `<h4>Units</h4>${units}
+  const realms = FACTIONS.map(f => `<div class="codex-row"><span class="sel-badge" style="color:${f.dark};background:${f.color}">${icon(f.crest || UNIT_ICON[f.startUnit])}</span><div>
+      <b>${f.name}</b> <span class="chip">${icon(UNIT_ICON[f.startUnit])}${UNIT_TYPES[f.startUnit].name}</span> <span class="chip">${icon('research')}${TECHS[START_TECH[f.id]].name}</span>
+      <p>${f.bonus}.</p><p>As a rival: ${f.ai.text}</p></div></div>`).join('');
+  return `<h4>Realms</h4>${realms}
+    <h4>Units</h4>${units}
     <h4>Research</h4><ul class="codex-list">${techs}</ul><p class="codex-note">Cost = tier × cities + 3 gold. Azure Imperium pays 25% less.</p>
     <h4>City rewards</h4><ul class="codex-list">${rewards}</ul>
     <h4>Rules</h4><ul class="codex-list">

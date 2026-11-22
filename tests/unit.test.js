@@ -986,3 +986,81 @@ test('new units: the AI trains spearmen against cavalry and axemen against shiel
   assert.ok((r.vsShields.axeman || 0) > 2 * (r.calm.axeman || 1), JSON.stringify(r));
   assert.ok((r.calm.swordsman || 0) > 0);
 });
+
+test('new realms: each has its own colours, crest, city style, start, perk and AI personality, and every realm can be chosen and played', async () => {
+  const r = await world(() => {
+    const ids = ['samurai', 'indian', 'chinese', 'knights'];
+    const f = id => FACTIONS.find(x => x.id === id);
+    const colours = new Set(FACTIONS.map(x => x.color)).size;
+    const complete = ids.every(id => f(id) && f(id).crest && ICONS[f(id).crest] && f(id).city && f(id).ai && f(id).ai.text && START_TECH[id] && TECHS[START_TECH[id]].tier === 1 && CB_COLORS[id]);
+    const everyAi = FACTIONS.every(x => x.ai && x.ai.text && Object.keys(x.ai.units).every(t => UNIT_TYPES[t]) && x.ai.research.every(t => TECHS[t]));
+    // Perks
+    const play = id => { state.players[0].faction = f(id); };
+    play('chinese'); const capital = cityIncome(state.cities.find(c => c.owner === 0));
+    play('indian'); state.players[0].techs.push('farming'); const farmOpt = harvestOption(state.map[2][1], 0); const farm = farmOpt.cost;
+    play('gondor'); const farmNormalOpt = harvestOption(state.map[2][1], 0); const farmNormal = farmNormalOpt.cost;
+    play('samurai'); spawnUnit(0, 'warrior', 4, 4); spawnUnit(1, 'warrior', 5, 4);
+    const a = getUnitAt(4, 4), d = getUnitAt(5, 4);
+    const fresh = attackDamage(a, d); a.hp = 9; const scratched = attackDamage(a, d); a.hp = 10;
+    play('gondor'); const plain = attackDamage(a, d);
+    play('knights'); a.hp = 4; a.moved = false; a.attacked = false; state.map[4][4].owner = 0; finishRound(); const healed = a.hp;
+    // Every realm can start a game from the setup cards
+    const cards = document.querySelectorAll('.faction-card').length;
+    const started = ids.map(id => { selectedFactionId = id; selectedMapMode = 'continental'; initGame(); return state.players[0].faction.id === id && state.units.some(u => u.owner === 0 && u.type === f(id).startUnit) && state.players[0].techs[0] === START_TECH[id] && state.players[0].gold === (id === 'indian' ? 7 : 5); });
+    return { colours, complete, everyAi, capital, farm, farmNormal, farmPop: farmOpt.pop, farmNormalPop: farmNormalOpt.pop, fresh, scratched, plain, healed, cards, started, total: FACTIONS.length };
+  });
+  assert.equal(r.total, 10);
+  assert.equal(r.colours, 10, 'every realm has its own colour');
+  assert.equal(r.complete, true);
+  assert.equal(r.everyAi, true);
+  assert.equal(r.capital, 3, 'Chinese capital: level 1 + 2');
+  assert.equal(r.farm, r.farmNormal - 1, 'Indian harvests cost 1 less');
+  assert.equal(r.farmPop, r.farmNormalPop, 'and grow the usual population');
+  assert.equal(r.fresh, r.plain + 1, 'Samurai strike +1 at full health');
+  assert.ok(r.scratched <= r.plain, 'no bonus once wounded');
+  assert.equal(r.healed, 7, 'Knights of Elysium heal 3');
+  assert.equal(r.cards, 10);
+  assert.deepEqual(r.started, [true, true, true, true]);
+});
+
+test('premium premade worlds: fixed hand-made boards, six capital sites joined by land, no random scatter, Mordor kept off the sea', async () => {
+  const r = await world(() => {
+    return Object.entries(PREMADE_MAPS).map(([key, m]) => {
+      const n = m.rows.length;
+      const square = m.rows.every(row => row.length === n) && /^[.fmg~Fvr1-6]+$/.test(m.rows.join(''));
+      const sites = [];
+      m.rows.forEach((row, y) => [...row].forEach((ch, x) => { if (/[1-6]/.test(ch)) sites.push({ x, y }); }));
+      // Every capital site can walk to every other (fords, passes and shores leave a land route)
+      const land = (x, y) => m.rows[y] && m.rows[y][x] && !'~F'.includes(m.rows[y][x]);
+      const seen = new Set([sites[0].x + ',' + sites[0].y]);
+      const queue = [sites[0]];
+      while (queue.length) {
+        const { x, y } = queue.shift();
+        [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].forEach(([dx, dy]) => {
+          const k = (x + dx) + ',' + (y + dy);
+          if (!seen.has(k) && land(x + dx, y + dy)) { seen.add(k); queue.push({ x: x + dx, y: y + dy }); }
+        });
+      }
+      const joined = sites.every(s => seen.has(s.x + ',' + s.y));
+      // A six-realm game on it, with Mordor in the field
+      selectedMapMode = key; selectedFactionId = 'mordor';
+      Object.assign(setupSettings, { opponents: 5, size: 's' });
+      initGame();
+      const onSites = state.cities.every(c => sites.some(s => s.x === c.x && s.y === c.y));
+      const count = ch => m.rows.join('').split(ch).length - 1;
+      const flat = state.map.flat();
+      const mordor = state.cities.find(c => state.players[c.owner].faction.id === 'mordor');
+      const dryMordor = flat.every(t => t.terrain !== TERRAIN.WATER || Math.max(Math.abs(t.x - mordor.x), Math.abs(t.y - mordor.y)) > 6);
+      return {
+        key, square, sites: sites.length, joined, onSites, size: state.gridSize === n,
+        villages: flat.filter(t => t.hasVillage).length === count('v'),
+        ruins: flat.filter(t => t.ruins).length === count('r'),
+        gold: flat.filter(t => t.hasGold).length > 0,
+        dryMordor,
+        card: !!document.querySelector(`.map-card[data-map="${key}"]`)
+      };
+    });
+  });
+  assert.ok(r.length >= 3 && r.length <= 5, 'three to five premade worlds');
+  r.forEach(m => assert.deepEqual(m, { key: m.key, square: true, sites: 6, joined: true, onSites: true, size: true, villages: true, ruins: true, gold: true, dryMordor: true, card: true }));
+});

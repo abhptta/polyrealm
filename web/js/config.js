@@ -76,8 +76,72 @@ const FACTIONS = [
     startUnit: 'archer',
     bonus: '+3 starting Gold treasury for rapid expansion',
     prefersMountains: false
+  },
+  {
+    id: 'samurai',
+    name: 'Samurai',
+    color: '#f472b6',
+    dark: '#831843',
+    accent: '#fdf2f8',
+    crest: 'blossom',
+    city: 'tiered',
+    startUnit: 'spearman',
+    bonus: 'Blade discipline: +1 damage when attacking at full health',
+    prefersMountains: false
+  },
+  {
+    id: 'indian',
+    name: 'Indian Empire',
+    color: '#34d399',
+    dark: '#065f46',
+    accent: '#fde047',
+    crest: 'lotus',
+    city: 'dome',
+    startUnit: 'warrior',
+    bonus: 'Fertile lands: harvests cost 1 gold less; +2 starting gold',
+    prefersMountains: false
+  },
+  {
+    id: 'chinese',
+    name: 'Chinese Empire',
+    color: '#3b82f6',
+    dark: '#1e3a8a',
+    accent: '#fbbf24',
+    crest: 'jade',
+    city: 'pagoda',
+    startUnit: 'archer',
+    bonus: 'Imperial treasury: the capital pays +1 extra gold every turn',
+    prefersMountains: false
+  },
+  {
+    id: 'knights',
+    name: 'Knights of Elysium',
+    color: '#a3e635',
+    dark: '#3f6212',
+    accent: '#fef9c3',
+    crest: 'wings',
+    city: 'spire',
+    startUnit: 'rider',
+    bonus: 'Elysian vigour: resting units heal 3 HP (others heal 2)',
+    prefersMountains: false
   }
 ];
+
+// AI personality per realm: which units it leans on (training weight multipliers),
+// which techs it reaches for first, and a line for the codex
+const REALM_AI = {
+  gondor:  { text: 'Steadfast: holds its cities with warriors and spearmen, walls early.', units: { warrior: 1.3, spearman: 1.3 }, research: ['farming', 'masonry'] },
+  rohan:   { text: 'Horse lords: riders and knights, fast village raids.', units: { rider: 1.6, knight: 1.4 }, research: ['riding', 'chivalry'] },
+  elves:   { text: 'Woodland archers: shoots from the forests behind a hedge of spears.', units: { archer: 1.6, spearman: 1.3 }, research: ['archery', 'drill', 'forestry'] },
+  dwarves: { text: 'Mountain clans: axemen and Spartans, digs for gold.', units: { axeman: 1.5, spartan: 1.3 }, research: ['mining', 'bronzework'] },
+  mordor:  { text: 'Endless hosts: cheap warriors and berserkers, attacks early.', units: { warrior: 1.5, berserker: 1.5 }, research: ['drill', 'smithing', 'fury'] },
+  azure:   { text: 'Scholars: researches fast and saves for a Dragon.', units: { archer: 1.2, catapult: 1.3 }, research: ['riding', 'chivalry', 'dragonlore'] },
+  samurai: { text: 'Duellists: swordsmen and archers in disciplined lines, strikes first.', units: { swordsman: 2, archer: 1.3, berserker: 1.2 }, research: ['drill', 'smithing', 'archery'] },
+  indian:  { text: 'Builders: grows its cities first and guards them with spearmen.', units: { spearman: 1.7, archer: 1.3 }, research: ['farming', 'drill', 'masonry'] },
+  chinese: { text: 'Patient empire: archers on the walls, then siege engines.', units: { archer: 1.5, catapult: 1.6, spearman: 1.2 }, research: ['archery', 'farming', 'masonry', 'siegecraft'] },
+  knights: { text: 'Holy order of cavalry: knights early and often, swordsmen behind.', units: { knight: 1.8, rider: 1.3, swordsman: 1.2 }, research: ['riding', 'chivalry', 'smithing'] }
+};
+FACTIONS.forEach(f => { f.ai = REALM_AI[f.id]; });
 
 const UNIT_TYPES = {
   warrior: { name: 'Warrior', cost: 2, hp: 10, maxHp: 10, atk: 2, def: 2, move: 1, range: 1 },
@@ -144,7 +208,18 @@ const APP_CONFIG = {
   FEEDBACK_URL: 'mailto:?subject=PolyRealm%20feedback',
   // Developer tools (reveal map, +gold). MUST stay false in any build you
   // give to friends: players get no debug or cheat controls.
-  VERSION: '0.4.0', // keep in step with package.json and CHANGELOG.md
+  VERSION: '0.5.0', // keep in step with package.json and CHANGELOG.md
   DEV_MODE: false,
   SAVE_KEY: 'polyrealm.save.v1'
 };
+
+// Fair shuffle (Fisher–Yates). sort(() => random - 0.5) is biased toward the
+// original order, which kept the realms at the end of FACTIONS out of most games.
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}

@@ -24,7 +24,7 @@ const TECHS = {
 // Columns of the research screen, top to bottom
 const TECH_BRANCHES = [['farming', 'masonry', 'siegecraft'], ['riding', 'chivalry', 'dragonlore'], ['archery', 'forestry', 'seafaring'], ['mining', 'bronzework', 'phalanx'], ['drill', 'smithing', 'fury']];
 // Each realm starts knowing the craft of its vanguard
-const START_TECH = { gondor: 'farming', rohan: 'riding', elves: 'archery', dwarves: 'mining', mordor: 'mining', azure: 'archery' };
+const START_TECH = { gondor: 'farming', rohan: 'riding', elves: 'archery', dwarves: 'mining', mordor: 'mining', azure: 'archery', samurai: 'drill', indian: 'farming', chinese: 'archery', knights: 'riding' };
 
 const hasTech = (pid, id) => state.players[pid].techs.includes(id);
 

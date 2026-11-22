@@ -63,7 +63,10 @@ const clearToasts = page => page.evaluate(() => document.querySelectorAll('.toas
       state.players[0].techs.push('forestry', 'seafaring');
       state.players[0].gold = 60;
       const N = state.gridSize, water = [];
-      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (isWater(x, y) && chebyshev(x, y, cap.x, cap.y) <= 2) water.push({ x, y });
+      // The harbour needs a free land tile beside it for the boarding warrior
+      const freeLand = (x, y) => inBounds(x, y) && !isWater(x, y) && !getUnitAt(x, y) && !getCityAt(x, y);
+      const hasShore = (x, y) => [-1, 0, 1].some(dy => [-1, 0, 1].some(dx => freeLand(x + dx, y + dy)));
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (isWater(x, y) && chebyshev(x, y, cap.x, cap.y) <= 2 && hasShore(x, y)) water.push({ x, y });
       const sea = (x, y) => { let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inBounds(x + dx, y + dy) && isWater(x + dx, y + dy)) n++; return n; };
       water.sort((a, b) => sea(b.x, b.y) - sea(a.x, a.y) || chebyshev(a.x, a.y, cap.x, cap.y) - chebyshev(b.x, b.y, cap.x, cap.y));
       const h = water[0];
@@ -82,7 +85,8 @@ const clearToasts = page => page.evaluate(() => document.querySelectorAll('.toas
           if (getUnitAt(cap.x, cap.y) === sitter && inBounds(x, y) && !isWater(x, y) && !getUnitAt(x, y) && !(shore && shore.x === x && shore.y === y)) { sitter.x = x; sitter.y = y; }
         }
       }
-      const p = gridToScreen(h.x, h.y);
+      // Centre between harbour and capital so neither sits under the top bar or the bottom buttons
+      const p = gridToScreen((h.x + cap.x) / 2, (h.y + cap.y) / 2);
       state.camera.x = -p.x; state.camera.y = -p.y + 40; state.camera.zoom = 1.5;
       requestRender();
       return { h, cap: { x: cap.x, y: cap.y }, shore };
@@ -99,10 +103,11 @@ const clearToasts = page => page.evaluate(() => document.querySelectorAll('.toas
     check(ship && ship.type === 'warship', 'the capital launches a warship at the harbour');
     const out = await page.evaluate(h => {
       const u = getUnitAt(h.x, h.y); u.moved = false;
+      const c = gridToScreen(h.x, h.y); state.camera.x = -c.x; state.camera.y = -c.y + 40; requestRender(); // the sea in view
       selectTile(h.x, h.y);
-      // Farthest open water that is not under the bottom panel or the top bar
+      // Farthest explored open water (unexplored tiles take no taps) that is not under the bottom panel or the top bar
       const sy = m => (gridToScreen(m.x, m.y).y + state.camera.y) * state.camera.zoom + view.h / 2;
-      const t = state.validMoves.filter(m => isWater(m.x, m.y) && sy(m) > 140 && sy(m) < view.h * 0.55)
+      const t = state.validMoves.filter(m => isWater(m.x, m.y) && state.map[m.y][m.x].explored && sy(m) > 140 && sy(m) < view.h * 0.55)
         .sort((a, b) => chebyshev(b.x, b.y, h.x, h.y) - chebyshev(a.x, a.y, h.x, h.y))[0];
       state.selectedTile = null; state.selectedUnit = null; state.validMoves = []; state.validAttacks = [];
       return t;

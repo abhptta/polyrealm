@@ -21,6 +21,7 @@ function smoothNoise(x, y, seed) {
 function initGame() {
   if (typeof hideTip === 'function') hideTip();
   const isSWMountains = selectedMapMode === 'sw_mountains';
+  const premade = typeof PREMADE_MAPS !== 'undefined' && PREMADE_MAPS[selectedMapMode] ? selectedMapMode : null;
   state.settings = { ...DEFAULT_SETTINGS, ...setupSettings };
   // Medium keeps the concept's sizes (Southwest Mountains 30×30)
   const N = (MAP_SIZES[selectedMapMode] || MAP_SIZES.continental)[state.settings.size] || 24;
@@ -50,7 +51,7 @@ function initGame() {
   const playerFaction = FACTIONS.find(f => f.id === selectedFactionId);
   const otherFactions = FACTIONS.filter(f => f.id !== selectedFactionId);
   // Ensure Dwarves or Mordor are present on Southwest Mountains for mountain rivalry
-  const aiPool = [...otherFactions].sort(() => Math.random() - 0.5).slice(0, rivals);
+  const aiPool = shuffle(otherFactions).slice(0, rivals);
   if (isSWMountains && !aiPool.some(f => f.id === 'dwarves' || f.id === 'mordor')) {
     aiPool[0] = FACTIONS.find(f => f.id === (selectedFactionId === 'mordor' ? 'dwarves' : 'mordor'));
   }
@@ -60,7 +61,7 @@ function initGame() {
     id: idx,
     faction: f,
     isHuman: idx < humans, // pass-and-play: the first realms after yours are the other players
-    gold: f.id === 'azure' ? 8 : 5,
+    gold: f.id === 'azure' ? 8 : f.id === 'indian' ? 7 : 5,
     alive: true,
     techs: [START_TECH[f.id]]
   }));
@@ -124,11 +125,14 @@ function initGame() {
   }
 
   if (state.mapMode === 'archipelago') carveChannels(N, state.players.length, seed);
+  // Premium premade worlds replace the generated terrain with their fixed board
+  if (premade) applyPremadeMap(premade);
+  const sites = premade ? premadeSpawns(premade, state.players) : null;
   // Spawn Capitals according to Faction & Terrain Rules
   landCache = null; // landmasses of the new terrain
   const usedCoords = [];
   state.players.forEach((p, idx) => {
-    const spawn = findSpawnTile(p.faction, N, isSWMountains, usedCoords);
+    const spawn = sites ? sites[idx] : findSpawnTile(p.faction, N, isSWMountains, usedCoords);
     usedCoords.push(spawn);
 
     const tile = state.map[spawn.y][spawn.x];
@@ -162,8 +166,8 @@ function initGame() {
     spawnUnit(p.id, p.faction.startUnit, spawn.x, spawn.y);
   });
 
-  // Fish shoals on some coastal water
-  for (let y = 0; y < N; y++) {
+  // Fish shoals on some coastal water (premade worlds place their own fish, villages and ruins)
+  for (let y = 0; y < N && !premade; y++) {
     for (let x = 0; x < N; x++) {
       const t = state.map[y][x];
       if (t.terrain !== TERRAIN.WATER) continue;
@@ -173,7 +177,7 @@ function initGame() {
   }
 
   // Scatter Neutral Villages on Land
-  for (let y = 2; y < N - 2; y++) {
+  for (let y = 2; y < N - 2 && !premade; y++) {
     for (let x = 2; x < N - 2; x++) {
       const t = state.map[y][x];
       if (t.terrain !== TERRAIN.WATER && t.terrain !== TERRAIN.MOUNTAIN && t.owner === null) {
@@ -189,7 +193,7 @@ function initGame() {
   // Ancient ruins on open land away from cities and villages (a few per map)
   const ruinCap = Math.max(2, Math.floor(N / 5));
   let ruins = 0;
-  for (let y = 1; y < N - 1 && ruins < ruinCap; y++) {
+  for (let y = 1; y < N - 1 && ruins < ruinCap && !premade; y++) {
     for (let x = 1; x < N - 1 && ruins < ruinCap; x++) {
       const t = state.map[y][x];
       if (t.terrain !== TERRAIN.PLAINS && t.terrain !== TERRAIN.ASHLAND) continue;

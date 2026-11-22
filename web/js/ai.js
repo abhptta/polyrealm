@@ -58,7 +58,7 @@ function finishRound() {
   state.units.forEach(u => {
     // Heal units that rested (didn't move or fight) in friendly territory
     if (!u.moved && !u.attacked && state.map[u.y][u.x].owner === u.owner && u.hp < u.maxHp) {
-      u.hp = Math.min(u.maxHp, u.hp + 2);
+      u.hp = Math.min(u.maxHp, u.hp + (state.players[u.owner].faction.id === 'knights' ? 3 : 2)); // Knights of Elysium heal faster
     }
     u.moved = false;
     u.attacked = false;
@@ -374,9 +374,9 @@ function aiPlanResearch(pid) {
     if (id === 'drill' && foeRiders >= 1) v += 2;                         // pikes against cavalry
     if (id === 'forestry' && enemiesOf(pid).some(u => hasSkill(u, 'shield'))) v += 2; // axes against shields
     const lean = state.players[pid].faction.ai;
-    if (lean && lean.research && lean.research.includes(id)) v += 2;      // realm personality
+    if (lean && lean.research && lean.research.includes(id)) v += 1.5;    // realm personality (a tie-breaker, not over real needs)
     if (id === 'phalanx' && foeRiders >= 2) v += 3;                       // shield wall against cavalry
-    if (id === 'masonry' && threatened) v += 4;                           // walls when under pressure
+    if (id === 'masonry' && threatened) v += 5;                           // walls when under pressure (beats realm personality)
     if (id === 'farming') v += Math.min(3, mine.filter(t => t.terrain === TERRAIN.PLAINS && !t.farm).length / 2);
     if (id === 'mining') v += Math.min(4, mine.filter(t => t.hasGold).length * 2);
     if (id === 'forestry') v += Math.min(3, mine.filter(t => t.terrain === TERRAIN.FOREST).length / 2) + (threatened ? 1 : 0);

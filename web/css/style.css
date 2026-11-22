@@ -620,3 +620,7 @@ body.tip-open .toast { top: calc(var(--safe-t) + 66px + var(--tip-h, 150px)); }
 .list-item span { display: flex; flex-direction: column; gap: 2px; }
 .list-item b { font-size: var(--fs-sm); }
 .list-item small { font-size: var(--fs-xs); color: var(--text-2); }
+
+/* Premium premade worlds */
+.chip-premium { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #1c1917; font-weight: 700; }
+.map-card.premade .map-icon { background: rgba(251, 191, 36, 0.14); color: var(--gold); }

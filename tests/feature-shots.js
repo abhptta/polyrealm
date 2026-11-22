@@ -29,6 +29,13 @@ const seed = () => { let s = 4242; Math.random = () => ((s = (s * 1664525 + 1013
   await page.evaluate(() => document.querySelector('#difficulty-seg').scrollIntoView({ block: 'center' }));
   await shot('difficulty-select');
 
+  // Realm select: all ten realms, a new one picked
+  await page.evaluate(() => document.querySelector('.faction-card[data-realm=samurai]').scrollIntoView({ block: 'center' }));
+  await page.tap('.faction-card[data-realm=samurai]');
+  await page.waitForTimeout(300);
+  await shot('realm-select');
+  await page.tap('.faction-card[data-realm=gondor]');
+
   // Tutorial, first step
   await page.tap('#btn-start-battle');
   await page.waitForTimeout(150);
@@ -57,7 +64,23 @@ const seed = () => { let s = 4242; Math.random = () => ((s = (s * 1664525 + 1013
   await page.evaluate(() => { const d = state.units.find(u => u.type === 'dragon' && u.owner === 0); selectTile(d.x, d.y); });
   await page.waitForTimeout(200);
   await shot('dragon');
-  await page.evaluate(() => openCodex());
+
+  // The four new foot soldiers, each selected beside a rival of the same kind
+  await page.evaluate(() => { prefs.tips = false; if (typeof hideTip === 'function') hideTip(); });
+  for (const type of ['spearman', 'swordsman', 'axeman', 'berserker']) {
+    await page.evaluate(type => {
+      const c = state.cities[0];
+      state.units = state.units.filter(u => chebyshev(u.x, u.y, c.x, c.y) > 4);
+      const place = (o, t, x, y) => { if (inBounds(x, y)) { state.map[y][x].terrain = TERRAIN.PLAINS; state.map[y][x].hasVillage = false; spawnUnit(o, t, x, y); } };
+      place(0, type, c.x + 1, c.y); place(0, 'warrior', c.x + 1, c.y + 1); place(1, type, c.x + 2, c.y); place(1, 'archer', c.x + 2, c.y + 1);
+      state.camera.zoom = 2.6;
+      const p = gridToScreen(c.x + 1.5, c.y + 0.5); state.camera.x = -p.x; state.camera.y = -p.y + 10;
+      selectTile(c.x + 1, c.y); requestRender();
+    }, type);
+    await page.waitForTimeout(200);
+    await shot('unit-' + type);
+  }
+  await page.evaluate(() => { state.selectedUnit = null; state.selectedTile = null; openCodex(); });
   await shot('codex');
   await page.evaluate(() => { document.getElementById('codex-screen').style.display = 'none'; });
 
@@ -84,6 +107,25 @@ const seed = () => { let s = 4242; Math.random = () => ((s = (s * 1664525 + 1013
   await p2.evaluate(() => { const c = state.cities[0]; attackTile(getUnitAt(c.x + 2, c.y + 2), c.x + 3, c.y + 2); });
   await p2.waitForTimeout(150);
   await p2.screenshot({ path: path.join(OUT, 'spartan-shield-bash.png') });
+
+  await ctx2.close();
+
+  // A premium premade world, whole board (landscape)
+  const ctx3 = await browser.newContext({ viewport: { width: 932, height: 430 }, deviceScaleFactor: 2 });
+  const p3 = await ctx3.newPage();
+  p3.on('pageerror', e => errors.push(e.message));
+  await p3.addInitScript(seed);
+  await p3.goto(URL);
+  await p3.evaluate(() => {
+    localStorage.clear(); prefs.tutorialDone = true; prefs.tips = false;
+    selectedMapMode = 'crown'; Object.assign(setupSettings, { opponents: 5 }); initGame(); showScreen(null);
+    state.map.flat().forEach(t => { t.explored = true; });
+    const n = state.gridSize; centerCameraOn(n / 2 - 0.5, n / 2 - 0.5); state.camera.zoom = 0.42; requestRender();
+  });
+  await p3.waitForTimeout(900);
+  await p3.evaluate(() => { document.getElementById('toast').style.opacity = '0'; });
+  await p3.waitForTimeout(400);
+  await p3.screenshot({ path: path.join(OUT, 'premade-crown.png') });
 
   await browser.close();
   if (errors.length) { console.error('console errors:', errors); process.exit(1); }

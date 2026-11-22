@@ -117,7 +117,9 @@ function captureCity(unit, city) {
 const enemyAtGates = city => state.units.some(u => u.owner !== city.owner && chebyshev(u.x, u.y, city.x, city.y) <= 1);
 const walled = city => !!city.walls || hasTech(city.owner, 'masonry'); // a Walls reward, or Masonry for every city
 const besieged = city => !walled(city) && enemyAtGates(city);
-const cityIncome = city => (besieged(city) ? 0 : city.level + (city.isCapital ? 1 : 0) + (city.bonus || 0));
+// Chinese Empire: the capital pays +2 more
+const capitalBonus = city => (city.isCapital ? (state.players[city.owner].faction.id === 'chinese' ? 2 : 1) : 0);
+const cityIncome = city => (besieged(city) ? 0 : city.level + capitalBonus(city) + (city.bonus || 0));
 
 function calculateIncome(playerId) {
   const playerCities = state.cities.filter(c => c.owner === playerId);
@@ -382,7 +384,9 @@ function attackTile(attacker, tx, ty) {
 function harvestOption(t, pid) {
   if (getCityAt(t.x, t.y) || t.hasVillage || t.ruins) return null;
   const option = harvestKind(t);
-  return option && hasTech(pid, option.tech) ? option : null;
+  if (!option || !hasTech(pid, option.tech)) return null;
+  // Indian Empire: fertile lands, every harvest 1 gold cheaper
+  return state.players[pid].faction.id === 'indian' ? { ...option, cost: Math.max(1, option.cost - 1) } : option;
 }
 
 // What the tile offers regardless of research (null if nothing)

@@ -1,0 +1,190 @@
+'use strict';
+/* exported PREMADE_MAPS, applyPremadeMap, premadeSpawns */
+
+// Premium premade worlds: fixed, hand-designed boards.
+// Legend: . plains  f forest  m mountain  g gold mountain  ~ water  F fish
+//         v village  r ruins  1-6 capital sites (plains)
+// Sites are ordered so that the first two face each other, then the next two;
+// a game with k realms uses sites 1..k.
+const PREMADE_MAPS = {
+  crown: {
+    name: 'Crown of Peaks',
+    icon: 'crown',
+    desc: 'A ring of peaks guards a golden valley of ruins. Four passes lead in; whoever holds the crown holds the gold.',
+    rows: [
+      '....f..f......f.....f...',
+      '.f....v....5...f.v.....f',
+      'f.ff....ff.....v....f...',
+      '..1.......f......f...3.f',
+      '.f..fff....f.ff..f..f...',
+      '.......f.gm..gm.....ff..',
+      'f.f.....ggg..mgm.......f',
+      '..f....mg....g.mg......f',
+      '.vf...mm...fg..fgm....v.',
+      '.....mmg..v.gg...mm.....',
+      'f....mg.g.....rg.mg.....',
+      '.f.........r.ff...f.....',
+      '.....ff.....rf.f....f..f',
+      'f....mg..r..g....gmf...f',
+      '...f.mmf.f...vg..mmf....',
+      'fvf..fgg..gg....mgff..vf',
+      '.f.....mm....g.gm..ff...',
+      'f.....ffmmgf.mmm........',
+      'f..f....fgm..mm.........',
+      '.f.f...f..............ff',
+      'ff4..................2..',
+      '.......fvf..f...........',
+      'f...f.v...f.6..f.v......',
+      '..f.......f..f..f...f...'
+    ]
+  },
+  rivers: {
+    name: 'Twin Rivers',
+    icon: 'water',
+    desc: 'Two rivers split the land into three bands. Fight over the fords, or cross by sea and fish the banks.',
+    rows: [
+      '......f...f..f...f....mf',
+      'mmf.f....fffg....ff....m',
+      'm...1...v........f.3....',
+      '.......f.ff......v....m.',
+      'f........f..5.f...f....m',
+      'fm.f....~~~.F....f.....~',
+      '..v....FF...F~......f.~~',
+      '.f....F~.....~~f.....~~m',
+      '~~..~~~.......~~~...~~f.',
+      '.~~.~f..........F~~...fm',
+      'mm..ff.........f.f.f..mm',
+      '...............vff..f..m',
+      'fg...rf..v.fr.f....rf.gm',
+      'mm.f...f..f..f.......ffm',
+      'm.~FF~.f.......ff~~~~.mm',
+      '~~~..~~...ff.fff~~..~~mf',
+      '......f.~..f..~........~',
+      'mf..f...FF...~F.ff....f~',
+      'm....ff..~~~~F...f...v..',
+      '............f.........m.',
+      '.....f.f...6f.....f...f.',
+      'm.ff4f..f.fff.v....2..mm',
+      'm.........ffg.ff..f.ff..',
+      '....f..f....f......ff..m'
+    ]
+  },
+  inland: {
+    name: 'The Inland Sea',
+    icon: 'fish',
+    desc: 'Every realm shares one great lake. Islands hold ruins and gold; fleets decide the middle.',
+    rows: [
+      'mm...mf.mm.m..mfm.m.mf..m.',
+      'm...ff....f..v..f........m',
+      '..f.........5...f........f',
+      'f......f.f.....f.v.......f',
+      '.f..1fvf.....f.......3.f.m',
+      'f......ffff~~~~....f.....m',
+      'f.f...f...~~~~~~....f.....',
+      '..f..f..f.F~~~~~.ff.......',
+      '...v..~~~F~~~~~~~~FF...v..',
+      '.....~~~~~~~~~~~~~~~~..f.f',
+      '....~~~~Fg~~~~~~~~~~~~...f',
+      '....~~~~~~~~~~~~~~~~~~.f..',
+      'm...~~~~~~~~r.~~~~~~~~...m',
+      '.....~~~~~~~.mF~~~~~F....m',
+      '......F~~~~~~F~~~~~Ff...f.',
+      'f......F~~~~~~~~r~~ff...f.',
+      '.f.f...F~~~~~~~~~~~f.f.f.m',
+      'f.v....F~~~~~~~~~~F...v..m',
+      '.......~~~~~~F~~~~~...f...',
+      '.....f.~~F~~..~~~F~....f..',
+      '.....f.....f.f........f..f',
+      '..f.4......ff......vf2...f',
+      'mf.f...fv...f....f.......m',
+      '.....ff......6.f.........f',
+      'f...f.......v..ff...f..f.m',
+      'mmfm.mff...f.mm...mmff.mmm'
+    ]
+  },
+  frontier: {
+    name: 'Frontier Wall',
+    icon: 'flag',
+    desc: 'A mountain wall splits open plains from wild woods. Three passes are the only roads across.',
+    rows: [
+      '....f......mm..fff.ff...',
+      '.f..........mm...ff..ff.',
+      '............mm....f.ff..',
+      '.....v......mm.f.v.4f.f.',
+      '...1........r...ff......',
+      '............gmff...f.f.f',
+      '........f..mm..f.....Ff.',
+      '.....f....mm..f.ff..F~.f',
+      '.fff......mg..f.f.ff....',
+      '........v.gm...f...f....',
+      '...f.....fgm..f.vf..ffff',
+      '..~f..5..fmm..ff.ff..ff.',
+      '..~~.......r......6f..ff',
+      '..f......f.mm.ff...ff..f',
+      '.......f....mgf.f..f.f.f',
+      '..fv........mm..f.fv.f.f',
+      '............gg.f.f......',
+      '..f.........mm..ff.f....',
+      '.........f..gmf.ff.f.f.f',
+      '......v.....r.ff.ff.2.f.',
+      '.f..3...f.gm..f.ff...f.f',
+      '..........gm..f.....fv.f',
+      'ff........gm....fffff...',
+      '..........mg....f.....ff'
+    ]
+  }
+};
+
+// Fixed size on every size setting; the size buttons just show it
+Object.keys(PREMADE_MAPS).forEach(k => {
+  const n = PREMADE_MAPS[k].rows.length;
+  MAP_SIZES[k] = { s: n, m: n, l: n };
+});
+
+// Build the terrain grid of a premade world into state.map
+function applyPremadeMap(key) {
+  const tmpl = PREMADE_MAPS[key];
+  state.map = tmpl.rows.map((line, y) => [...line].map((ch, x) => ({
+    x, y,
+    terrain: ch === '~' || ch === 'F' ? TERRAIN.WATER : ch === 'f' ? TERRAIN.FOREST : ch === 'm' || ch === 'g' ? TERRAIN.MOUNTAIN : TERRAIN.PLAINS,
+    hasGold: ch === 'g',
+    hasVillage: ch === 'v',
+    fish: ch === 'F' || undefined,
+    ruins: ch === 'r' || undefined,
+    owner: null,
+    explored: false
+  })));
+}
+
+// Capital sites for this game: the first k sites, dealt out at random.
+// Mordor takes the site farthest from water (it may never start by the sea).
+function premadeSpawns(key, players) {
+  const tmpl = PREMADE_MAPS[key];
+  const sites = [];
+  tmpl.rows.forEach((line, y) => [...line].forEach((ch, x) => { if (ch >= '1' && ch <= '6') sites[Number(ch) - 1] = { x, y }; }));
+  const pick = shuffle(sites.slice(0, players.length));
+  const mordor = players.findIndex(p => p.faction.id === 'mordor');
+  if (mordor >= 0) {
+    const dry = s => {
+      let d = Infinity;
+      tmpl.rows.forEach((line, y) => [...line].forEach((ch, x) => { if (ch === '~' || ch === 'F') d = Math.min(d, Math.max(Math.abs(x - s.x), Math.abs(y - s.y))); }));
+      return d;
+    };
+    const best = pick.reduce((b, s, i) => (dry(s) > dry(pick[b]) ? i : b), 0);
+    [pick[mordor], pick[best]] = [pick[best], pick[mordor]];
+  }
+  return pick;
+}
+
+// Setup cards for the premade worlds, after the generated ones
+(function addPremadeCards() {
+  const grid = typeof document !== 'undefined' && document.getElementById && document.getElementById('map-grid');
+  if (!grid) return;
+  Object.entries(PREMADE_MAPS).forEach(([key, m]) => {
+    const card = document.createElement('div');
+    card.className = 'map-card premade';
+    card.dataset.map = key;
+    card.innerHTML = `<div class="map-icon">${icon(m.icon)}</div><div><div class="map-title">${m.name} <span class="chip" data-chip="${key}"></span> <span class="chip chip-premium">Premium</span></div><div class="map-sub">${m.desc}</div></div>`;
+    grid.appendChild(card);
+  });
+})();

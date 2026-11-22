@@ -47,10 +47,11 @@ const factionGrid = document.getElementById('faction-grid');
 FACTIONS.forEach(f => {
   const card = document.createElement('div');
   card.className = 'faction-card' + (f.id === selectedFactionId ? ' selected' : '');
+  card.dataset.realm = f.id;
   card.style.setProperty('--realm', f.color);
   card.style.setProperty('--realm-dark', f.dark);
   card.innerHTML = `
-    <span class="realm-crest">${icon(UNIT_ICON[f.startUnit])}</span>
+    <span class="realm-crest">${icon(f.crest || UNIT_ICON[f.startUnit])}</span>
     <div>
       <div class="faction-header">${f.name}</div>
       <div class="faction-desc">${f.bonus}</div>

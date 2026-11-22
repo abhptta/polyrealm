@@ -558,10 +558,13 @@ function drawCity(x, y, faction, city) {
   ctx.fillRect(x - 8, y - 4 - keepH, 8, keepH);
   ctx.fillStyle = faction.dark;
   ctx.fillRect(x, y - 4 - keepH, 8, keepH);
-  ctx.fillStyle = 'rgba(0,0,0,0.25)';
-  for (let i = 0; i < 3; i++) ctx.fillRect(x - 8 + i * 6, y - 7 - keepH, 3.5, 3);
-  ctx.fillStyle = faction.color;
-  for (let i = 0; i < 3; i++) ctx.fillRect(x - 8 + i * 6, y - 7 - keepH, 3, 3);
+  if (faction.city) drawKeepRoof(faction, x, y - 4 - keepH, lvl);
+  else {
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    for (let i = 0; i < 3; i++) ctx.fillRect(x - 8 + i * 6, y - 7 - keepH, 3.5, 3);
+    ctx.fillStyle = faction.color;
+    for (let i = 0; i < 3; i++) ctx.fillRect(x - 8 + i * 6, y - 7 - keepH, 3, 3);
+  }
   // Door
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
   ctx.fillRect(x - 2.5, y - 10, 5, 6);
@@ -595,6 +598,39 @@ function drawCity(x, y, faction, city) {
     ctx.lineWidth = 1;
     ctx.stroke();
   }
+}
+
+// Each newer realm tops its keep with its own roof: tiered eaves, a pagoda,
+// a dome or a spire (the banner pole sits on top as for every city)
+function drawKeepRoof(f, x, top, lvl) {
+  const dark = f.dark, accent = f.accent;
+  ctx.save();
+  if (f.city === 'tiered' || f.city === 'pagoda') {
+    const tiers = f.city === 'pagoda' ? Math.min(3, 1 + Math.floor(lvl / 2)) : 2;
+    for (let i = 0; i < tiers; i++) {
+      const w = 13 - i * 3, yy = top - i * 5, lift = f.city === 'pagoda' ? 3 : 2;
+      ctx.fillStyle = f.city === 'pagoda' ? accent : dark;
+      ctx.beginPath();
+      ctx.moveTo(x - w, yy + 1 - lift); ctx.quadraticCurveTo(x - w * 0.6, yy + 1, x - w * 0.4, yy - 1);
+      ctx.lineTo(x, yy - 5); ctx.lineTo(x + w * 0.4, yy - 1); ctx.quadraticCurveTo(x + w * 0.6, yy + 1, x + w, yy + 1 - lift);
+      ctx.lineTo(x + w * 0.7, yy + 2); ctx.lineTo(x - w * 0.7, yy + 2); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 0.8; ctx.stroke();
+      if (f.city === 'tiered') { ctx.fillStyle = '#f8fafc'; ctx.fillRect(x - w * 0.55, yy + 2, w * 1.1, 2); }
+    }
+  } else if (f.city === 'dome') {
+    ctx.fillStyle = accent;
+    ctx.beginPath(); ctx.moveTo(x - 8, top); ctx.quadraticCurveTo(x - 9, top - 9, x, top - 12); ctx.quadraticCurveTo(x + 9, top - 9, x + 8, top); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 0.8; ctx.stroke();
+    ctx.fillStyle = dark; ctx.fillRect(x - 0.8, top - 15, 1.6, 3.5);
+    if (lvl >= 3) [-12, 12].forEach(dx => { ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(x + dx * 0.9, top + 8, 3, Math.PI, 0); ctx.fill(); });
+  } else if (f.city === 'spire') {
+    ctx.fillStyle = dark;
+    ctx.beginPath(); ctx.moveTo(x - 8, top); ctx.lineTo(x, top - 14 - lvl); ctx.lineTo(x + 8, top); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = accent;
+    ctx.beginPath(); ctx.moveTo(x - 8, top); ctx.lineTo(x, top - 14 - lvl); ctx.lineTo(x, top); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 0.8; ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawUnit(x, y, unit, faction) {
@@ -780,6 +816,21 @@ function drawRealmMark(f, x, y) {
     case 'mordor': // spikes
       ctx.moveTo(x - 5, y); ctx.lineTo(x - 3.5, y - 6); ctx.lineTo(x - 2, y); ctx.lineTo(x, y - 8); ctx.lineTo(x + 2, y); ctx.lineTo(x + 3.5, y - 6); ctx.lineTo(x + 5, y);
       break;
+    case 'samurai': // five-petal blossom
+      for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; ctx.moveTo(x, y - 4); ctx.arc(x + Math.cos(a) * 2.6, y - 4 + Math.sin(a) * 2.6, 2.1, 0, Math.PI * 2); }
+      break;
+    case 'indian': // lotus: three petals on a base
+      ctx.moveTo(x, y); ctx.quadraticCurveTo(x - 3, y - 4, x, y - 8.5); ctx.quadraticCurveTo(x + 3, y - 4, x, y);
+      ctx.moveTo(x, y); ctx.quadraticCurveTo(x - 6, y - 1, x - 6.5, y - 5.5); ctx.quadraticCurveTo(x - 2.5, y - 4, x, y);
+      ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 6, y - 1, x + 6.5, y - 5.5); ctx.quadraticCurveTo(x + 2.5, y - 4, x, y);
+      break;
+    case 'chinese': // jade disc with a hole
+      ctx.arc(x, y - 4, 4.6, 0, Math.PI * 2); ctx.moveTo(x + 1.8, y - 4); ctx.arc(x, y - 4, 1.8, 0, Math.PI * 2, true);
+      break;
+    case 'knights': // a pair of wings
+      ctx.moveTo(x, y - 2); ctx.quadraticCurveTo(x - 4, y - 9, x - 8, y - 7); ctx.quadraticCurveTo(x - 5, y - 5, x - 6, y - 2); ctx.quadraticCurveTo(x - 3, y - 3, x, y - 2);
+      ctx.moveTo(x, y - 2); ctx.quadraticCurveTo(x + 4, y - 9, x + 8, y - 7); ctx.quadraticCurveTo(x + 5, y - 5, x + 6, y - 2); ctx.quadraticCurveTo(x + 3, y - 3, x, y - 2);
+      break;
     default: // star gem
       for (let i = 0; i < 8; i++) {
         const a = -Math.PI / 2 + i * Math.PI / 4, r = i % 2 ? 2 : 4.5;
@@ -787,7 +838,7 @@ function drawRealmMark(f, x, y) {
       }
   }
   ctx.closePath();
-  ctx.fill();
+  ctx.fill('evenodd');
   ctx.stroke();
   ctx.restore();
 }
