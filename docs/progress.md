@@ -84,3 +84,10 @@ All tests and the audit's performance probes pass; balance is in CHANGELOG 0.6.0
 
 ## Round 3 (v0.4.0)
 Fog of war, naval play, Shattered Isles, AI gather/escort and sea pathing, tips, siege income. 52 unit tests + 5 e2e suites green. Large-board frame regression (about 14 ms) open.
+
+## Round 7 (v0.7.0)
+- **AI fairness:** tie-breaks remove the AI's board scan-order bias, and Great Wall is rebalanced (realms 7-26%, was 2-34%).
+- **New features:** an end-of-game story (breakdown, chart, ranking), the goal stated up front, 16 local achievements and the Daily Realm.
+- **Fixed:** How to play and Settings opened behind the launcher.
+- **Checks:** 67 unit tests and 5 e2e suites are green on the web and single-file builds, and the audit passes 34/34.
+- **Next:** the smart-vs-classic tactics gap, then pacing on premade maps.

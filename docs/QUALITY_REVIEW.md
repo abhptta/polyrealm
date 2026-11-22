@@ -274,25 +274,77 @@ Units, random maps (trained per game, kills per loss): warrior 36.2/0.48, archer
 | Release | 7 | 7 | 0.5.0 everywhere |
 | **Total** | **66** | **68/80** | audit: 31/31 probes |
 
+## Improvement round 7: fair AI, end-of-game story, achievements, Daily Realm (commit 8d11577 to v0.7.0)
+
+| Unit | Work |
+|---|---|
+| r7u1 | AI tie-breaks: equal choices no longer go to the first tile in board order. Great Wall pass sites moved to the flanks with a village and a gold vein each |
+| r7u2 | Goal stated at start and in the menu. End screen: score breakdown (raw × bonus), score-over-time chart, ranking, battle stats. Saves keep stats and the Extreme start-bonus flag |
+| r7u3 | 16 local achievements with toasts and a screen. Fixed How to play and Settings opening behind the launcher |
+| r7u4 | Daily Realm: date-seeded world, realm and seed; fixed Chronicle rules; local best per day |
+
+**Balance, 400 games each (`docs/ai-sim.txt`).**
+
+| Check | v0.6.0 | v0.7.0 | Fair share |
+|---|---|---|---|
+| Realms, random maps, 4 seats | 13-36% | 18-33% | 25% |
+| Realms, premade maps, 4 seats | 16-33% | 15-32% | 25% |
+| Ten realms in one game | 6-18% | 5-19% | 10% |
+| Great Wall, six realms | 2-34% | 7-26% | 17% |
+| Difficulty: Easy / Normal / Hard / Extreme | 0 / 10 / 30 / 60 | 0 / 10 / 32 / 59 | ordered |
+| Extreme vs Hard | 67 / 33 | 68 / 32 | Extreme ahead |
+
+**Proven findings.**
+1. On Great Wall the southern sites won more. A vertical flip showed that part of the edge followed the AI's board scan order and part followed the map. With the tie-breaks in, 80 salts pick equally near frontier tiles in all four quadrants (unit test). The map change then evened the north and south sites (22-23% each in 200 games).
+2. The launcher's How to play and Settings had opened behind the launcher since they were added: z-index 96 and 92, under the launcher's 100. No test clicked them from the start screen; one does now, and it failed before the fix.
+3. Reloading an Extreme game re-granted the AI's one-off start gold, because the flag wasn't saved. Fixed and tested.
+4. Smart tactics now lose to classic tactics on the same economy (40/60, was 45/55 in v0.6.0). The gap was already there before this round; see the backlog.
+
+| Area | Round 4 | Round 7 | Evidence |
+|---|---|---|---|
+| Gameplay | 10 | 10 | Achievements and Daily Realm add goals between games |
+| Code quality | 8 | 8 | `stats.js`, `achievements.js` and `daily.js` are small modules; one tie-break helper |
+| Tests | 9 | 9 | 67 unit tests, 5 e2e suites, green on web and single-file builds |
+| Performance | 9 | 9 | 47×47 board with 10 realms: 2.73 ms static, 10.06 ms pinch-zoom (`docs/audit-r7.txt`) |
+| Accessibility | 8 | 8 | Achievements and stats are text with live toasts; chart has text ranking beside it |
+| Robustness | 8 | 8 | Stats validated on load; two real bugs found and fixed this round |
+| Security | 9 | 9 | No network, no backend; Daily seed is local |
+| Release | 7 | 7 | 0.7.0 everywhere; still no device build |
+| **Total** | **68/80** | **68/80** | audit: 34/34 probes |
+
+**Benchmark against the reference game (70).**
+
+| Axis | v0.6.0 | v0.7.0 | Why |
+|---|---|---|---|
+| Visual | 8 | 8 | Unchanged board art; new screens match the style |
+| AI | 8 | 8 | Fairer (no scan-order bias), not stronger |
+| Depth | 10 | 10 | Unchanged |
+| Modes | 8 | 9 | Daily Realm: one shared seeded world per day |
+| Onboarding | 7 | 8 | Goal stated at start and in the menu; the launcher's How to play now actually opens |
+| Performance | 9 | 9 | Unchanged |
+| Juice and meta | 8 | 9 | End-of-game story (chart, ranking, breakdown), achievement toasts |
+| **Total** | **58/70** | **61/70** | |
+
 ## Scorecard: start to end
 
-| Area | Cycle 0 (f7dc03f) | Cycle 3 (v0.2.0) | Round 2 (v0.3.0) | Round 3 (v0.4.0) | Round 4 (v0.5.0) |
-|---|---|---|---|---|---|
-| Gameplay | 4 | 9 | 9 | 10 | 10 |
-| Code quality | 6 | 7 | 8 | 8 | 8 |
-| Tests | 5 | 9 | 9 | 9 | 9 |
-| Performance | 4 | 8 | 7 | 7 | 9 |
-| Accessibility | 3 | 7 | 8 | 8 | 8 |
-| Robustness | 3 | 8 | 8 | 8 | 8 |
-| Security | 7 | 9 | 9 | 9 | 9 |
-| Release | 2 | 7 | 7 | 7 | 7 |
-| **Total** | **34/80** | **64/80** | **65/80** | **66/80** | **68/80** |
-| Benchmark | 24/70 | 45/70 | 51/70 | 55/70 | 57/70 |
-| Audit probes passing | 7/27 | 27/27 | 29/29 | 27/29 | 31/31 |
+| Area | Cycle 0 (f7dc03f) | Cycle 3 (v0.2.0) | Round 2 (v0.3.0) | Round 3 (v0.4.0) | Round 4 (v0.5.0) | Round 7 (v0.7.0) |
+|---|---|---|---|---|---|---|
+| Gameplay | 4 | 9 | 9 | 10 | 10 | 10 |
+| Code quality | 6 | 7 | 8 | 8 | 8 | 8 |
+| Tests | 5 | 9 | 9 | 9 | 9 | 9 |
+| Performance | 4 | 8 | 7 | 7 | 9 | 9 |
+| Accessibility | 3 | 7 | 8 | 8 | 8 | 8 |
+| Robustness | 3 | 8 | 8 | 8 | 8 | 8 |
+| Security | 7 | 9 | 9 | 9 | 9 | 9 |
+| Release | 2 | 7 | 7 | 7 | 7 | 7 |
+| **Total** | **34/80** | **64/80** | **65/80** | **66/80** | **68/80** | **68/80** |
+| Benchmark | 24/70 | 45/70 | 51/70 | 55/70 | 57/70 | 61/70 |
+| Audit probes passing | 7/27 | 27/27 | 29/29 | 27/29 | 31/31 | 34/34 |
 
-## Remaining backlog (priority order)
-1. **Device test on a real iPhone and iPad** (needs Xcode on the Mac).
-2. **AI win edge under fog:** better target memory, terrain use, and finishing island games (86% survival on Shattered Isles).
-3. **More resources** (wild game) and roads.
-4. **Premade maps:** few eliminations by turn 60 (93% survive); a map-specific win goal could help.
-5. **Release:** TestFlight internal testing, following `docs/RELEASE_CHECKLIST.md`.
+## Remaining backlog (priority order, after round 7)
+1. **Smart tactics lose to classic** on the same economy (40/60 in 400 games). Find which tactic (focus fire, retreat, defend, battlefield bias) costs the most by switching each off in sims, then fix or tune it.
+2. **Pacing on premade and Great Wall maps:** 93% of realms survive to turn 60 on premade maps, and on Great Wall no city is ever held across the wall. A map goal (hold the pass for N turns) or late-game pressure would make games end.
+3. **Weak realms in big games:** Samurai, Elves and Indian Empire win 5-7% with ten realms (fair 10%), and Elves and Dwarves 7-8% on Great Wall (fair 17%). Mordor also gets more seats than the others on random maps (223 against about 150), so its seat draw needs checking.
+4. **Device test on a real iPhone and iPad** (needs Xcode on the Mac).
+5. **AI under fog:** target memory and finishing island games (92% survival on Shattered Isles).
+6. **More resources** (wild game) and roads.

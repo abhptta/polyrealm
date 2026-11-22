@@ -34,10 +34,10 @@ Status as of improvement round 2 (v0.3.0). Status: **have** / **partial** / **mi
 | Map | Ruins with random rewards | have | P2 | "Ancient ruins": gold, free tech, pop or a unit |
 | Map | Fog of war, exploration | have | – | Live sight (2 tiles, 3 from mountains/flyers); remembered land dimmed; AI plays by the same fog |
 | Map | Resources: fruit, crops, animals, fish, metal | partial | P2 | Gold ore, forest, farms, fish; no wild game yet |
-| Map | Monuments for achievements | missing | P3 | Later |
+| Map | Monuments for achievements | partial | P3 | 16 local achievements with an achievements screen; no on-map monuments |
 | Map | Roads / city connections | missing | P3 | Later |
 | UX | Next-unit, turn summary, clear ready markers | have | P1 | Next-unit button, turn summary card |
-| UX | Score screen, high scores | have | P1 | Score on game-over + local best score |
+| UX | Score screen, high scores | have | P1 | Score breakdown, score-over-time chart, ranking, battle stats, local best and daily best |
 | UX | Animations and juice | have | – | Special attacks (shield bash, fire breath, catapult stone), city level-up burst, synthesised sound with mute/volume |
 | UX | Accessibility | have | – | Colour-blind palette, text size, live regions, units-and-cities list for VoiceOver play |
 | Tech | Fast turns, works offline | have | P1 | Instant AI; PWA offline via service worker |
@@ -85,3 +85,10 @@ New beyond the reference:
 - **Great Wall premade map:** an impassable ridge with one pass, and no sea route around it.
 - **Opponents 1-9:** up to all ten realms, with boards that grow past 6 realms.
 - **Extreme difficulty.**
+
+## Round 7 (v0.7.0)
+
+- **UX: score screen** goes beyond the reference's score list. It shows a score breakdown with the difficulty bonus written out, a score-over-time chart for every realm, the final ranking and battle stats.
+- **Map: monuments for achievements**: partial, in original form. There are 16 achievements kept on the device, but no on-map monuments.
+- **Modes: daily challenge**: new, and offline. One date-seeded world per day, the same for everyone.
+- **AI**: choices between equal options are now broken evenly. Before, the first tile in board order won.

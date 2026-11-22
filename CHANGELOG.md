@@ -3,6 +3,35 @@
 All notable changes to PolyRealm. Versions follow [Semantic Versioning](https://semver.org/):
 bump `package.json`, `APP_CONFIG.VERSION` in `web/js/config.js` and `CACHE` in `web/sw.js` together.
 
+## 0.7.0 (2026-11-22)
+
+Improvement round 7: fair AI, a game story at the end, achievements and a Daily Realm (decisions r7u1-r7u4 in `docs/decisions.tsv`).
+
+### Added
+- **End-of-game story.** The game-over screen now shows:
+  - a score breakdown bar (cities, research, land, army), with the difficulty bonus written out as raw × bonus = final
+  - a score-over-time chart for every realm
+  - the final ranking, with each realm's cities or the turn it fell
+  - enemies defeated, units lost, units trained and cities taken
+  - Stats are saved with the game.
+- **Goal stated up front.** The start toast and the in-game menu say what wins: take every rival city (Conquest) or the highest score at turn 30 (Chronicle).
+- **Achievements.** There are 16 badges, from Settler and Baptism of Mud to Legend (win on Extreme) and Daily Ruler.
+  - Each unlocks once, with a toast and a sound, and is kept on this device.
+  - You can open the list from the launcher and the in-game menu.
+  - Only solo games count: never pass-and-play or AI simulations.
+- **Daily Realm.** Every calendar day gives one world, the same for everyone: the date picks the map (from 8), your realm and the seed.
+  - Fixed rules: 3 rivals, Normal, Chronicle.
+  - The launcher shows today's world and your best score, kept locally for 60 days.
+  - It works offline and needs no server.
+
+### Changed
+- **The AI no longer favours the top-left of the board.** Every choice between equal options (exploring, goals, steps, retreats, defence, escorts, ships, attack targets) used to go to whichever came first in board order. A tiny per-game, per-turn noise now breaks those ties evenly.
+- **Great Wall rebalanced.** The two sites beside the pass moved out to the flanks, each with a village and a gold vein. North and south now win equally, and realms range 4-30% instead of 2-34%.
+
+### Fixed
+- How to play and Settings opened behind the launcher card, so they looked broken from the start screen.
+- Saves now keep the Extreme AI start bonus flag, so reloading no longer grants it a second time.
+
 ## 0.6.0 (2026-11-22)
 
 Round 6: map structures, the Great Wall, up to ten realms and Extreme difficulty (decisions r6u1-r6u5 in `docs/decisions.tsv`).
