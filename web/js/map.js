@@ -24,9 +24,9 @@ function initGame() {
   const premade = typeof PREMADE_MAPS !== 'undefined' && PREMADE_MAPS[selectedMapMode] ? selectedMapMode : null;
   state.settings = { ...DEFAULT_SETTINGS, ...setupSettings };
   // Medium keeps the concept's sizes (Southwest Mountains 30×30)
-  const N = (MAP_SIZES[selectedMapMode] || MAP_SIZES.continental)[state.settings.size] || 24;
+  const rivals = Math.min(maxRivals(selectedMapMode), Math.max(1, state.settings.opponents));
+  const N = boardSize(selectedMapMode, state.settings.size, rivals + 1);
   state.gridSize = N;
-  const rivals = Math.min(FACTIONS.length - 1, Math.max(1, state.settings.opponents));
   const humans = Math.min(rivals + 1, Math.max(1, state.settings.humans));
   state.current = 0;
   state.handoff = false;
@@ -47,7 +47,7 @@ function initGame() {
 
   const seed = Math.random() * 1000;
 
-  // Build Active Factions (Player + 3 AI opponents)
+  // Build Active Factions (the player and 1 to 9 rivals)
   const playerFaction = FACTIONS.find(f => f.id === selectedFactionId);
   const otherFactions = FACTIONS.filter(f => f.id !== selectedFactionId);
   // Ensure Dwarves or Mordor are present on Southwest Mountains for mountain rivalry
@@ -132,7 +132,7 @@ function initGame() {
   landCache = null; // landmasses of the new terrain
   const usedCoords = [];
   state.players.forEach((p, idx) => {
-    const spawn = sites ? sites[idx] : findSpawnTile(p.faction, N, isSWMountains, usedCoords);
+    const spawn = sites ? sites[idx] : findSpawnTile(p.faction, N, isSWMountains, usedCoords, state.players.length);
     usedCoords.push(spawn);
 
     const tile = state.map[spawn.y][spawn.x];
@@ -212,7 +212,7 @@ function initGame() {
   showToast(`${playerFaction.name} enters the realm!`);
 }
 
-function findSpawnTile(faction, N, isSWMountains, usedCoords) {
+function findSpawnTile(faction, N, isSWMountains, usedCoords, realms = 4) {
   const isMountainFaction = (faction.id === 'mordor' || faction.id === 'dwarves');
   let best = { x: Math.floor(N / 2), y: Math.floor(N / 2) };
   let bestScore = -9999;
@@ -234,7 +234,8 @@ function findSpawnTile(faction, N, isSWMountains, usedCoords) {
 
     // Minimum spacing between capitals
     const minDist = usedCoords.reduce((min, c) => Math.min(min, Math.hypot(c.x - x, c.y - y)), 999);
-    if (minDist < Math.floor(N * 0.35)) continue;
+    // Beyond 6 realms the spacing shrinks with the extra crowd (the board also grows)
+    if (minDist < Math.floor(N * 0.35 * (realms > 6 ? Math.sqrt(6 / realms) : 1))) continue;
 
     let score = minDist * 2;
     if (state.mapMode === 'archipelago') {
@@ -271,7 +272,8 @@ function findSpawnTile(faction, N, isSWMountains, usedCoords) {
 // Shattered Isles: sea channels (2 tiles wide, slightly wavy) cut the map into one
 // region per realm, so every realm starts on its own island
 function carveChannels(N, realms, seed) {
-  const cols = realms <= 4 ? 2 : 3, rows = realms <= 2 ? 1 : 2;
+  // One region per realm: 2x1 up to 2 realms, 2x2, 3x2, then 4x3 for 7-10
+  const cols = realms <= 4 ? 2 : realms <= 6 ? 3 : 4, rows = realms <= 2 ? 1 : realms <= 6 ? 2 : 3;
   const wet = (x, y) => {
     if (!inBounds(x, y) || getCityAt(x, y)) return;
     const t = state.map[y][x];

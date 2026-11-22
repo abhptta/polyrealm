@@ -1,5 +1,5 @@
 'use strict';
-/* exported PREMADE_MAPS, applyPremadeMap, premadeSpawns */
+/* exported PREMADE_MAPS, applyPremadeMap, premadeSpawns, boardSize, maxRivals */
 
 // Premium premade worlds: fixed, hand-designed boards.
 // Legend: . plains  f forest  m mountain  g gold mountain  ~ water  F fish
@@ -171,6 +171,18 @@ Object.keys(PREMADE_MAPS).forEach(k => {
   const n = PREMADE_MAPS[k].rows.length;
   MAP_SIZES[k] = { s: n, m: n, l: n };
 });
+
+// Board side for a game: premade worlds are fixed; generated maps keep their
+// size up to 6 realms and grow with sqrt(realms / 6) beyond that (capped at 48),
+// so 10 realms get about the same land each as 6 do
+function boardSize(mode, size, realms) {
+  const base = (MAP_SIZES[mode] || MAP_SIZES.continental)[size] || 24;
+  if (PREMADE_MAPS[mode] || realms <= 6) return base;
+  return Math.min(48, Math.ceil(base * Math.sqrt(realms / 6)));
+}
+
+// Most rivals a map takes: premade worlds have six capital sites
+const maxRivals = mode => (PREMADE_MAPS[mode] ? PREMADE_MAPS[mode].rows.join('').replace(/[^1-6]/g, '').length : FACTIONS.length) - 1;
 
 // Build the terrain grid of a premade world into state.map
 function applyPremadeMap(key) {

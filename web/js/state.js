@@ -87,13 +87,29 @@ bindSeg('humans-seg', 'humans');
 // Board sizes shown on the map cards and the size buttons follow the choices
 function updateSetupChips() {
   const size = setupSettings.size || DEFAULT_SETTINGS.size;
-  document.querySelectorAll('[data-chip]').forEach(c => { const n = MAP_SIZES[c.dataset.chip][size]; c.textContent = `${n}×${n}`; });
+  // Premade worlds have six capital sites: more rivals than that are not offered
+  const cap = maxRivals(selectedMapMode);
+  const wanted = setupSettings.opponents || DEFAULT_SETTINGS.opponents;
+  const opp = Math.min(wanted, cap);
+  document.querySelectorAll('#opponents-seg .seg-btn').forEach(b => {
+    const n = Number(b.dataset.opponents);
+    b.disabled = n > cap;
+    b.classList.toggle('selected', n === opp); b.setAttribute('aria-checked', String(n === opp));
+  });
+  const note = document.getElementById('opponents-note');
+  if (note) {
+    note.hidden = cap >= FACTIONS.length - 1 && opp <= 6;
+    note.textContent = cap < FACTIONS.length - 1
+      ? `This world has ${cap + 1} capital sites: up to ${cap} rivals.${wanted > cap ? ` Playing with ${cap}.` : ''}`
+      : 'More than 6 realms: the board grows to fit them.';
+  }
+  const realms = opp + 1;
+  document.querySelectorAll('[data-chip]').forEach(c => { const n = boardSize(c.dataset.chip, size, Math.min(realms, maxRivals(c.dataset.chip) + 1)); c.textContent = `${n}×${n}`; });
   ['s', 'm', 'l'].forEach(k => {
-    const n = MAP_SIZES[selectedMapMode][k];
+    const n = boardSize(selectedMapMode, k, realms);
     document.getElementById('size-' + k).textContent = `${n}×${n}` + ({ s: ' · quick', l: ' · epic' }[k] || '');
   });
   // Every human needs a realm: pass-and-play players count against the rivals
-  const opp = setupSettings.opponents || DEFAULT_SETTINGS.opponents;
   document.querySelectorAll('#humans-seg .seg-btn').forEach(b => { b.disabled = Number(b.dataset.humans) > opp + 1; });
 }
 

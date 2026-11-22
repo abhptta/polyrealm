@@ -51,7 +51,7 @@ async function fresh(browser, save, viewport = { width: 390, height: 844 }, dpr 
   }
 
   // Performance: render cost per frame, zoomed out: the default board, then the biggest one
-  for (const [size, opponents] of [['m', 3], ['l', 5]]) {
+  for (const [size, opponents] of [['m', 3], ['l', 5], ['l', 9]]) {
     const { page, ctx } = await fresh(browser, undefined, { width: 1366, height: 1024 }, 2);
     await page.tap('#btn-open-launcher'); await page.tap('.map-card[data-map=sw_mountains]');
     await page.tap(`#size-seg [data-size="${size}"]`); await page.tap(`#opponents-seg [data-opponents="${opponents}"]`);

@@ -18,6 +18,7 @@ const EXPERIMENTS = process.env.AI_SIM_SEATS ? [{ name: 'Custom', seats: process
   { name: 'Shattered Isles: Normal vs Hard at sea', seats: ['normal', 'hard', 'normal', 'hard'], maps: ['archipelago'] },
   { name: 'All ten realms, Normal AI, random maps', seats: ['normal', 'normal', 'normal', 'normal'], maps: ['sw_mountains', 'continental', 'archipelago'], realms: true },
   { name: 'Premium premade worlds, all realms, Normal AI', seats: ['normal', 'normal', 'normal', 'normal'], maps: ['crown', 'rivers', 'inland', 'frontier'], realms: true },
+  { name: 'Ten realms in one game, Normal AI', seats: Array(10).fill('normal'), maps: ['continental', 'sw_mountains', 'archipelago'], realms: true },
   { name: 'Great Wall, six realms, Normal AI', seats: ['normal', 'normal', 'normal', 'normal', 'normal', 'normal'], maps: ['greatwall'], realms: true }
 ];
 

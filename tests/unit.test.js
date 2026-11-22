@@ -1183,3 +1183,46 @@ test('Great Wall: a ridge splits the board 3 sites a side, one thin pass is the 
   assert.deepEqual(r, { sites: 6, west: 3, wallThick: r.wallThick, passRows: 1, joined: true, cutByPass: true, noSeaRoute: true, dragonOk: true, crossed: true, standsOnRidge: false });
   assert.ok(r.wallThick >= 4, 'a thick wall');
 });
+
+test('opponents 1-9: ten realms fit every generated map (board grows past 6), premade worlds cap at their 5 rivals, the setup picker follows', async () => {
+  const r = await world(() => {
+    const out = [];
+    ['sw_mountains', 'continental', 'archipelago'].forEach(mode => ['s', 'm', 'l'].forEach(size => {
+      selectedMapMode = mode; Object.assign(setupSettings, { opponents: 9, size, humans: 1 }); initGame();
+      const caps = state.cities;
+      let minGap = 99;
+      caps.forEach((a, i) => caps.slice(i + 1).forEach(b => { minGap = Math.min(minGap, chebyshev(a.x, a.y, b.x, b.y)); }));
+      const islands = new Set(caps.map(c => landmass(c.x, c.y))).size;
+      out.push({ mode, size, N: state.gridSize, base: MAP_SIZES[mode][size], realms: state.players.length, factions: new Set(state.players.map(p => p.faction.id)).size,
+        onLand: caps.every(c => !isWater(c.x, c.y)), minGap, islands });
+    }));
+    // Six realms keep the old board sizes
+    selectedMapMode = 'continental'; Object.assign(setupSettings, { opponents: 5, size: 'm' }); initGame();
+    const six = state.gridSize;
+    // Premade: asking for 9 plays with 5
+    selectedMapMode = 'greatwall'; Object.assign(setupSettings, { opponents: 9, size: 'm' }); initGame();
+    const premade = state.players.length;
+    // The picker: 9 buttons; on a premade world 6-9 are disabled and the note explains
+    document.querySelector('.map-card[data-map="greatwall"]').click();
+    const btns = [...document.querySelectorAll('#opponents-seg .seg-btn')];
+    const disabled = btns.filter(b => b.disabled).map(b => b.dataset.opponents).join('');
+    const note = !document.getElementById('opponents-note').hidden && document.getElementById('opponents-note').textContent;
+    const shown = btns.find(b => b.classList.contains('selected')).dataset.opponents;
+    document.querySelector('.map-card[data-map="continental"]').click();
+    const freed = btns.filter(b => b.disabled).length;
+    return { out, six, premade, buttons: btns.length, disabled, note, shown, freed };
+  });
+  r.out.forEach(m => {
+    assert.equal(m.realms, 10, m.mode); assert.equal(m.factions, 10);
+    assert.ok(m.N > m.base && m.N <= 48, `${m.mode} ${m.size} grows: ${m.N}`);
+    assert.ok(m.onLand && m.minGap >= 4, JSON.stringify(m));
+    if (m.mode === 'archipelago') assert.ok(m.islands >= 8, 'realms mostly on their own islands: ' + JSON.stringify(m));
+  });
+  assert.equal(r.six, 24);
+  assert.equal(r.premade, 6);
+  assert.equal(r.buttons, 9);
+  assert.equal(r.disabled, '6789');
+  assert.match(r.note, /6 capital sites: up to 5 rivals\. Playing with 5/);
+  assert.equal(r.shown, '5');
+  assert.equal(r.freed, 0);
+});
