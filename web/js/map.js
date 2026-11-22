@@ -203,6 +203,9 @@ function initGame() {
     }
   }
 
+  // Ruined cities to revive (premade maps place their own)
+  if (!premade) placeCityRuins(N);
+
   revealFog(0);
   centerCameraOnCapital();
   updateHUD();

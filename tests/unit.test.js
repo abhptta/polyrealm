@@ -1028,7 +1028,7 @@ test('premium premade worlds: fixed hand-made boards, six capital sites joined b
   const r = await world(() => {
     return Object.entries(PREMADE_MAPS).map(([key, m]) => {
       const n = m.rows.length;
-      const square = m.rows.every(row => row.length === n) && /^[.fmg~Fvr1-6]+$/.test(m.rows.join(''));
+      const square = m.rows.every(row => row.length === n) && /^[.fmg~Fvrc1-6]+$/.test(m.rows.join(''));
       const sites = [];
       m.rows.forEach((row, y) => [...row].forEach((ch, x) => { if (/[1-6]/.test(ch)) sites.push({ x, y }); }));
       // Every capital site can walk to every other (fords, passes and shores leave a land route)
@@ -1056,6 +1056,7 @@ test('premium premade worlds: fixed hand-made boards, six capital sites joined b
         key, square, sites: sites.length, joined, onSites, size: state.gridSize === n,
         villages: flat.filter(t => t.hasVillage).length === count('v'),
         ruins: flat.filter(t => t.ruins).length === count('r'),
+        cityRuins: flat.filter(t => t.cityRuin).length === count('c') && count('c') >= 1,
         gold: flat.filter(t => t.hasGold).length > 0,
         dryMordor,
         card: !!document.querySelector(`.map-card[data-map="${key}"]`)
@@ -1063,7 +1064,7 @@ test('premium premade worlds: fixed hand-made boards, six capital sites joined b
     });
   });
   assert.ok(r.length >= 3 && r.length <= 5, 'three to five premade worlds');
-  r.forEach(m => assert.deepEqual(m, { key: m.key, square: true, sites: 6, joined: true, onSites: true, size: true, villages: true, ruins: true, gold: true, dryMordor: true, card: true }));
+  r.forEach(m => assert.deepEqual(m, { key: m.key, square: true, sites: 6, joined: true, onSites: true, size: true, villages: true, ruins: true, cityRuins: true, gold: true, dryMordor: true, card: true }));
 });
 
 test('Dragon is the late-game top unit and the Spartan is second: combat power, cost, tech depth and city level', async () => {
@@ -1094,4 +1095,36 @@ test('Dragon is the late-game top unit and the Spartan is second: combat power, 
   assert.equal(r.smallDragon, false, 'no Dragon from a city below level 4');
   assert.equal(r.roost, 'dragon');
   assert.deepEqual([r.locked, r.almost, r.open], ['locked', 'locked', 'available']);
+});
+
+test('ruined cities: placed at start away from capitals; 5 gold revives one as a level 3 city of the unit\'s realm; the AI revives and seeks them', async () => {
+  const r = await world(() => {
+    const t = state.map[5][5];
+    t.cityRuin = true; t.ruinName = 'Emberfall';
+    spawnUnit(0, 'warrior', 5, 5);
+    const u = getUnitAt(5, 5);
+    state.players[0].gold = 4;
+    const poor = canReviveCity(u);
+    state.players[0].gold = 9; u.moved = true;
+    const tired = canReviveCity(u);
+    u.moved = false;
+    const name = reviveCity(u);
+    const c = getCityAt(5, 5);
+    const revived = { name, level: c && c.level, owner: c && c.owner, gold: state.players[0].gold, ruinGone: !t.cityRuin, done: u.moved && u.attacked, owned: t.owner === 0, rewards: (c.pendingRewards || []).length };
+    // The AI revives a ruin it stands on, and heads for a known one
+    const t2 = state.map[2][8]; t2.cityRuin = true; t2.explored = true;
+    spawnUnit(1, 'warrior', 8, 2); state.players[1].gold = 6;
+    runAITurn(1);
+    const aiRevived = !!(getCityAt(8, 2) && getCityAt(8, 2).owner === 1 && getCityAt(8, 2).level === 3);
+    // Generated maps: ruins away from every capital
+    selectedMapMode = 'continental'; initGame();
+    const ruins = state.map.flat().filter(x => x.cityRuin);
+    const farFromCapitals = ruins.every(x => state.cities.every(cc => chebyshev(cc.x, cc.y, x.x, x.y) >= 4));
+    return { poor, tired, revived, aiRevived, ruinCount: ruins.length, farFromCapitals, named: ruins.every(x => x.ruinName) };
+  });
+  assert.equal(r.poor, false, 'needs 5 gold');
+  assert.equal(r.tired, false, 'must start its turn on the ruin');
+  assert.deepEqual(r.revived, { name: 'Emberfall', level: 3, owner: 0, gold: 4, ruinGone: true, done: true, owned: true, rewards: 0 });
+  assert.equal(r.aiRevived, true);
+  assert.ok(r.ruinCount >= 2 && r.farFromCapitals && r.named, JSON.stringify(r));
 });

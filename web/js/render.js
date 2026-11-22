@@ -242,6 +242,8 @@ function drawTerrain(x, y, tile, px, cy) {
     drawMountainPeak(px, cy, tile.hasGold, v);
   } else if (tile.hasVillage) {
     drawVillage(px, cy);
+  } else if (tile.cityRuin) {
+    drawCityRuin(px, cy, v);
   } else if (tile.ruins) {
     drawRuins(px, cy, v);
   } else if (tile.farm) {
@@ -278,7 +280,7 @@ function terrainSignature() {
   let h = state.gridSize;
   for (const row of state.map) {
     for (const t of row) {
-      const bits = (t.explored ? 1 : 0) | (t.farm ? 2 : 0) | (t.hasGold ? 4 : 0) | (t.hasVillage ? 8 : 0) | (t.ruins ? 16 : 0) | (t.fish ? 32 : 0) | (t.harbour ? 64 : 0);
+      const bits = (t.explored ? 1 : 0) | (t.farm ? 2 : 0) | (t.hasGold ? 4 : 0) | (t.hasVillage ? 8 : 0) | (t.ruins ? 16 : 0) | (t.fish ? 32 : 0) | (t.harbour ? 64 : 0) | (t.cityRuin ? 128 : 0);
       h = (Math.imul(h, 31) + bits * 7 + t.terrain.length + t.terrain.charCodeAt(0) + (t.owner === null ? 0 : t.owner + 1) * 977) | 0;
     }
   }

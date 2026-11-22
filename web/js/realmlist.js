@@ -17,6 +17,7 @@ function describeDirection(from, to) {
 function describeTile(t) {
   const bits = [t.terrain];
   if (t.hasVillage) bits.push('village');
+  if (t.cityRuin) bits.push('ruined city');
   if (t.ruins) bits.push('ancient ruins');
   if (t.hasGold) bits.push('gold ore');
   const c = getCityAt(t.x, t.y);

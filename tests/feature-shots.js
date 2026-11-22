@@ -131,6 +131,33 @@ const seed = () => { let s = 4242; Math.random = () => ((s = (s * 1664525 + 1013
   await p3.waitForTimeout(400);
   await p3.screenshot({ path: path.join(OUT, 'premade-crown.png') });
 
+  // Structures: a ruined city before and after its revival (phone, motion allowed)
+  const ctx4 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
+  const p4 = await ctx4.newPage();
+  p4.on('pageerror', e => errors.push(e.message));
+  await p4.addInitScript(seed);
+  await p4.goto(URL);
+  await p4.evaluate(() => {
+    localStorage.clear(); prefs.tutorialDone = true; prefs.tips = false; initGame(); showScreen(null);
+    const c = state.cities[0];
+    state.map.flat().forEach(t => { t.cityRuin = false; t.explored = true; });
+    const x = Math.min(state.gridSize - 2, c.x + 4), y = c.y;
+    const t = state.map[y][x]; t.terrain = TERRAIN.PLAINS; t.hasVillage = false; t.ruins = false; t.cityRuin = true; nameCityRuin(t);
+    state.units = state.units.filter(u => !(u.x === x && u.y === y));
+    // a second, empty ruin next door shows the sprite
+    const t2 = state.map[y + 1] && state.map[y + 1][x]; if (t2 && !getCityAt(x, y + 1)) { t2.terrain = TERRAIN.PLAINS; t2.hasVillage = false; t2.ruins = false; t2.cityRuin = true; nameCityRuin(t2); state.units = state.units.filter(u => !(u.x === x && u.y === y + 1)); }
+    spawnUnit(0, 'warrior', x, y); state.players[0].gold = 9; updateHUD();
+    window.__ruin = { x, y };
+    state.camera.zoom = 2.6; centerCameraOn(x, y); selectTile(x, y); requestRender();
+  });
+  await p4.waitForTimeout(500);
+  await p4.evaluate(() => { document.getElementById('toast').style.opacity = '0'; });
+  await p4.screenshot({ path: path.join(OUT, 'ruin-before.png') });
+  await p4.evaluate(() => { const b = [...document.querySelectorAll('#unit-panel button, #panel button, button')].find(e => /^.*Revive/.test(e.textContent)); b.click(); });
+  await p4.waitForTimeout(700);
+  await p4.screenshot({ path: path.join(OUT, 'ruin-revived.png') });
+  await ctx4.close();
+
   await browser.close();
   if (errors.length) { console.error('console errors:', errors); process.exit(1); }
   console.log('wrote', fs.readdirSync(OUT).map(f => 'tests/screenshots/features/' + f).join('\n'));

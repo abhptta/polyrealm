@@ -114,10 +114,13 @@ document.getElementById('btn-end-turn').onclick = endTurn;
 
 function runAITurn(pid) {
   const player = state.players[pid];
-  const myCities = state.cities.filter(c => c.owner === pid);
+  let myCities = state.cities.filter(c => c.owner === pid);
   const myUnitCount = state.units.filter(u => u.owner === pid).length;
   const D = difficulty(pid);
   aiLook(pid);
+  // A ruined city is the best buy there is (a level 3 city for a few gold): revive before spending
+  state.units.filter(u => u.owner === pid && canReviveCity(u)).forEach(u => { if (canReviveCity(u)) reviveCity(u); });
+  myCities = state.cities.filter(c => c.owner === pid);
   let unitBudget = Math.max(0, Math.min(2 + myCities.length * D.budget, unitCap(pid)) - myUnitCount);
 
   // Train units at empty cities (capped so the AI doesn't flood the map)
@@ -161,6 +164,7 @@ function runAITurn(pid) {
     aiLook(pid); // what this realm can see right now (other units may have moved)
 
     // Capture village/city if the unit starts its turn on one
+    if (canReviveCity(unit)) { reviveCity(unit); return; }
     if (state.map[unit.y][unit.x].hasVillage) { foundCity(unit); return; }
     const curCity = getCityAt(unit.x, unit.y);
     if (curCity && curCity.owner !== pid) { captureCity(unit, curCity); return; }
@@ -170,7 +174,7 @@ function runAITurn(pid) {
     if (D.defend && aiDefend(unit, guarded)) return;
 
     // Scouts explore, unless an enemy or a village or ruin is within 2 tiles (take that first)
-    const nearbyPrize = () => { for (let y = unit.y - 2; y <= unit.y + 2; y++) for (let x = unit.x - 2; x <= unit.x + 2; x++) if (inBounds(x, y) && (state.map[y][x].hasVillage || state.map[y][x].ruins)) return true; return false; };
+    const nearbyPrize = () => { for (let y = unit.y - 2; y <= unit.y + 2; y++) for (let x = unit.x - 2; x <= unit.x + 2; x++) if (inBounds(x, y) && (state.map[y][x].hasVillage || state.map[y][x].ruins || state.map[y][x].cityRuin)) return true; return false; };
     if (scouts.has(unit) && !enemiesOf(pid).some(e => chebyshev(e.x, e.y, unit.x, unit.y) <= 2) && !nearbyPrize()) {
       const spot = aiFrontier(pid, unit, claimed);
       if (spot) { claimed.push(spot); aiMoveToward(unit, spot); return; }
@@ -181,7 +185,7 @@ function runAITurn(pid) {
     const targets = [];
     for (let y = 0; y < state.gridSize; y++) {
       for (let x = 0; x < state.gridSize; x++) {
-        if ((state.map[y][x].hasVillage || state.map[y][x].ruins) && aiKnows(pid, x, y)) targets.push({ x, y });
+        if ((state.map[y][x].hasVillage || state.map[y][x].ruins || state.map[y][x].cityRuin) && aiKnows(pid, x, y)) targets.push({ x, y, prize: state.map[y][x].cityRuin ? 3 : 0 });
       }
     }
     state.cities.filter(c => c.owner !== pid && aiKnows(pid, c.x, c.y) && aiMayTarget(pid, c)).forEach(c => targets.push(c));
@@ -196,7 +200,8 @@ function runAITurn(pid) {
     const dist = (a, b) => chebyshev(a.x, a.y, b.x, b.y);
     // Hard rivals treat the player's things as closer than they are (they hunt you).
     // Goals across the sea count as farther: they need a boat.
-    const score = t => dist(t, unit) - (D.huntHuman && isHuman(t.owner) ? 3 : 0) + (needsSea(unit, t) ? 8 : 0);
+    // A ruined city (a ready-made level 3 city) is worth a detour
+    const score = t => dist(t, unit) - (t.prize || 0) - (D.huntHuman && isHuman(t.owner) ? 3 : 0) + (needsSea(unit, t) ? 8 : 0);
     const goal = targets.reduce((best, t) => (score(t) < score(best) ? t : best));
     if (D.escort && hasSkill(unit, 'siege') && aiEscortedStep(unit, goal)) return;
     if (D.gather && !scouts.has(unit) && aiHoldForGroup(unit, goal)) return;

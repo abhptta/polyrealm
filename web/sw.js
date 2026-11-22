@@ -23,6 +23,7 @@ const SHELL = [
   'js/panel.js',
   'js/tech.js',
   'js/rewards.js',
+  'js/structures.js',
   'js/ai.js',
   'js/render.js',
   'js/soldiers.js',

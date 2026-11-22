@@ -3,7 +3,7 @@
 
 // Premium premade worlds: fixed, hand-designed boards.
 // Legend: . plains  f forest  m mountain  g gold mountain  ~ water  F fish
-//         v village  r ruins  1-6 capital sites (plains)
+//         v village  r ancient ruins  c ruined city  1-6 capital sites (plains)
 // Sites are ordered so that the first two face each other, then the next two;
 // a game with k realms uses sites 1..k.
 const PREMADE_MAPS = {
@@ -23,8 +23,8 @@ const PREMADE_MAPS = {
       '.vf...mm...fg..fgm....v.',
       '.....mmg..v.gg...mm.....',
       'f....mg.g.....rg.mg.....',
-      '.f.........r.ff...f.....',
-      '.....ff.....rf.f....f..f',
+      '.f.........r.ff.c.f.....',
+      '.....ffc....rf.f....f..f',
       'f....mg..r..g....gmf...f',
       '...f.mmf.f...vg..mmf....',
       'fvf..fgg..gg....mgff..vf',
@@ -51,14 +51,14 @@ const PREMADE_MAPS = {
       'fm.f....~~~.F....f.....~',
       '..v....FF...F~......f.~~',
       '.f....F~.....~~f.....~~m',
-      '~~..~~~.......~~~...~~f.',
+      '~~..~~~......c~~~...~~f.',
       '.~~.~f..........F~~...fm',
       'mm..ff.........f.f.f..mm',
       '...............vff..f..m',
       'fg...rf..v.fr.f....rf.gm',
       'mm.f...f..f..f.......ffm',
       'm.~FF~.f.......ff~~~~.mm',
-      '~~~..~~...ff.fff~~..~~mf',
+      '~~~..~~..cff.fff~~..~~mf',
       '......f.~..f..~........~',
       'mf..f...FF...~F.ff....f~',
       'm....ff..~~~~F...f...v..',
@@ -86,8 +86,8 @@ const PREMADE_MAPS = {
       '.....~~~~~~~~~~~~~~~~..f.f',
       '....~~~~Fg~~~~~~~~~~~~...f',
       '....~~~~~~~~~~~~~~~~~~.f..',
-      'm...~~~~~~~~r.~~~~~~~~...m',
-      '.....~~~~~~~.mF~~~~~F....m',
+      'm...~~~~~~~~r.~~~~~~~~c..m',
+      '....c~~~~~~~.mF~~~~~F....m',
       '......F~~~~~~F~~~~~Ff...f.',
       'f......F~~~~~~~~r~~ff...f.',
       '.f.f...F~~~~~~~~~~~f.f.f.m',
@@ -114,7 +114,7 @@ const PREMADE_MAPS = {
       '...1........r...ff......',
       '............gmff...f.f.f',
       '........f..mm..f.....Ff.',
-      '.....f....mm..f.ff..F~.f',
+      '.....f....mm..fcff..F~.f',
       '.fff......mg..f.f.ff....',
       '........v.gm...f...f....',
       '...f.....fgm..f.vf..ffff',
@@ -122,7 +122,7 @@ const PREMADE_MAPS = {
       '..~~.......r......6f..ff',
       '..f......f.mm.ff...ff..f',
       '.......f....mgf.f..f.f.f',
-      '..fv........mm..f.fv.f.f',
+      '..fv....c...mm..f.fv.f.f',
       '............gg.f.f......',
       '..f.........mm..ff.f....',
       '.........f..gmf.ff.f.f.f',
@@ -151,9 +151,11 @@ function applyPremadeMap(key) {
     hasVillage: ch === 'v',
     fish: ch === 'F' || undefined,
     ruins: ch === 'r' || undefined,
+    cityRuin: ch === 'c' || undefined,
     owner: null,
     explored: false
   })));
+  state.map.flat().filter(t => t.cityRuin).forEach(nameCityRuin);
 }
 
 // Capital sites for this game: the first k sites, dealt out at random.

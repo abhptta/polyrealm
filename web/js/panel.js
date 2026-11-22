@@ -71,11 +71,15 @@ function unitPanel(ui, unit, t, city) {
   // Found a city on a village, or capture an enemy city. The unit must start
   // its turn on the tile (it can't move and capture in the same turn).
   if (mine && !unit.moved && !unit.attacked) {
-    if (t.hasVillage) {
+    if (t.cityRuin) {
+      ui.addButton('castle', `Revive ${t.ruinName || 'City'} · level ${CITY_RUIN_LEVEL}`, CITY_RUIN_COST, () => { const n = reviveCity(unit); showToast(`${n} rises again as a level ${CITY_RUIN_LEVEL} city!`, 'castle'); }, { gold: true, disabled: state.players[unit.owner].gold < CITY_RUIN_COST });
+    } else if (t.hasVillage) {
       ui.addButton('flag', 'Found City', null, () => { foundCity(unit); showToast('New City established!'); }, { gold: true });
     } else if (city && city.owner !== unit.owner) {
       ui.addButton('crown', 'Capture City', null, () => { const n = city.name; captureCity(unit, city); showToast(`Captured ${n}!`); }, { gold: true });
     }
+  } else if (mine && t.cityRuin) {
+    ui.desc.innerHTML += `<div class="sel-hint">Ruined city: revive it next turn for ${CITY_RUIN_COST} gold</div>`;
   } else if (mine && (t.hasVillage || (city && city.owner !== unit.owner))) {
     ui.desc.innerHTML += '<div class="sel-hint">Capture available next turn</div>';
   }
@@ -148,9 +152,9 @@ function tilePanel(ui, t) {
   const pid = me();
   const terrainLabel = t.terrain.charAt(0).toUpperCase() + t.terrain.slice(1);
   const terrainIcon = { water: 'water', forest: 'tree', mountain: 'mountain' }[t.terrain] || 'map';
-  const feature = t.harbour ? 'anchor' : t.fish ? 'fish' : t.ruins ? 'ruins' : t.hasVillage ? 'village' : t.hasGold ? 'gold' : t.farm ? 'farm' : null;
+  const feature = t.harbour ? 'anchor' : t.fish ? 'fish' : t.cityRuin ? 'castle' : t.ruins ? 'ruins' : t.hasVillage ? 'village' : t.hasGold ? 'gold' : t.farm ? 'farm' : null;
   ui.setBadge(feature || terrainIcon, t.owner !== null ? state.players[t.owner].faction : null);
-  ui.title.textContent = `${terrainLabel}${t.hasGold ? ' · Gold Ore' : ''}${t.hasVillage ? ' · Village' : ''}${t.ruins ? ' · Ancient Ruins' : ''}`;
+  ui.title.textContent = `${terrainLabel}${t.hasGold ? ' · Gold Ore' : ''}${t.hasVillage ? ' · Village' : ''}${t.ruins ? ' · Ancient Ruins' : ''}${t.cityRuin ? ` · Ruined city of ${t.ruinName || 'old'}` : ''}`;
   const textKey = t.harbour ? 'harbour' : t.fish ? 'fish' : t.terrain === TERRAIN.WATER ? 'water' : t.ruins ? 'ruins' : t.hasGold ? 'gold' : t.terrain === TERRAIN.FOREST ? 'forest'
     : t.hasVillage ? 'village' : t.farm ? 'farm' : t.terrain === TERRAIN.PLAINS ? 'plains' : 'other';
   ui.desc.textContent = TILE_TEXT[textKey];
