@@ -15,6 +15,8 @@ const TURNS = 60;
 const EXPERIMENTS = process.env.AI_SIM_SEATS ? [{ name: 'Custom', seats: process.env.AI_SIM_SEATS.split(','), maps: process.env.AI_SIM_MAPS ? process.env.AI_SIM_MAPS.split(',') : undefined }] : [
   { name: 'Smart vs classic tactics (same economy)', seats: ['smart', 'classic', 'smart', 'classic'] },
   { name: 'Easy vs Normal vs Hard', seats: ['easy', 'normal', 'hard', 'normal'] },
+  { name: 'Easy vs Normal vs Hard vs Extreme', seats: ['easy', 'normal', 'hard', 'extreme'] },
+  { name: 'Extreme vs Hard', seats: ['extreme', 'hard', 'extreme', 'hard'] },
   { name: 'Shattered Isles: Normal vs Hard at sea', seats: ['normal', 'hard', 'normal', 'hard'], maps: ['archipelago'] },
   { name: 'All ten realms, Normal AI, random maps', seats: ['normal', 'normal', 'normal', 'normal'], maps: ['sw_mountains', 'continental', 'archipelago'], realms: true },
   { name: 'Premium premade worlds, all realms, Normal AI', seats: ['normal', 'normal', 'normal', 'normal'], maps: ['crown', 'rivers', 'inland', 'frontier'], realms: true },
@@ -44,6 +46,7 @@ async function run() {
       const realms = {}, units = {};
       const unitRow = t => (units[t] = units[t] || { trained: 0, kills: 0, lost: 0 });
       const wall = { games: 0, across: 0, crossers: 0 };
+      let mudPromotions = 0;
       const naval = { harbours: 0, boardings: 0, warships: 0, landings: 0, returns: 0, atSea: 0, seafaring: 0 };
       for (let g = 0; g < GAMES; g++) {
         let seed = 1000 + g * 7919;
@@ -61,6 +64,8 @@ async function run() {
         const typeSpawned = {}, firstTurn = {};
         window.creditKill = u => { if (u) { kills[u.owner] = (kills[u.owner] || 0) + 1; unitRow(u.type).kills++; } ck(u); };
         window.spawnUnit = (o, ...a) => { spawned[o] = (spawned[o] || 0) + 1; typeSpawned[a[0]] = (typeSpawned[a[0]] || 0) + 1; if (!(a[0] in firstTurn)) firstTurn[a[0]] = state.turn; unitRow(a[0]).trained++; if (a[0] === 'warship') naval.warships++; su(o, ...a); };
+        const bc = battlefieldClash;
+        window.battlefieldClash = tiles => { const p = bc(tiles); mudPromotions += p.length; return p; };
         const em = embark, de = disembark;
         const shore = u => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inBounds(u.x + dx, u.y + dy) && !isWater(u.x + dx, u.y + dy)) return landmass(u.x + dx, u.y + dy); return -1; };
         window.embark = u => { naval.boardings++; u.simFrom = shore(u); em(u); };
@@ -74,7 +79,7 @@ async function run() {
           if (state.players.filter(p => p.alive).length <= 1) break;
           finishRound();
         }
-        window.creditKill = ck; window.spawnUnit = su; window.embark = em; window.disembark = de;
+        window.creditKill = ck; window.battlefieldClash = bc; window.spawnUnit = su; window.embark = em; window.disembark = de;
         naval.harbours += state.map.flat().filter(t => t.harbour).length;
         naval.atSea += state.units.filter(u => u.land).length;
         naval.seafaring += state.players.filter(p => p.techs.includes('seafaring')).length;
@@ -103,7 +108,7 @@ async function run() {
           s.techs += p.techs.length;
         });
       }
-      return { name: exp.name, games: GAMES, avgTurns: +(turnsTotal / GAMES).toFixed(1), stats, naval, wall, realms, units, seatsPerGame: exp.seats.length };
+      return { name: exp.name, games: GAMES, avgTurns: +(turnsTotal / GAMES).toFixed(1), stats, naval, wall, mudPromotions, realms, units, seatsPerGame: exp.seats.length };
     }, [exp, GAMES, TURNS]);
     results.push(r);
     console.log(`\n${r.name}  (${r.games} games, ${TURNS}-turn limit, avg ${r.avgTurns} turns)`);
@@ -124,6 +129,7 @@ async function run() {
     }
     console.log('units: ' + Object.entries(r.units).sort((a, b) => b[1].trained - a[1].trained).map(([t, u]) => `${t} ${(u.trained / r.games).toFixed(1)}/game K/L ${(u.kills / Math.max(1, u.lost)).toFixed(2)}`).join(', '));
     console.log('first trained: ' + ['dragon', 'spartan', 'knight', 'berserker'].filter(t => r.units[t] && r.units[t].firstGames).map(t => { const u = r.units[t]; return `${t} turn ${(u.firstSum / u.firstGames).toFixed(1)} (in ${Math.round(100 * u.firstGames / r.games)}% of games, by turn 20 in ${Math.round(100 * (u.byTurn20 || 0) / r.games)}%)`; }).join(', '));
+    console.log(`battlefield promotions per game: ${(r.mudPromotions / r.games).toFixed(1)}`);
     if (r.wall.games) console.log(`great wall per game: cities held across the wall ${(r.wall.across / r.wall.games).toFixed(1)}, units across ${(r.wall.crossers / r.wall.games).toFixed(1)}`);
     console.log(`naval per game: realms with Seafaring ${g(r.naval.seafaring)}, harbours ${g(r.naval.harbours)}, boardings ${g(r.naval.boardings)}, landings abroad ${g(r.naval.landings)}, back home ${g(r.naval.returns)}, still at sea ${g(r.naval.atSea)}, sunk ${g(r.naval.boardings - r.naval.landings - r.naval.returns - r.naval.atSea)}, warships ${g(r.naval.warships)}`);
   }

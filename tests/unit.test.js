@@ -1028,7 +1028,7 @@ test('premium premade worlds: fixed hand-made boards, six capital sites joined b
   const r = await world(() => {
     return Object.entries(PREMADE_MAPS).map(([key, m]) => {
       const n = m.rows.length;
-      const square = m.rows.every(row => row.length === n) && /^[.fmg~FvrcW1-6]+$/.test(m.rows.join(''));
+      const square = m.rows.every(row => row.length === n) && /^[.fmg~FvrcbW1-6]+$/.test(m.rows.join(''));
       const sites = [];
       m.rows.forEach((row, y) => [...row].forEach((ch, x) => { if (/[1-6]/.test(ch)) sites.push({ x, y }); }));
       // Every capital site can walk to every other (fords, passes and shores leave a land route)
@@ -1057,6 +1057,7 @@ test('premium premade worlds: fixed hand-made boards, six capital sites joined b
         villages: flat.filter(t => t.hasVillage).length === count('v'),
         ruins: flat.filter(t => t.ruins).length === count('r'),
         cityRuins: flat.filter(t => t.cityRuin).length === count('c') && count('c') >= 1,
+        battlefields: flat.filter(t => t.battlefield).length === count('b') && count('b') >= 3,
         gold: flat.filter(t => t.hasGold).length > 0,
         dryMordor,
         card: !!document.querySelector(`.map-card[data-map="${key}"]`)
@@ -1064,7 +1065,7 @@ test('premium premade worlds: fixed hand-made boards, six capital sites joined b
     });
   });
   assert.ok(r.length >= 3 && r.length <= 6, 'three to six premade worlds');
-  r.forEach(m => assert.deepEqual(m, { key: m.key, square: true, sites: 6, joined: true, onSites: true, size: true, villages: true, ruins: true, cityRuins: true, gold: true, dryMordor: true, card: true }));
+  r.forEach(m => assert.deepEqual(m, { key: m.key, square: true, sites: 6, joined: true, onSites: true, size: true, villages: true, ruins: true, cityRuins: true, battlefields: true, gold: true, dryMordor: true, card: true }));
 });
 
 test('Dragon is the late-game top unit and the Spartan is second: combat power, cost, tech depth and city level', async () => {
@@ -1225,4 +1226,78 @@ test('opponents 1-9: ten realms fit every generated map (board grows past 6), pr
   assert.match(r.note, /6 capital sites: up to 5 rivals\. Playing with 5/);
   assert.equal(r.shown, '5');
   assert.equal(r.freed, 0);
+});
+
+test('Extreme difficulty: Hard\'s tactics plus a bigger economy and faster research, for AI realms only; offered on the setup screen', async () => {
+  const r = await world(() => {
+    const E = DIFFICULTY.extreme, H = DIFFICULTY.hard;
+    const tactics = ['defend', 'focus', 'retreat', 'plan', 'gather', 'escort', 'huntHuman'].every(k => E[k]);
+    const richer = E.income > H.income && E.budget > H.budget && E.knightChance >= H.knightChance && E.startGold > 0;
+    state.settings.difficulty = 'extreme';
+    state.players[1].faction = state.players[0].faction; // same realm, so only the level differs
+    const humanCost = techCost(0, 'smithing'), aiCost = techCost(1, 'smithing');
+    state.settings.difficulty = 'hard';
+    const hardCost = techCost(1, 'smithing');
+    state.settings.difficulty = 'extreme';
+    const g0 = state.players[1].gold;
+    runAITurn(1);
+    const afterFirst = state.players[1].startBonus === true;
+    state.players[1].gold = 0; runAITurn(1);
+    const once = state.players[1].gold <= 1; // no second bonus (it may still collect nothing else here)
+    document.querySelector('[data-difficulty="extreme"]').click();
+    return { tactics, richer, humanCost, aiCost, hardCost, afterFirst, once, g0, picked: setupSettings.difficulty, label: E.label };
+  });
+  assert.ok(r.tactics && r.richer, JSON.stringify(r));
+  assert.ok(r.aiCost < r.hardCost && r.humanCost === r.hardCost, `tech: human ${r.humanCost}, hard ${r.hardCost}, extreme ${r.aiCost}`);
+  assert.ok(r.afterFirst && r.once);
+  assert.equal(r.picked, 'extreme');
+  assert.equal(r.label, 'Extreme');
+});
+
+test('battlefields: a fight touching a mud patch makes every unit on that patch a Veteran (both sides, once); fights elsewhere do not; the AI picks mud fights; generated maps place patches', async () => {
+  const r = await world(() => {
+    state.units = [];
+    state.map.flat().forEach(t => { t.battlefield = false; });
+    [[5, 5], [6, 5], [5, 6], [6, 6]].forEach(([x, y]) => { const t = state.map[y][x]; t.terrain = TERRAIN.PLAINS; t.hasVillage = false; t.ruins = false; t.battlefield = true; });
+    [[4, 4], [3, 3], [8, 3], [9, 3]].forEach(([x, y]) => { const t = state.map[y][x]; t.terrain = TERRAIN.PLAINS; t.battlefield = false; });
+    spawnUnit(0, 'knight', 5, 5); spawnUnit(0, 'archer', 5, 6); spawnUnit(0, 'warrior', 4, 4);
+    spawnUnit(1, 'spartan', 6, 5); spawnUnit(1, 'warrior', 6, 6);
+    const at = (x, y) => getUnitAt(x, y);
+    const hp0 = at(5, 6).maxHp;
+    attackTile(at(5, 5), 6, 5);
+    const onMud = [[5, 5], [5, 6], [6, 5], [6, 6]].map(([x, y]) => at(x, y)).filter(Boolean);
+    const allVets = onMud.every(u => u.veteran), offMud = at(4, 4).veteran, archerHp = at(5, 6).maxHp - hp0;
+    // Again: no second promotion
+    at(5, 6).attacked = false; attackTile(at(5, 6), 6, 6);
+    const once = at(5, 6) ? at(5, 6).maxHp - hp0 : 5;
+    // A fight away from mud promotes no one
+    spawnUnit(0, 'warrior', 8, 3); spawnUnit(1, 'warrior', 9, 3);
+    attackTile(at(8, 3), 9, 3);
+    const dry = [at(8, 3), at(9, 3)].filter(Boolean).some(u => u.veteran);
+    // AI: two equal targets, one on mud next to its own fresh units
+    state.units = [];
+    // The attacker stands on dry land at (4,4), its friends on the mud
+    spawnUnit(1, 'warrior', 4, 4); spawnUnit(1, 'warrior', 5, 6); spawnUnit(1, 'warrior', 6, 6);
+    spawnUnit(0, 'warrior', 5, 5); spawnUnit(0, 'warrior', 3, 3);
+    state.players[1].provoked = true;
+    const mudTarget = at(5, 5), dryTarget = at(3, 3);
+    aiAttack(at(4, 4));
+    // (the mud target is promoted and healed too, so look at the AI's own units on the mud)
+    const aiChoseMud = at(5, 6).veteran && at(6, 6).veteran && dryTarget.hp === dryTarget.maxHp && !!mudTarget;
+    // Generated maps: at least two patches of 3-5 tiles, none on a city
+    selectedMapMode = 'continental'; Object.assign(setupSettings, { opponents: 3, size: 'm' }); initGame();
+    const seen = new Set(); const patches = [];
+    state.map.flat().filter(t => t.battlefield).forEach(t => { if (seen.has(t)) return; const p = battlefieldPatch(t.x, t.y); p.forEach(x => seen.add(x)); patches.push(p.length); });
+    const noCity = state.map.flat().every(t => !t.battlefield || !getCityAt(t.x, t.y));
+    const noFarm = harvestKind(state.map.flat().find(t => t.battlefield)) === null;
+    return { onMud: onMud.length, allVets, offMud: !!offMud, archerHp, once, dry, aiChoseMud, patches, noCity, noFarm };
+  });
+  assert.ok(r.onMud >= 3 && r.allVets, JSON.stringify(r));
+  assert.equal(r.offMud, false);
+  assert.equal(r.archerHp, 5);
+  assert.equal(r.once, 5);
+  assert.equal(r.dry, false);
+  assert.equal(r.aiChoseMud, true, JSON.stringify(r));
+  assert.ok(r.patches.length >= 2 && r.patches.every(n => n >= 3 && n <= 5 * 2), JSON.stringify(r.patches));
+  assert.ok(r.noCity && r.noFarm);
 });

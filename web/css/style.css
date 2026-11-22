@@ -256,6 +256,10 @@ button { font: inherit; color: inherit; }
 }
 .seg-2 { grid-template-columns: repeat(2, 1fr); margin-top: var(--sp-2); }
 .seg-5 { grid-template-columns: repeat(5, 1fr); }
+.seg-4 { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 700px) { .seg-4 { grid-template-columns: repeat(4, 1fr); } }
+.seg-extreme b { color: #f87171; }
+.seg-btn.seg-extreme.selected { border-color: #ef4444; background: rgba(239, 68, 68, 0.1); }
 .volume-row input[type=range] { flex: 1; max-width: 60%; height: 44px; accent-color: var(--gold); }
 .volume-row input:disabled { opacity: 0.4; }
 .seg-5 .seg-btn { align-items: center; text-align: center; }

@@ -145,6 +145,7 @@ const TILE_TEXT = {
   harbour: 'Harbour. Land units that step here board a boat; cities nearby can launch Warships.',
   fish: 'Fish shoals. With Seafaring, catch them for +1 City Pop.',
   water: 'Open water. With Seafaring, build a Harbour here inside your borders.',
+  battlefield: 'Battlefield mud. When a fight involves a unit on this patch, every unit standing on the patch becomes a Veteran: +5 max HP, fully healed.',
   ridge: 'Impassable peaks. No unit can enter or fly over them: go round by the pass.',
   get cityRuin() { return `A fallen city. A unit that starts its turn here can revive it for ${CITY_RUIN_COST} gold as a level ${CITY_RUIN_LEVEL} city.`; },
   other: 'Open realm territory.'
@@ -154,10 +155,10 @@ function tilePanel(ui, t) {
   const pid = me();
   const terrainLabel = t.ridge ? 'Great Wall ridge' : t.terrain.charAt(0).toUpperCase() + t.terrain.slice(1);
   const terrainIcon = { water: 'water', forest: 'tree', mountain: 'mountain' }[t.terrain] || 'map';
-  const feature = t.harbour ? 'anchor' : t.fish ? 'fish' : t.cityRuin ? 'castle' : t.ruins ? 'ruins' : t.hasVillage ? 'village' : t.hasGold ? 'gold' : t.farm ? 'farm' : null;
+  const feature = t.harbour ? 'anchor' : t.fish ? 'fish' : t.cityRuin ? 'castle' : t.battlefield ? 'flag' : t.ruins ? 'ruins' : t.hasVillage ? 'village' : t.hasGold ? 'gold' : t.farm ? 'farm' : null;
   ui.setBadge(feature || terrainIcon, t.owner !== null ? state.players[t.owner].faction : null);
-  ui.title.textContent = `${terrainLabel}${t.hasGold ? ' · Gold Ore' : ''}${t.hasVillage ? ' · Village' : ''}${t.ruins ? ' · Ancient Ruins' : ''}${t.cityRuin ? ` · Ruined city of ${t.ruinName || 'old'}` : ''}`;
-  const textKey = t.ridge ? 'ridge' : t.cityRuin ? 'cityRuin' : t.harbour ? 'harbour' : t.fish ? 'fish' : t.terrain === TERRAIN.WATER ? 'water' : t.ruins ? 'ruins' : t.hasGold ? 'gold' : t.terrain === TERRAIN.FOREST ? 'forest'
+  ui.title.textContent = `${terrainLabel}${t.hasGold ? ' · Gold Ore' : ''}${t.hasVillage ? ' · Village' : ''}${t.ruins ? ' · Ancient Ruins' : ''}${t.cityRuin ? ` · Ruined city of ${t.ruinName || 'old'}` : ''}${t.battlefield ? ' · Battlefield' : ''}`;
+  const textKey = t.ridge ? 'ridge' : t.cityRuin ? 'cityRuin' : t.battlefield ? 'battlefield' : t.harbour ? 'harbour' : t.fish ? 'fish' : t.terrain === TERRAIN.WATER ? 'water' : t.ruins ? 'ruins' : t.hasGold ? 'gold' : t.terrain === TERRAIN.FOREST ? 'forest'
     : t.hasVillage ? 'village' : t.farm ? 'farm' : t.terrain === TERRAIN.PLAINS ? 'plains' : 'other';
   ui.desc.textContent = TILE_TEXT[textKey];
 

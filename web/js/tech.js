@@ -31,8 +31,11 @@ const hasTech = (pid, id) => state.players[pid].techs.includes(id);
 
 function techCost(pid, id) {
   const cities = Math.max(1, state.cities.filter(c => c.owner === pid).length);
-  const cost = TECHS[id].tier * cities + 3;
-  return state.players[pid].faction.id === 'azure' ? Math.ceil(cost * 0.75) : cost;
+  let cost = TECHS[id].tier * cities + 3;
+  if (state.players[pid].faction.id === 'azure') cost = Math.ceil(cost * 0.75);
+  // Extreme AI realms research cheaper (never the humans)
+  const off = !isHuman(pid) && difficulty(pid).techDiscount;
+  return off ? Math.max(1, Math.ceil(cost * (1 - off))) : cost;
 }
 
 // 'owned' | 'available' | 'locked'

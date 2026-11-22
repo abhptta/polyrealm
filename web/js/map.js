@@ -205,6 +205,8 @@ function initGame() {
 
   // Ruined cities to revive (premade maps place their own)
   if (!premade) placeCityRuins(N);
+  // Battlefields: mud patches between capitals (premade maps mark their own)
+  if (!premade) placeBattlefields(N);
 
   revealFog(0);
   centerCameraOnCapital();

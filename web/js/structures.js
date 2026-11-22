@@ -1,7 +1,7 @@
 'use strict';
-/* exported CITY_RUIN_COST, CITY_RUIN_LEVEL, placeCityRuins, canReviveCity, reviveCity, drawCityRuin, landRoute, mapHasRidge, drawRidge */
+/* exported CITY_RUIN_COST, CITY_RUIN_LEVEL, placeCityRuins, canReviveCity, reviveCity, drawCityRuin, landRoute, mapHasRidge, drawRidge, placeBattlefields, battlefieldPatch, battlefieldClash, battlefieldStake, drawBattlefield, MUD_TOP */
 // ==========================================
-// 7c. MAP STRUCTURES: ruined cities, the Great Wall ridge
+// 7c. MAP STRUCTURES: ruined cities, the Great Wall ridge, battlefields
 // ==========================================
 // A ruined city is a fallen town left on the map. A unit that starts its turn
 // on one may pay CITY_RUIN_COST gold to raise it again: it becomes a level
@@ -147,4 +147,98 @@ function drawRidge(x, y, v) {
   // Scree at the foot
   ctx.fillStyle = '#6b7280';
   [[-14, 6, 2.4], [13, 6, 2.2], [2, 9, 2]].forEach(([dx, dy, r]) => { ctx.beginPath(); ctx.ellipse(x + dx, y + dy, r, r * 0.6, 0, 0, Math.PI * 2); ctx.fill(); });
+}
+
+// ---- Battlefields (brown mud patches) ----
+// A battlefield is a patch of 3-5 trampled mud tiles. When a fight involves a
+// unit standing on one (attacker or defender), every unit still standing on that
+// patch afterwards, of any realm, is promoted to Veteran (+5 max HP, fully
+// healed; see rewards.js), unless it already is one. Generated maps place
+// patches between capitals, where armies meet; premade maps mark them 'b'.
+const MUD_TOP = ['#8a6a48', '#84633f', '#7d5d3b'];
+
+function placeBattlefields(N) {
+  const want = Math.max(2, Math.floor(N / 10));
+  const caps = state.cities.filter(c => c.isCapital);
+  const ok = t => t && t.terrain === TERRAIN.PLAINS && t.owner === null && !t.hasVillage && !t.ruins && !t.cityRuin && !t.battlefield && !getCityAt(t.x, t.y) &&
+    state.cities.every(c => chebyshev(c.x, c.y, t.x, t.y) >= 3);
+  let placed = 0;
+  for (let tries = 0; placed < want && tries < want * 8; tries++) {
+    // Somewhere between two capitals (or anywhere when there is only one)
+    const a = caps[Math.floor(Math.random() * caps.length)], b = caps[Math.floor(Math.random() * caps.length)];
+    const mx = Math.round((a.x + b.x) / 2 + (Math.random() - 0.5) * 6), my = Math.round((a.y + b.y) / 2 + (Math.random() - 0.5) * 6);
+    if (!inBounds(mx, my) || !ok(state.map[my][mx])) continue;
+    if (state.map.flat().some(t => t.battlefield && chebyshev(t.x, t.y, mx, my) < 6)) continue;
+    const patch = [state.map[my][mx]];
+    const size = 3 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < 20 && patch.length < size; i++) {
+      const from = patch[Math.floor(Math.random() * patch.length)];
+      const nx = from.x + Math.floor(Math.random() * 3) - 1, ny = from.y + Math.floor(Math.random() * 3) - 1;
+      const t = inBounds(nx, ny) && state.map[ny][nx];
+      if (ok(t) && !patch.includes(t)) patch.push(t);
+    }
+    if (patch.length < 3) continue;
+    patch.forEach(t => { t.battlefield = true; });
+    placed++;
+  }
+}
+
+// The whole connected mud patch around a tile (empty if the tile is not mud)
+function battlefieldPatch(x, y) {
+  if (!inBounds(x, y) || !state.map[y][x].battlefield) return [];
+  const seen = new Set([y * state.gridSize + x]), out = [state.map[y][x]];
+  for (let i = 0; i < out.length; i++) {
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = out[i].x + dx, ny = out[i].y + dy, k = ny * state.gridSize + nx;
+      if (inBounds(nx, ny) && !seen.has(k) && state.map[ny][nx].battlefield) { seen.add(k); out.push(state.map[ny][nx]); }
+    }
+  }
+  return out;
+}
+
+const patchesOf = tiles => {
+  const seen = new Set();
+  return tiles.flatMap(p => battlefieldPatch(p.x, p.y)).filter(t => { const k = t.x + ',' + t.y; if (seen.has(k)) return false; seen.add(k); return true; });
+};
+
+// After a fight: promote everyone on the patches the fight touched. Returns the promoted units.
+function battlefieldClash(fightTiles) {
+  const mud = patchesOf(fightTiles);
+  if (!mud.length) return [];
+  const promoted = [];
+  state.units.forEach(u => { if (mud.some(t => t.x === u.x && t.y === u.y) && promoteVeteran(u, ' on the battlefield', promoted.length)) promoted.push(u); });
+  const mine = promoted.filter(u => u.owner === me()).length, theirs = promoted.length - mine;
+  if (mine || (theirs && promoted.some(u => canSee(me(), u.x, u.y)))) {
+    showToast(mine ? `Battlefield! ${mine === 1 ? 'Your unit is' : `${mine} of your units are`} now Veteran${mine === 1 ? '' : 's'}${theirs ? ` (and ${theirs} of the enemy)` : ''}` : `Battlefield: ${theirs} enemy unit${theirs === 1 ? '' : 's'} became Veteran${theirs === 1 ? '' : 's'}`, 'star');
+  }
+  return promoted;
+}
+
+// For the AI: own minus enemy units that a fight between these tiles would promote
+function battlefieldStake(pid, fightTiles) {
+  const mud = patchesOf(fightTiles);
+  if (!mud.length) return 0;
+  return state.units.filter(u => !u.veteran && mud.some(t => t.x === u.x && t.y === u.y)).reduce((n, u) => n + (u.owner === pid ? 1 : -1), 0);
+}
+
+// Sprite: churned mud with puddles, hoof prints and, on some tiles, a broken
+// spear or a tattered banner left from old fights
+function drawBattlefield(x, y, v) {
+  ctx.fillStyle = 'rgba(62, 40, 22, 0.35)';
+  [[-9, -2, 5, 2.2], [7, 3, 6, 2.4], [-1, 6, 4, 1.6]].forEach(([dx, dy, rx, ry]) => { ctx.beginPath(); ctx.ellipse(x + dx, y + dy, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); });
+  // Puddles catching the sky
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+  ctx.beginPath(); ctx.ellipse(x + 8 + (v % 2) * -14, y - 1, 3.6, 1.5, 0, 0, Math.PI * 2); ctx.fill();
+  // Hoof and boot prints
+  ctx.fillStyle = 'rgba(45, 28, 14, 0.5)';
+  [[-14, 3], [-11, 1], [12, -3], [3, -5]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.ellipse(x + dx, y + dy, 1.3, 0.8, 0, 0, Math.PI * 2); ctx.fill(); });
+  if (v % 3 === 0) {
+    // Broken spear stuck in the mud
+    ctx.strokeStyle = '#5b3a1e'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x - 5, y + 2); ctx.lineTo(x - 1, y - 11); ctx.stroke();
+    ctx.fillStyle = '#9ca3af'; ctx.beginPath(); ctx.moveTo(x - 1, y - 11); ctx.lineTo(x + 1.5, y - 15); ctx.lineTo(x + 1, y - 10); ctx.closePath(); ctx.fill();
+  } else if (v % 3 === 1) {
+    // Tattered banner
+    ctx.strokeStyle = '#3f2a1d'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x + 4, y + 3); ctx.lineTo(x + 4, y - 15); ctx.stroke();
+    ctx.fillStyle = '#7f1d1d'; ctx.beginPath(); ctx.moveTo(x + 4, y - 15); ctx.lineTo(x + 12, y - 13); ctx.lineTo(x + 9, y - 11); ctx.lineTo(x + 11, y - 8); ctx.lineTo(x + 4, y - 9); ctx.closePath(); ctx.fill();
+  }
 }

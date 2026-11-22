@@ -19,6 +19,7 @@ function describeTile(t) {
   if (t.hasVillage) bits.push('village');
   if (t.cityRuin) bits.push('ruined city');
   if (t.ridge) bits.push('impassable ridge');
+  if (t.battlefield) bits.push('battlefield');
   if (t.ruins) bits.push('ancient ruins');
   if (t.hasGold) bits.push('gold ore');
   const c = getCityAt(t.x, t.y);

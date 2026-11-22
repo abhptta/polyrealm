@@ -115,11 +115,19 @@ function creditKill(unit) {
   if (!unit || !state.units.includes(unit)) return;
   unit.kills = (unit.kills || 0) + 1;
   if (unit.veteran || unit.kills < VETERAN_KILLS) return;
+  promoteVeteran(unit);
+  if (unit.owner === me()) showToast(`Your ${unit.name} is now a Veteran: +${VETERAN_HP} max HP, fully healed`, 'star');
+}
+
+// Veteran rank, from 3 kills or from a fight on a battlefield (structures.js)
+function promoteVeteran(unit, why = '', order = 0) {
+  if (unit.veteran) return false;
   unit.veteran = true;
   unit.maxHp += VETERAN_HP;
   unit.hp = unit.maxHp;
-  if (unit.owner === me()) showToast(`Your ${unit.name} is now a Veteran: +${VETERAN_HP} max HP, fully healed`, 'star');
-  logEvent(unit.owner, 'star', `Your ${unit.name} became a Veteran`, 'good');
+  logEvent(unit.owner, 'star', `Your ${unit.name} became a Veteran${why}`, 'good');
+  if (typeof animatePromotion === 'function') animatePromotion(unit, order);
+  return true;
 }
 
 // ---- Ancient ruins ----

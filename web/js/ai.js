@@ -118,6 +118,8 @@ function runAITurn(pid) {
   const myUnitCount = state.units.filter(u => u.owner === pid).length;
   const D = difficulty(pid);
   aiLook(pid);
+  // Extreme: a one-off head start in gold on the realm's first turn
+  if (D.startGold && !player.startBonus) { player.gold += D.startGold; player.startBonus = true; }
   // A ruined city is the best buy there is (a level 3 city for a few gold): revive before spending
   state.units.filter(u => u.owner === pid && canReviveCity(u)).forEach(u => { if (canReviveCity(u)) reviveCity(u); });
   myCities = state.cities.filter(c => c.owner === pid);
@@ -137,11 +139,11 @@ function runAITurn(pid) {
     }
   });
 
-  aiResearch(pid);
+  for (let r = 0; r < (D.researchPerTurn || 1); r++) aiResearch(pid);
   if (aiWantsSea(pid)) aiBuildHarbour(pid);
 
   // Spend spare gold growing cities: best harvest in our territory (gold ore first)
-  if (player.gold >= 6) {
+  if (player.gold >= (D.growGold || 6)) {
     let best = null;
     state.map.forEach(row => row.forEach(t => {
       const h = t.owner === pid && harvestOption(t, pid);
@@ -273,7 +275,9 @@ function aiStepToward(unit, goal, board = false) {
   // Where an impassable ridge stands, walk the real road (through the pass), not the straight line
   const road = mapHasRidge() ? landRoute(goal) : null, N = state.gridSize;
   const dist = road ? t => road[t.y * N + t.x] : t => chebyshev(t.x, t.y, goal.x, goal.y);
-  const step = options.reduce((best, t) => (dist(t) < dist(best) ? t : best));
+  // Ties go to battlefield mud for a unit not yet a Veteran
+  const mud = t => (!unit.veteran && state.map[t.y][t.x].battlefield ? 0.5 : 0);
+  const step = options.reduce((best, t) => (dist(t) - mud(t) < dist(best) - mud(best) ? t : best));
   if (dist(step) >= dist(unit)) return false;
   moveUnit(unit, step.x, step.y);
   aiAttack(unit);
@@ -418,6 +422,9 @@ function aiAttack(unit) {
       return (p.kills ? 100 + UNIT_TYPES[t.type].cost * 5 : 0) + p.dmg * 3 - p.counter * 2 - t.hp + splash(t);
     };
   }
+  // Battlefields: a fight on mud promotes everyone on it, so pick fights that promote more of ours
+  const base = value;
+  value = t => base(t) + 6 * battlefieldStake(unit.owner, [unit, t]);
   const best = targets.reduce((a, b) => (value(b) > value(a) ? b : a));
   if (value(best) === -Infinity) return false;
   attackTile(unit, best.x, best.y);

@@ -182,6 +182,11 @@ const DIFFICULTY = {
   normal: { label: 'Normal', income: 0,  budget: 2, scouts: 1, calmTurns: 0,  huntHuman: false, knightChance: 0.4, defend: true, focus: true, retreat: false, plan: false, gather: true, escort: true,
     research: ['mining', 'farming', 'riding', 'drill', 'archery', 'chivalry', 'smithing', 'forestry', 'bronzework', 'masonry', 'phalanx', 'fury', 'siegecraft', 'seafaring', 'dragonlore'] },
   hard:   { label: 'Hard',   income: 2,  budget: 3, scouts: 2, calmTurns: 0,  huntHuman: true,  knightChance: 0.55, defend: true, focus: true, retreat: true, plan: true, gather: true, escort: true,
+    research: ['riding', 'mining', 'chivalry', 'drill', 'smithing', 'bronzework', 'phalanx', 'fury', 'dragonlore', 'farming', 'masonry', 'siegecraft', 'archery', 'forestry', 'seafaring'] },
+  // For pros: Hard's tactics with a bigger economy (income, a start bonus), research at
+  // 70% cost and up to two techs a turn, larger armies and earlier growth spending
+  extreme: { label: 'Extreme', income: 4, budget: 4, scouts: 2, calmTurns: 0, huntHuman: true, knightChance: 0.6, defend: true, focus: true, retreat: true, plan: true, gather: true, escort: true,
+    startGold: 4, techDiscount: 0.3, researchPerTurn: 2, growGold: 5,
     research: ['riding', 'mining', 'chivalry', 'drill', 'smithing', 'bronzework', 'phalanx', 'fury', 'dragonlore', 'farming', 'masonry', 'siegecraft', 'archery', 'forestry', 'seafaring'] }
 };
 

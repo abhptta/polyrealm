@@ -28,6 +28,17 @@ const seed = () => { let s = 4242; Math.random = () => ((s = (s * 1664525 + 1013
   await page.tap('#btn-open-launcher');
   await page.evaluate(() => document.querySelector('#difficulty-seg').scrollIntoView({ block: 'center' }));
   await shot('difficulty-select');
+  // Opponents picker (all nine rivals) and Extreme
+  await page.tap('#opponents-seg [data-opponents="9"]');
+  await page.evaluate(() => document.querySelector('#opponents-seg').scrollIntoView({ block: 'start' }));
+  await page.waitForTimeout(200);
+  await shot('opponents-picker');
+  await page.tap('#difficulty-seg [data-difficulty="extreme"]');
+  await page.evaluate(() => document.querySelector('#difficulty-seg').scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(200);
+  await shot('extreme-setup');
+  await page.tap('#difficulty-seg [data-difficulty="easy"]');
+  await page.tap('#opponents-seg [data-opponents="3"]');
 
   // Realm select: all ten realms, a new one picked
   await page.evaluate(() => document.querySelector('.faction-card[data-realm=samurai]').scrollIntoView({ block: 'center' }));
@@ -169,6 +180,32 @@ const seed = () => { let s = 4242; Math.random = () => ((s = (s * 1664525 + 1013
   await p4.evaluate(() => { const b = [...document.querySelectorAll('#unit-panel button, #panel button, button')].find(e => /^.*Revive/.test(e.textContent)); b.click(); });
   await p4.waitForTimeout(700);
   await p4.screenshot({ path: path.join(OUT, 'ruin-revived.png') });
+  // Battlefield: a fight on the mud promotes every unit on the patch
+  await p4.evaluate(() => {
+    initGame(); showScreen(null);
+    const c = state.cities[0];
+    state.map.flat().forEach(t => { t.explored = true; t.battlefield = false; });
+    state.units = state.units.filter(u => chebyshev(u.x, u.y, c.x, c.y) > 6);
+    const x0 = Math.min(state.gridSize - 4, c.x + 2), y0 = c.y;
+    const mud = [[0, 0], [1, 0], [0, 1], [1, 1], [2, 1]];
+    [...mud, [-1, 0], [-1, 1], [2, 0]].forEach(([dx, dy]) => { const t = state.map[y0 + dy][x0 + dx]; t.terrain = TERRAIN.PLAINS; t.hasVillage = false; t.ruins = false; t.cityRuin = false; });
+    mud.forEach(([dx, dy]) => { state.map[y0 + dy][x0 + dx].battlefield = true; });
+    spawnUnit(0, 'knight', x0, y0); spawnUnit(0, 'spearman', x0, y0 + 1); spawnUnit(0, 'archer', x0 + 1, y0 + 1);
+    spawnUnit(1, 'swordsman', x0 + 1, y0); spawnUnit(1, 'warrior', x0 + 2, y0 + 1);
+    window.__mud = { x0, y0 };
+    state.selectedUnit = null; state.selectedTile = null; renderSelectionPanel();
+    state.camera.zoom = 2.4; centerCameraOn(x0 + 0.5, y0 + 0.5); requestRender();
+  });
+  await p4.waitForTimeout(600);
+  await p4.evaluate(() => { document.getElementById('toast').style.opacity = '0'; });
+  await p4.screenshot({ path: path.join(OUT, 'battlefield-before.png') });
+  await p4.evaluate(() => { const { x0, y0 } = window.__mud; attackTile(getUnitAt(x0, y0), x0 + 1, y0); });
+  await p4.waitForTimeout(900);
+  await p4.screenshot({ path: path.join(OUT, 'battlefield-promotion.png') });
+  await p4.waitForTimeout(1500);
+  await p4.evaluate(() => { const { x0, y0 } = window.__mud; selectTile(x0, y0 + 1); });
+  await p4.waitForTimeout(300);
+  await p4.screenshot({ path: path.join(OUT, 'battlefield-veterans.png') });
   await ctx4.close();
 
   await browser.close();

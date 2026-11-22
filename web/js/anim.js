@@ -96,6 +96,15 @@ function animateLevelUp(city) {
   addAnim({ kind: 'levelup', at: tileCenter(city.x, city.y), text: `Level ${city.level}`, dur: 1600 });
 }
 
+// A unit is promoted to Veteran: gold chevrons climb out of it in a ring burst, with a banner
+// (several at once, as on a battlefield, rise one after another: order 0, 1, 2...)
+function animatePromotion(unit, order = 0) {
+  if (!seenByViewer(unit)) return;
+  if (unit.owner === me() && !order) sfx('levelup');
+  const wait = order * 260, dur = 1500 + wait;
+  addAnim({ kind: 'promote', at: tileCenter(unit.x, unit.y), dur, delay: wait / dur });
+}
+
 function animateCapture(x, y, color) {
   if (!seenByViewer({ x, y })) return;
   addAnim({ kind: 'capture', at: tileCenter(x, y), color, dur: 700 });
@@ -144,6 +153,28 @@ function drawEffects() {
         ctx.beginPath(); ctx.arc(a.at.x + Math.cos(ang) * r, a.at.y - 6 + Math.sin(ang) * r * 0.5, 5 * k + 1, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(214, 196, 160, ${0.7 * k})`; ctx.fill();
       }
+      return;
+    }
+    if (a.kind === 'promote') {
+      const k = t < 0.75 ? 1 : (1 - t) / 0.25;
+      const cx = a.at.x, cy = a.at.y - 18;
+      // Ring burst
+      ctx.beginPath(); ctx.ellipse(cx, a.at.y, 8 + ease(Math.min(1, t * 1.6)) * 22, (8 + ease(Math.min(1, t * 1.6)) * 22) * 0.45, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(251, 191, 36, ${0.8 * (1 - Math.min(1, t * 1.6))})`; ctx.lineWidth = 3; ctx.stroke();
+      // Three chevrons rising one after another
+      for (let i = 0; i < 3; i++) {
+        const tt = Math.max(0, Math.min(1, t * 1.4 - i * 0.15));
+        if (!tt) continue;
+        const y = cy - ease(tt) * 34 - i * 7, w = 9 - i * 1.2;
+        ctx.beginPath(); ctx.moveTo(cx - w, y); ctx.lineTo(cx, y - w * 0.7); ctx.lineTo(cx + w, y);
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.strokeStyle = `rgba(40, 24, 0, ${0.7 * k})`; ctx.lineWidth = 6; ctx.stroke();
+        ctx.strokeStyle = `rgba(253, 224, 71, ${k})`; ctx.lineWidth = 3.5; ctx.stroke();
+      }
+      const y = cy - 46 - ease(Math.min(1, t * 2)) * 8;
+      ctx.font = '800 13px -apple-system, Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3.5;
+      ctx.strokeStyle = `rgba(40, 24, 0, ${0.85 * k})`; ctx.fillStyle = `rgba(253, 230, 138, ${k})`;
+      ctx.strokeText('Veteran!', cx, y); ctx.fillText('Veteran!', cx, y);
       return;
     }
     if (a.kind === 'levelup') {

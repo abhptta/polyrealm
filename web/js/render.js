@@ -228,7 +228,7 @@ function drawTerrain(x, y, tile, px, cy) {
     return;
   }
   const style = TERRAIN_STYLE[tile.terrain] || TERRAIN_STYLE.plains;
-  drawTile(px, cy, style, tile.farm ? FARM_TOP : style.top[v % 3]);
+  drawTile(px, cy, style, tile.farm ? FARM_TOP : tile.battlefield ? MUD_TOP[v % 3] : style.top[v % 3]);
   if (tile.terrain === TERRAIN.WATER) {
     drawWaves(px, cy, v);
     if (tile.fish) drawFish(px, cy, v);
@@ -244,6 +244,8 @@ function drawTerrain(x, y, tile, px, cy) {
     drawVillage(px, cy);
   } else if (tile.cityRuin) {
     drawCityRuin(px, cy, v);
+  } else if (tile.battlefield) {
+    drawBattlefield(px, cy, v);
   } else if (tile.ruins) {
     drawRuins(px, cy, v);
   } else if (tile.farm) {
@@ -280,7 +282,7 @@ function terrainSignature() {
   let h = state.gridSize;
   for (const row of state.map) {
     for (const t of row) {
-      const bits = (t.explored ? 1 : 0) | (t.farm ? 2 : 0) | (t.hasGold ? 4 : 0) | (t.hasVillage ? 8 : 0) | (t.ruins ? 16 : 0) | (t.fish ? 32 : 0) | (t.harbour ? 64 : 0) | (t.cityRuin ? 128 : 0);
+      const bits = (t.explored ? 1 : 0) | (t.farm ? 2 : 0) | (t.hasGold ? 4 : 0) | (t.hasVillage ? 8 : 0) | (t.ruins ? 16 : 0) | (t.fish ? 32 : 0) | (t.harbour ? 64 : 0) | (t.cityRuin ? 128 : 0) | (t.battlefield ? 256 : 0);
       h = (Math.imul(h, 31) + bits * 7 + t.terrain.length + t.terrain.charCodeAt(0) + (t.owner === null ? 0 : t.owner + 1) * 977) | 0;
     }
   }
