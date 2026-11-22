@@ -46,6 +46,7 @@ function initGame() {
   state.validAttacks = [];
 
   const seed = Math.random() * 1000;
+  state.tieSalt = Math.random() * 1000; // AI tie-breaks (vision.js tieBreak)
 
   // Build Active Factions (the player and 1 to 9 rivals)
   const playerFaction = FACTIONS.find(f => f.id === selectedFactionId);
@@ -208,10 +209,12 @@ function initGame() {
   // Battlefields: mud patches between capitals (premade maps mark their own)
   if (!premade) placeBattlefields(N);
 
+  // Stats start now: the starting units were not trained
+  state.stats = newStats(state.players.length);
   revealFog(0);
   centerCameraOnCapital();
   updateHUD();
-  showToast(`${playerFaction.name} enters the realm!`);
+  showToast(`${playerFaction.name} enters the realm! ${state.settings.mode === 'chronicle' ? `Goal: the highest score at turn ${CHRONICLE_TURNS}.` : 'Goal: take every rival city.'}`, 'flag');
 }
 
 function findSpawnTile(faction, N, isSWMountains, usedCoords, realms = 4) {

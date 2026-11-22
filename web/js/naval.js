@@ -90,7 +90,8 @@ function aiNavalStep(unit, goal) {
     const N = state.gridSize, d = t => field[t.y * N + t.x];
     // Boats (attack 1, defence 1) keep clear of enemy warships and flyers they can see
     const boat = !hasSkill(unit, 'naval'), risk = t => (boat && isWater(t.x, t.y) ? seaThreat(unit.owner, t.x, t.y) * 3 : 0);
-    const step = options.reduce((a, b) => (d(b) + risk(b) < d(a) + risk(a) ? b : a));
+    const k = t => d(t) + risk(t) + tieBreak(t.x, t.y) * 0.5;
+    const step = options.reduce((a, b) => (k(b) < k(a) ? b : a));
     if (d(step) + risk(step) < d(unit) + risk(unit)) { moveUnit(unit, step.x, step.y); aiAttack(unit); }
     return true;
   }
@@ -103,7 +104,8 @@ function aiNavalStep(unit, goal) {
   }));
   if (!harbours.length) return false;
   if (harbours.every(h => seaThreat(unit.owner, h.x, h.y))) return false; // wait for the sea to clear
-  const port = harbours.reduce((a, b) => (chebyshev(b.x, b.y, unit.x, unit.y) < chebyshev(a.x, a.y, unit.x, unit.y) ? b : a));
+  const pd = t => chebyshev(t.x, t.y, unit.x, unit.y) + tieBreak(t.x, t.y) * 0.5;
+  const port = harbours.reduce((a, b) => (pd(b) < pd(a) ? b : a));
   return aiStepToward(unit, port, true);
 }
 

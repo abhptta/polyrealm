@@ -143,7 +143,7 @@ button { font: inherit; color: inherit; }
 }
 
 /* ---------- Full-screen overlays ---------- */
-#launcher-screen, #setup-screen, #gameover-screen, #error-screen, #research-screen, #menu-screen, #codex-screen, #settings-screen, #handoff-screen, #realm-list-screen {
+#launcher-screen, #setup-screen, #gameover-screen, #error-screen, #research-screen, #menu-screen, #codex-screen, #settings-screen, #handoff-screen, #realm-list-screen, #ach-screen {
   position: fixed;
   inset: 0;
   display: none;
@@ -274,7 +274,8 @@ button { font: inherit; color: inherit; }
 #error-screen { z-index: 200; background: rgba(6, 8, 13, 0.92); }
 #error-screen .btn { width: 100%; }
 .error-detail { font: var(--fs-xs)/1.4 ui-monospace, Menlo, monospace; color: var(--text-3, #64748b); word-break: break-word; }
-#codex-screen { z-index: 96; background: rgba(6, 8, 13, 0.86); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+#ach-screen { z-index: 110; background: rgba(6, 8, 13, 0.86); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+#codex-screen { z-index: 110; background: rgba(6, 8, 13, 0.86); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .codex-card { max-width: 560px; }
 .codex-card h4 { margin: var(--sp-3) 0 var(--sp-2); font-size: var(--fs-md); color: var(--gold); }
 .codex-row { display: flex; gap: var(--sp-3); align-items: flex-start; padding: var(--sp-2) 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
@@ -311,7 +312,7 @@ button { font: inherit; color: inherit; }
 .tip-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); }
 @keyframes tip-in { from { opacity: 0; transform: translate(-50%, -6px); } }
 @media (prefers-reduced-motion: reduce) { .tip-card { animation: none; } }
-#settings-screen { z-index: 92; background: rgba(6, 8, 13, 0.86); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+#settings-screen { z-index: 108; background: rgba(6, 8, 13, 0.86); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .setting-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) 0; }
 .setting-row div { display: flex; flex-direction: column; gap: 2px; }
 .setting-row small { color: var(--text-2); font-size: var(--fs-xs); }
@@ -319,7 +320,7 @@ button { font: inherit; color: inherit; }
 .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left 0.2s var(--ease); }
 .switch[aria-checked="true"] { background: var(--success); }
 .switch[aria-checked="true"]::after { left: 27px; }
-.launcher-links { display: flex; gap: var(--sp-2); justify-content: center; margin-top: var(--sp-2); }
+.launcher-links { display: flex; flex-wrap: wrap; gap: var(--sp-2); justify-content: center; margin-top: var(--sp-2); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 #menu-screen { z-index: 91; background: rgba(6, 8, 13, 0.82); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .menu-card { max-width: 360px; gap: var(--sp-2); }
@@ -630,3 +631,40 @@ body.tip-open .toast { top: calc(var(--safe-t) + 66px + var(--tip-h, 150px)); }
 /* Premium premade worlds */
 .chip-premium { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #1c1917; font-weight: 700; }
 .map-card.premade .map-icon { background: rgba(251, 191, 36, 0.14); color: var(--gold); }
+
+/* End-of-game details: score breakdown, chart, ranking */
+.gameover-card { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.gameover-details { width: 100%; display: flex; flex-direction: column; gap: var(--sp-3); text-align: left; }
+.go-section { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: var(--sp-2) var(--sp-3); }
+.go-h { font-size: var(--fs-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); margin-bottom: 6px; }
+.bd-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: rgba(255, 255, 255, 0.06); }
+.bd-seg { display: block; height: 100%; }
+.bd-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: var(--fs-xs); color: var(--text-2); }
+.bd-key i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+.go-line { margin-top: 6px; font-size: var(--fs-xs); color: var(--text-2); line-height: 1.5; }
+.go-chart { width: 100%; height: 120px; display: block; }
+.go-rank { margin: 0; padding: 0; list-style: none; counter-reset: r; }
+.go-rank li { counter-increment: r; display: grid; grid-template-columns: 22px 10px 1fr auto auto; align-items: center; gap: 8px; padding: 5px 0; font-size: var(--fs-sm); border-top: 1px solid rgba(255, 255, 255, 0.05); }
+.go-rank li:first-child { border-top: 0; }
+.go-rank li::before { content: counter(r); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.go-rank li i { width: 10px; height: 10px; border-radius: 50%; }
+.go-rank li small { color: var(--text-2); }
+.go-rank li.me { color: var(--gold); font-weight: 700; }
+.menu-goal { font-size: var(--fs-sm); color: var(--text-2); line-height: 1.45; margin: -4px 0 var(--sp-2); }
+
+/* Achievements */
+.ach-list { display: flex; flex-direction: column; gap: var(--sp-2); overflow-y: auto; }
+.ach-row { display: grid; grid-template-columns: 44px 1fr; gap: var(--sp-2); align-items: center; padding: var(--sp-2); border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.03); }
+.ach-row.got { border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.07); }
+.ach-row.locked { opacity: 0.6; }
+.ach-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: rgba(255, 255, 255, 0.06); }
+.ach-row.got .ach-icon { background: linear-gradient(160deg, #fbbf24, #b45309); color: #1c1203; }
+.ach-icon svg { width: 22px; height: 22px; }
+.ach-name { font-weight: 700; }
+.ach-desc { font-size: var(--fs-xs); color: var(--text-2); line-height: 1.4; }
+.ach-date { color: var(--gold); margin-left: 4px; }
+
+/* Daily Realm */
+.btn-daily { border-color: rgba(251, 191, 36, 0.4); }
+.btn-daily > span { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; }
+.btn-daily small { font-size: var(--fs-xs); color: var(--text-3); font-weight: 500; }

@@ -49,6 +49,7 @@ function reviveCity(unit) {
   if (!canReviveCity(unit)) return null;
   const p = state.players[unit.owner];
   p.gold -= CITY_RUIN_COST;
+  statBump(unit.owner, 'revived');
   t.cityRuin = false;
   const name = t.ruinName || `${p.faction.name} Haven`;
   state.cities.push({
@@ -208,6 +209,7 @@ function battlefieldClash(fightTiles) {
   const promoted = [];
   state.units.forEach(u => { if (mud.some(t => t.x === u.x && t.y === u.y) && promoteVeteran(u, ' on the battlefield', promoted.length)) promoted.push(u); });
   const mine = promoted.filter(u => u.owner === me()).length, theirs = promoted.length - mine;
+  if (mine >= 3) unlockAchievement('mud');
   if (mine || (theirs && promoted.some(u => canSee(me(), u.x, u.y)))) {
     showToast(mine ? `Battlefield! ${mine === 1 ? 'Your unit is' : `${mine} of your units are`} now Veteran${mine === 1 ? '' : 's'}${theirs ? ` (and ${theirs} of the enemy)` : ''}` : `Battlefield: ${theirs} enemy unit${theirs === 1 ? '' : 's'} became Veteran${theirs === 1 ? '' : 's'}`, 'star');
   }

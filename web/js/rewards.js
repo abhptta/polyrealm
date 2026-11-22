@@ -69,15 +69,19 @@ function revealAround(cx, cy, r) {
 
 // ---- Score (Chronicle mode, also shown at the end of every game) ----
 const CHRONICLE_TURNS = 30;
-const SCORE_BONUS = { easy: 1, normal: 1.25, hard: 1.5 };
+const SCORE_BONUS = { easy: 1, normal: 1.25, hard: 1.5, extreme: 2 };
 
-function realmScore(pid) {
-  const cities = state.cities.filter(c => c.owner === pid);
-  const cityPts = cities.reduce((s, c) => s + 100 + 50 * (c.level - 1), 0);
-  const techPts = state.players[pid].techs.reduce((s, t) => s + (TECHS[t] ? TECHS[t].tier * 40 : 0), 0);
+function realmScoreParts(pid) {
+  const cities = state.cities.filter(c => c.owner === pid).reduce((s, c) => s + 100 + 50 * (c.level - 1), 0);
+  const techs = state.players[pid].techs.reduce((s, t) => s + (TECHS[t] ? TECHS[t].tier * 40 : 0), 0);
   const land = state.map.reduce((s, row) => s + row.filter(t => t.owner === pid).length, 0) * 5;
   const army = state.units.filter(u => u.owner === pid).reduce((s, u) => s + UNIT_TYPES[u.type].cost * 5, 0);
-  return cityPts + techPts + land + army;
+  return { cities, techs, land, army };
+}
+
+function realmScore(pid) {
+  const p = realmScoreParts(pid);
+  return p.cities + p.techs + p.land + p.army;
 }
 
 function playerFinalScore() {
@@ -112,6 +116,7 @@ const VETERAN_KILLS = 3;
 const VETERAN_HP = 5;
 
 function creditKill(unit) {
+  if (unit) statBump(unit.owner, 'kills');
   if (!unit || !state.units.includes(unit)) return;
   unit.kills = (unit.kills || 0) + 1;
   if (unit.veteran || unit.kills < VETERAN_KILLS) return;
@@ -123,6 +128,7 @@ function creditKill(unit) {
 function promoteVeteran(unit, why = '', order = 0) {
   if (unit.veteran) return false;
   unit.veteran = true;
+  if (why) statBump(unit.owner, 'promoted');
   unit.maxHp += VETERAN_HP;
   unit.hp = unit.maxHp;
   logEvent(unit.owner, 'star', `Your ${unit.name} became a Veteran${why}`, 'good');

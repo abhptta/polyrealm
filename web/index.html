@@ -26,10 +26,12 @@
       <div class="launcher-buttons">
         <button class="btn btn-primary" id="btn-continue" style="display:none"><i data-icon="play"></i>Continue</button>
         <button class="btn" id="btn-open-launcher">Open</button>
+        <button class="btn btn-daily" id="btn-daily"><i data-icon="map"></i><span>Daily Realm<small id="daily-sub"></small></span></button>
       </div>
       <div class="launcher-links">
         <button class="btn btn-ghost btn-small" id="btn-launcher-codex"><i data-icon="codex"></i>How to play</button>
         <button class="btn btn-ghost btn-small" id="btn-launcher-settings"><i data-icon="settings"></i>Settings</button>
+        <button class="btn btn-ghost btn-small" id="btn-launcher-ach"><i data-icon="trophy"></i>Achievements</button>
       </div>
     </div>
   </div>
@@ -155,9 +157,11 @@
   <div id="menu-screen" role="dialog" aria-modal="true" aria-labelledby="menu-title">
     <div class="setup-container menu-card">
       <div class="setup-title"><span id="menu-title">Menu</span><span class="chip" id="menu-difficulty"></span></div>
+      <div class="menu-goal" id="menu-goal"></div>
       <button class="btn btn-primary" id="btn-menu-resume"><i data-icon="play"></i>Resume</button>
       <button class="btn" id="btn-realm-list"><i data-icon="menu"></i>Units and cities list</button>
       <button class="btn" id="btn-menu-codex"><i data-icon="codex"></i>Codex</button>
+      <button class="btn" id="btn-menu-ach"><i data-icon="trophy"></i>Achievements</button>
       <button class="btn" id="btn-menu-tutorial"><i data-icon="flag"></i>Replay tutorial</button>
       <button class="btn" id="btn-menu-settings"><i data-icon="settings"></i>Settings</button>
       <button class="btn" id="btn-feedback"><i data-icon="feedback"></i>Send feedback</button>
@@ -218,6 +222,14 @@
     </div>
   </div>
 
+  <!-- Achievements -->
+  <div id="ach-screen" role="dialog" aria-modal="true" aria-labelledby="ach-title">
+    <div class="setup-container codex-card">
+      <div class="setup-title"><span id="ach-title">Achievements</span><span class="chip" id="ach-count"></span><button class="icon-btn" id="btn-ach-close" aria-label="Close achievements"><i data-icon="close"></i></button></div>
+      <div id="ach-body" class="ach-list"></div>
+    </div>
+  </div>
+
   <!-- Turn summary -->
   <div class="turn-summary" id="turn-summary" role="status" aria-live="polite" hidden>
     <div class="ts-head"><b id="ts-title">Turn 2</b><button class="icon-btn small" id="btn-ts-close" aria-label="Close summary"><i data-icon="close"></i></button></div>
@@ -255,6 +267,7 @@
       <div class="gameover-title" id="gameover-title">Victory!</div>
       <div class="sel-meta" id="gameover-desc"></div>
       <div class="gameover-stats" id="gameover-stats"></div>
+      <div class="gameover-details" id="gameover-details"></div>
       <button class="btn btn-primary btn-large" id="btn-play-again"><i data-icon="flag"></i>Play Again</button>
       <button class="btn btn-ghost" id="btn-view-map"><i data-icon="map"></i>View Map</button>
     </div>
@@ -285,6 +298,9 @@
   <script src="js/tech.js"></script>
   <script src="js/rewards.js"></script>
   <script src="js/structures.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/achievements.js"></script>
+  <script src="js/daily.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/render.js"></script>
   <script src="js/soldiers.js"></script>

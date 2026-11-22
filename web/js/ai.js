@@ -9,6 +9,7 @@ function endTurn() {
   // Events from this player's own turn were seen live; drop them
   for (let i = turnEvents.length - 1; i >= 0; i--) if (turnEvents[i].pid === cur) turnEvents.splice(i, 1);
   state.players[cur].goldMark = state.players[cur].gold;
+  checkAchievements();
 
   let pid = cur + 1;
   for (;;) {
@@ -49,6 +50,7 @@ function startPlayerTurn() {
 
 // End of a round: next turn number, income for every realm, resting units heal
 function finishRound() {
+  recordScores();
   state.turn += 1;
   checkChronicleEnd();
   state.players.filter(p => p.alive).forEach(p => {
@@ -203,7 +205,7 @@ function runAITurn(pid) {
     // Hard rivals treat the player's things as closer than they are (they hunt you).
     // Goals across the sea count as farther: they need a boat.
     // A ruined city (a ready-made level 3 city) is worth a detour
-    const score = t => dist(t, unit) - (t.prize || 0) - (D.huntHuman && isHuman(t.owner) ? 3 : 0) + (needsSea(unit, t) ? 8 : 0);
+    const score = t => dist(t, unit) - (t.prize || 0) - (D.huntHuman && isHuman(t.owner) ? 3 : 0) + (needsSea(unit, t) ? 8 : 0) + tieBreak(t.x, t.y) * 0.4;
     const goal = targets.reduce((best, t) => (score(t) < score(best) ? t : best));
     if (D.escort && hasSkill(unit, 'siege') && aiEscortedStep(unit, goal)) return;
     if (D.gather && !scouts.has(unit) && aiHoldForGroup(unit, goal)) return;
@@ -238,7 +240,8 @@ function aiEscortedStep(unit, goal) {
   const covered = getReachableTiles(unit).filter(t => !isWater(t.x, t.y) && guards.some(g => chebyshev(g.x, g.y, t.x, t.y) === 1));
   const guardedNow = guards.some(g => chebyshev(g.x, g.y, unit.x, unit.y) === 1);
   if (covered.length) {
-    const best = covered.reduce((a, b) => (d(b) < d(a) ? b : a));
+    const dt = t => d(t) + tieBreak(t.x, t.y) * 0.5;
+    const best = covered.reduce((a, b) => (dt(b) < dt(a) ? b : a));
     if (d(best) < d(unit) || !guardedNow) { moveUnit(unit, best.x, best.y); aiAttack(unit); }
     return true;
   }
@@ -277,7 +280,8 @@ function aiStepToward(unit, goal, board = false) {
   const dist = road ? t => road[t.y * N + t.x] : t => chebyshev(t.x, t.y, goal.x, goal.y);
   // Ties go to battlefield mud for a unit not yet a Veteran
   const mud = t => (!unit.veteran && state.map[t.y][t.x].battlefield ? 0.5 : 0);
-  const step = options.reduce((best, t) => (dist(t) - mud(t) < dist(best) - mud(best) ? t : best));
+  const key = t => dist(t) - mud(t) + tieBreak(t.x, t.y) * 0.2;
+  const step = options.reduce((best, t) => (key(t) < key(best) ? t : best));
   if (dist(step) >= dist(unit)) return false;
   moveUnit(unit, step.x, step.y);
   aiAttack(unit);
@@ -301,7 +305,8 @@ function aiRetreat(unit) {
   const myCities = state.cities.filter(c => c.owner === unit.owner);
   const homeDist = t => myCities.reduce((m, c) => Math.min(m, chebyshev(c.x, c.y, t.x, t.y)), 99);
   const safety = t => (home(t) ? 10 : 0) + Math.min(nearestFoe(t.x, t.y), 5) - homeDist(t) / 2 + (getCityAt(t.x, t.y) && getCityAt(t.x, t.y).owner === unit.owner ? 3 : 0);
-  const best = options.reduce((a, b) => (safety(b) > safety(a) ? b : a));
+  const safe = t => safety(t) - tieBreak(t.x, t.y) * 0.1;
+  const best = options.reduce((a, b) => (safe(b) > safe(a) ? b : a));
   if (safety(best) <= safety(unit)) return false;
   moveUnit(unit, best.x, best.y);
   return true;
@@ -320,7 +325,8 @@ function aiDefend(unit, guarded) {
   guarded.add(city);
   const options = getReachableTiles(unit);
   if (!options.length) return false;
-  const step = options.reduce((a, b) => (chebyshev(b.x, b.y, city.x, city.y) < chebyshev(a.x, a.y, city.x, city.y) ? b : a));
+  const near = t => chebyshev(t.x, t.y, city.x, city.y) + tieBreak(t.x, t.y) * 0.5;
+  const step = options.reduce((a, b) => (near(b) < near(a) ? b : a));
   if (chebyshev(step.x, step.y, city.x, city.y) >= chebyshev(unit.x, unit.y, city.x, city.y)) return false;
   moveUnit(unit, step.x, step.y);
   aiAttack(unit);
@@ -424,7 +430,7 @@ function aiAttack(unit) {
   }
   // Battlefields: a fight on mud promotes everyone on it, so pick fights that promote more of ours
   const base = value;
-  value = t => base(t) + 6 * battlefieldStake(unit.owner, [unit, t]);
+  value = t => base(t) + 6 * battlefieldStake(unit.owner, [unit, t]) - tieBreak(t.x, t.y) * 0.01;
   const best = targets.reduce((a, b) => (value(b) > value(a) ? b : a));
   if (value(best) === -Infinity) return false;
   attackTile(unit, best.x, best.y);
@@ -451,6 +457,7 @@ function eliminateRealms() {
   state.players.forEach(p => {
     if (p.alive && !state.cities.some(c => c.owner === p.id)) {
       p.alive = false;
+      if (state.stats && state.stats.out[p.id] == null) state.stats.out[p.id] = state.turn;
       state.units = state.units.filter(u => u.owner !== p.id);
       if (p.id !== me()) showToast(`${p.faction.name} has been eliminated!`, 'skull');
       state.players.forEach(h => { if (h !== p && h.alive) logEvent(h.id, 'skull', `${p.faction.name} has been eliminated`, 'good'); });

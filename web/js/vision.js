@@ -64,6 +64,10 @@ function aiKnows(pid, x, y) {
 }
 // Nearest land this realm has never seen (null when all of it is known). Tiles
 // near a spot another scout already claimed this turn are skipped, so scouts fan out.
+// Ties between equally good tiles are broken by a per-game, per-turn hash of
+// the tile, never by board scan order (which made the AI favour the north-west)
+const tieBreak = (x, y) => pseudoNoise(x, y, (state.tieSalt || 0) + (state.turn || 0) * 7.31);
+
 function aiFrontier(pid, from, claimed = []) {
   const seen = aiSeenMap(pid), N = state.gridSize;
   let best = null, bestD = Infinity;
@@ -72,7 +76,7 @@ function aiFrontier(pid, from, claimed = []) {
     const x = i % N, y = (i / N) | 0;
     if (state.map[y][x].terrain === TERRAIN.WATER) continue;
     if (claimed.some(c => chebyshev(c.x, c.y, x, y) < 6)) continue;
-    const d = chebyshev(x, y, from.x, from.y);
+    const d = chebyshev(x, y, from.x, from.y) + tieBreak(x, y) * 0.5;
     if (d < bestD) { bestD = d; best = { x, y }; }
   }
   return best || (claimed.length ? aiFrontier(pid, from) : null);

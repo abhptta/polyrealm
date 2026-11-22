@@ -3,6 +3,7 @@
 // ==========================================
 function spawnUnit(ownerId, typeKey, x, y) {
   const spec = UNIT_TYPES[typeKey];
+  statBump(ownerId, 'trained');
   // Gondor bonus: sturdy infantry (+1 DEF on Warriors and Knights)
   const sturdy = state.players[ownerId].faction.id === 'gondor' && (typeKey === 'warrior' || typeKey === 'knight');
   state.units.push({
@@ -98,6 +99,7 @@ function foundCity(unit) {
 
 function captureCity(unit, city) {
   const previous = city.owner;
+  if (previous !== unit.owner) statBump(unit.owner, 'captured');
   city.owner = unit.owner;
   claimTerritory(unit.owner, city.x, city.y);
   animateCapture(city.x, city.y, state.players[unit.owner].faction.color);
@@ -325,7 +327,7 @@ function attackTile(attacker, tx, ty) {
     splash.forEach(u => { u.hp -= Math.max(1, Math.ceil(dmgToDef / 2)); });
     animateFireBreath(attacker, tx, ty, dmgToDef, splash.map(u => ({ x: u.x, y: u.y, dmg: Math.max(1, Math.ceil(dmgToDef / 2)) })));
     const burnt = splash.filter(u => u.hp <= 0);
-    burnt.forEach(() => creditKill(attacker));
+    burnt.forEach(u => { creditKill(attacker); statBump(u.owner, 'lost'); });
     if (burnt.length) {
       state.units = state.units.filter(u => !burnt.includes(u));
       new Set(burnt.map(u => u.owner)).forEach(o => {
@@ -353,6 +355,7 @@ function attackTile(attacker, tx, ty) {
 
   if (defender.hp <= 0) {
     state.units = state.units.filter(u => u.id !== defender.id);
+    statBump(defender.owner, 'lost');
     creditKill(attacker);
     // Melee winners advance, but never between land and water
     if (attacker.range === 1 && isWater(tx, ty) === isWater(attacker.x, attacker.y)) {
@@ -369,6 +372,7 @@ function attackTile(attacker, tx, ty) {
     attacker.hp -= dmgToAtk;
     if (attacker.hp <= 0) {
       state.units = state.units.filter(u => u.id !== attacker.id);
+      statBump(attacker.owner, 'lost');
       creditKill(defender);
       logEvent(defender.owner, 'shield', `Your ${defender.name} held and destroyed an attacking ${attacker.name}`, 'good');
       if (state.selectedUnit === attacker) state.selectedUnit = null;

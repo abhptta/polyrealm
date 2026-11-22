@@ -305,7 +305,7 @@ test('the AI researches up the tree and fields Spartans and Dragons (Hard, seede
     let seed = 777;
     Math.random = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
     const seen = { spartan: 0, dragon: 0, techs: 0 };
-    for (let g = 0; g < 4; g++) {
+    for (let g = 0; g < 8; g++) {
       selectedMapMode = 'sw_mountains'; setupSettings.difficulty = 'hard'; initGame();
       while (!state.gameOver && state.turn < 60) {
         endTurn();
@@ -1301,4 +1301,125 @@ test('battlefields: a fight touching a mud patch makes every unit on that patch 
   assert.equal(r.aiChoseMud, true, JSON.stringify(r));
   assert.ok(r.patches.length >= 2 && r.patches.every(n => n >= 3 && n <= 5 * 2), JSON.stringify(r.patches));
   assert.ok(r.noCity && r.noFarm);
+});
+
+test('AI tie-breaks have no direction: equally near frontier tiles are picked in every quadrant, not the first one scanned', async () => {
+  const r = await world(() => {
+    const q = { nw: 0, ne: 0, sw: 0, se: 0 };
+    for (let s = 0; s < 80; s++) {
+      state.tieSalt = s * 13.7; state.aiSeen = {};
+      const seen = aiSeenMap(1); seen.fill(0);
+      for (let y = 3; y <= 6; y++) for (let x = 3; x <= 6; x++) seen[y * 10 + x] = 1; // a seen 4x4 core
+      const f = aiFrontier(1, { x: 4.5, y: 4.5 });
+      q[(f.y < 4.5 ? 'n' : 's') + (f.x < 4.5 ? 'w' : 'e')]++;
+    }
+    return q;
+  });
+  Object.entries(r).forEach(([k, n]) => assert.ok(n >= 8, `${k}: ${JSON.stringify(r)}`));
+});
+
+test('end-of-game stats: kills, losses and score history are tracked, saved and shown with a breakdown, a chart and the ranking; the goal is stated', async () => {
+  const r = await world(() => {
+    selectedMapMode = 'continental'; Object.assign(setupSettings, { opponents: 3, size: 's', difficulty: 'normal', mode: 'domination' });
+    initGame(); showScreen(null);
+    const goal = goalText();
+    const trained0 = state.stats.players[0].trained;
+    for (let i = 0; i < 6 && !state.gameOver; i++) endTurn();
+    // A fight we win
+    const c = state.cities[0];
+    state.units = state.units.filter(u => chebyshev(u.x, u.y, c.x, c.y) > 3);
+    const t1 = state.map[c.y][c.x + 1], t2 = state.map[c.y][c.x + 2]; [t1, t2].forEach(t => { t.terrain = TERRAIN.PLAINS; t.battlefield = false; });
+    spawnUnit(0, 'knight', c.x + 1, c.y); spawnUnit(1, 'warrior', c.x + 2, c.y); getUnitAt(c.x + 2, c.y).hp = 1;
+    attackTile(getUnitAt(c.x + 1, c.y), c.x + 2, c.y);
+    const kills = state.stats.players[0].kills, lost1 = state.stats.players[1].lost, rows = state.stats.history.length;
+    state.players[0].startBonus = true;
+    saveGame(); loadGame();
+    const kept = state.stats.players[0].kills === kills && state.stats.history.length === rows && state.players[0].startBonus === true;
+    state.gameOver = 'victory'; showGameOver();
+    const box = document.getElementById('gameover-details');
+    return { goal, trained0, kills, lost1, rows, kept, lines: box.querySelectorAll('polyline').length, ranks: box.querySelectorAll('.go-rank li').length, me: !!box.querySelector('.go-rank li.me'), segs: box.querySelectorAll('.bd-seg').length, text: box.textContent, players: state.players.length,
+      extreme: SCORE_BONUS.extreme > SCORE_BONUS.hard };
+  });
+  assert.match(r.goal, /Conquest: take every rival city\. 3 rival realms left/);
+  assert.equal(r.trained0, 0, 'starting units are not counted as trained');
+  assert.ok(r.kills >= 1 && r.lost1 >= 1 && r.rows >= 5, JSON.stringify(r));
+  assert.ok(r.kept, 'stats survive save and load');
+  assert.equal(r.lines, r.players); assert.equal(r.ranks, r.players); assert.ok(r.me); assert.equal(r.segs, 4);
+  assert.match(r.text, /enemies defeated/);
+  assert.ok(r.extreme);
+});
+
+test('achievements unlock once in solo games, persist locally, skip pass-and-play and simulations, and list on their own screen', async () => {
+  const r = await world(() => {
+    localStorage.removeItem(APP_CONFIG.SAVE_KEY + '.achievements');
+    selectedMapMode = 'continental'; Object.assign(setupSettings, { opponents: 2, size: 's', difficulty: 'hard', mode: 'domination' });
+    initGame(); showScreen(null);
+    const c = state.cities.find(x => x.owner === 0);
+    spawnUnit(0, 'dragon', c.x, c.y);
+    const first = checkAchievements(), again = checkAchievements();
+    state.simulation = true; state.units.find(u => u.owner === 0).veteran = true;
+    const sim = checkAchievements(); state.simulation = false;
+    state.gameOver = 'victory'; state.turn = 12; showGameOver();
+    const got = achievementsUnlocked();
+    openAchievements();
+    const rows = document.querySelectorAll('#ach-body .ach-row').length, gotRows = document.querySelectorAll('#ach-body .ach-row.got').length;
+    const count = document.getElementById('ach-count').textContent;
+    // Pass-and-play never unlocks
+    localStorage.removeItem(APP_CONFIG.SAVE_KEY + '.achievements');
+    Object.assign(setupSettings, { humans: 2 });
+    initGame(); showScreen(null);
+    const hs = checkAchievements(), hsDirect = unlockAchievement('dragon');
+    Object.assign(setupSettings, { humans: 1 });
+    return { first, again, sim, got, rows, gotRows, count, hs, hsDirect, total: ACHIEVEMENTS.length, ids: new Set(ACHIEVEMENTS.map(a => a.id)).size };
+  });
+  assert.ok(r.first.includes('dragon'), JSON.stringify(r.first));
+  assert.deepEqual(r.again, [], 'each unlocks once');
+  assert.deepEqual(r.sim, [], 'simulations never unlock');
+  for (const id of ['dragon', 'conqueror', 'swift', 'hard', 'veteran']) assert.ok(r.got[id], id);
+  assert.ok(!r.got.extreme && !r.got.chronicler);
+  assert.equal(r.rows, r.total); assert.equal(r.ids, r.total); assert.equal(r.gotRows, Object.keys(r.got).length);
+  assert.equal(r.count, `${r.gotRows} / ${r.total}`);
+  assert.deepEqual(r.hs, []); assert.equal(r.hsDirect, false);
+});
+
+test('Daily Realm: the date fixes the world, realm and start; your own setup and the random source come back; the best score per day is kept', async () => {
+  const r = await world(() => {
+    const random = Math.random;
+    localStorage.removeItem(APP_CONFIG.SAVE_KEY + '.daily');
+    selectedFactionId = 'elves'; selectedMapMode = 'continental'; Object.assign(setupSettings, { opponents: 5, size: 's', difficulty: 'hard', mode: 'domination' });
+    const snap = () => JSON.stringify({ t: state.map.map(row => row.map(t => t.terrain + (t.village ? 'v' : '') + (t.resource || '')).join('')), c: state.cities.map(c => [c.x, c.y, c.owner]), f: state.players.map(p => p.faction.id) });
+    startDaily('2026-11-22'); const a = snap(), s1 = { ...state.settings }, mapA = state.mapMode, me = state.players[0].faction.id;
+    startDaily('2026-11-22'); const b = snap();
+    const restored = selectedFactionId === 'elves' && selectedMapMode === 'continental' && setupSettings.opponents === 5 && setupSettings.difficulty === 'hard' && Math.random === random;
+    saveGame(); loadGame(); const kept = state.settings.daily === '2026-11-22';
+    const days = Array.from({ length: 14 }, (_, i) => dailySetup(`2026-12-${String(i + 1).padStart(2, '0')}`));
+    const r1 = recordDaily('2026-11-22', 900), r2 = recordDaily('2026-11-22', 400), r3 = recordDaily('2026-11-22', 1200);
+    showScreen(null); state.gameOver = 'victory'; showGameOver();
+    const goStat = document.getElementById('gameover-stats').textContent, desc = document.getElementById('gameover-desc').textContent;
+    return { same: a === b, s1, mapA, me, setup: dailySetup('2026-11-22'), restored, kept, maps: new Set(days.map(d => d.map)).size, factions: new Set(days.map(d => d.faction)).size, r1, r2, r3, best: dailyBest('2026-11-22'), goStat, desc, label: dailyLabel('2026-11-22'), key: dailyKey(new Date(2026, 0, 5)) };
+  });
+  assert.ok(r.same, 'the same day gives the same world');
+  assert.equal(r.mapA, r.setup.map); assert.equal(r.me, r.setup.faction);
+  assert.equal(r.s1.opponents, 3); assert.equal(r.s1.difficulty, 'normal'); assert.equal(r.s1.mode, 'chronicle'); assert.equal(r.s1.daily, '2026-11-22');
+  assert.ok(r.restored, 'the player\'s own setup and Math.random are restored');
+  assert.ok(r.kept, 'the daily tag survives save and load');
+  assert.ok(r.maps >= 4 && r.factions >= 5, JSON.stringify(r));
+  assert.deepEqual([r.r1, r.r2, r.r3], [900, 900, 1200]);
+  assert.ok(r.best >= 1200);
+  assert.match(r.goStat, /Daily 2026-11-22 · best/); assert.match(r.desc, /Daily Realm: .+ · /);
+  assert.equal(r.key, '2026-01-05');
+});
+
+test('launcher links open on top of the launcher: How to play, Settings and Achievements are visible, not hidden behind it', async () => {
+  const r = await world(() => {
+    showScreen('launcher-screen');
+    return [['btn-launcher-codex', 'codex-screen'], ['btn-launcher-settings', 'settings-screen'], ['btn-launcher-ach', 'ach-screen']].map(([btn, screen]) => {
+      document.getElementById(btn).click();
+      const top = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+      const ok = !!top && !!top.closest('#' + screen);
+      document.getElementById(screen).style.display = 'none';
+      return [btn, ok];
+    });
+  });
+  for (const [btn, ok] of r) assert.ok(ok, btn + ' opens behind the launcher');
 });

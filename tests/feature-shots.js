@@ -208,6 +208,55 @@ const seed = () => { let s = 4242; Math.random = () => ((s = (s * 1664525 + 1013
   await p4.screenshot({ path: path.join(OUT, 'battlefield-veterans.png') });
   await ctx4.close();
 
+  // End-of-game screen: score breakdown, chart and ranking after a played game
+  const ctx5 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, reducedMotion: 'reduce' });
+  const p5 = await ctx5.newPage();
+  p5.on('pageerror', e => errors.push(e.message));
+  await p5.addInitScript(seed);
+  await p5.goto(URL);
+  await p5.evaluate(() => {
+    localStorage.clear(); prefs.tutorialDone = true; prefs.tips = false;
+    selectedMapMode = 'continental'; Object.assign(setupSettings, { opponents: 4, size: 'm', difficulty: 'normal', mode: 'domination' });
+    initGame(); showScreen(null);
+    state.simulation = true; state.players[0].ai = 'hard'; // the AI plays our realm too, for 30 rounds
+    for (let i = 0; i < 30 && state.players.filter(p => p.alive).length > 1; i++) {
+      state.players.forEach(p => { if (p.alive) runAITurn(p.id); }); eliminateRealms(); finishRound();
+    }
+    delete state.players[0].ai; state.simulation = false;
+    state.gameOver = 'victory'; showGameOver();
+  });
+  await p5.waitForTimeout(400);
+  await p5.screenshot({ path: path.join(OUT, 'gameover-stats.png') });
+  await p5.evaluate(() => { document.querySelector('.gameover-card').scrollTop = 400; });
+  await p5.waitForTimeout(200);
+  await p5.screenshot({ path: path.join(OUT, 'gameover-ranking.png') });
+  await ctx5.close();
+
+  // Launcher with the Daily Realm, the achievements screen, and today's daily world
+  const ctx6 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, reducedMotion: 'reduce' });
+  const p6 = await ctx6.newPage();
+  p6.on('pageerror', e => errors.push(e.message));
+  await p6.addInitScript(seed);
+  await p6.addInitScript(() => {
+    localStorage.setItem('polyrealm.prefs', JSON.stringify({ tutorialDone: true, tips: false }));
+  });
+  await p6.goto(URL);
+  await p6.waitForTimeout(1200);
+  await p6.evaluate(() => {
+    localStorage.setItem(APP_CONFIG.SAVE_KEY + '.achievements', JSON.stringify({ settler: '2026-11-20', reviver: '2026-11-21', veteran: '2026-11-21', mud: '2026-11-22', dragon: '2026-11-22', conqueror: '2026-11-22', hard: '2026-11-22' }));
+    localStorage.setItem(APP_CONFIG.SAVE_KEY + '.daily', JSON.stringify({ [dailyKey()]: 2310 }));
+    refreshLauncher();
+  });
+  await p6.waitForTimeout(300);
+  await p6.screenshot({ path: path.join(OUT, 'launcher-daily.png') });
+  await p6.evaluate(() => openAchievements());
+  await p6.waitForTimeout(300);
+  await p6.screenshot({ path: path.join(OUT, 'achievements.png') });
+  await p6.evaluate(() => { document.getElementById('ach-screen').style.display = 'none'; prefs.tutorialDone = true; prefs.tips = false; document.getElementById('btn-daily').click(); });
+  await p6.waitForTimeout(700);
+  await p6.screenshot({ path: path.join(OUT, 'daily-start.png') });
+  await ctx6.close();
+
   await browser.close();
   if (errors.length) { console.error('console errors:', errors); process.exit(1); }
   console.log('wrote', fs.readdirSync(OUT).map(f => 'tests/screenshots/features/' + f).join('\n'));

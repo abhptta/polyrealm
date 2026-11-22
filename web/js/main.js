@@ -17,7 +17,18 @@ function refreshLauncher() {
   $('btn-open-launcher').classList.toggle('btn-primary', !info); // the main action is the blue one
   $('launcher-status').textContent = info ? `Saved: ${info.faction}, turn ${info.turn}`
     : (saveProblem ? 'Your saved game was damaged and could not be loaded. Start a new campaign.' : 'New campaign');
+  const best = dailyBest();
+  $('daily-sub').textContent = `${dailyLabel()} · ${best ? `best ${best}` : 'not played today'}`;
 }
+
+$('btn-daily').onclick = () => {
+  const inProgress = state.map.length && !state.gameOver;
+  if (inProgress && !confirm("Start today's Daily Realm? Your current game will be replaced.")) return;
+  startDaily();
+  showScreen(null);
+  saveGame();
+  showToast(`Daily Realm, ${dailyKey()}: ${dailyLabel()}. Same world for everyone today. Best score after ${CHRONICLE_TURNS} turns.`, 'map');
+};
 
 $('btn-continue').onclick = () => {
   if (loadGame()) { showScreen(null); if (state.handoff) showHandoff(); }
@@ -32,6 +43,7 @@ $('btn-open-launcher').onclick = () => {
 // In-game menu sheet; New campaign goes to setup with a way back, so the game is never lost by accident
 $('btn-menu').onclick = () => {
   $('menu-difficulty').textContent = DIFFICULTY[state.settings.difficulty] ? DIFFICULTY[state.settings.difficulty].label : '';
+  $('menu-goal').textContent = state.map.length ? goalText() : '';
   $('menu-screen').style.display = 'flex';
 };
 const closeMenu = () => { $('menu-screen').style.display = 'none'; };
@@ -42,6 +54,8 @@ $('btn-menu-new').onclick = () => {
   showScreen('setup-screen');
 };
 $('btn-menu-codex').onclick = () => { closeMenu(); openCodex(); };
+$('btn-menu-ach').onclick = () => { closeMenu(); openAchievements(); };
+$('btn-launcher-ach').onclick = openAchievements;
 $('btn-realm-list').addEventListener('click', closeMenu);
 $('btn-launcher-codex').onclick = openCodex;
 $('btn-launcher-settings').onclick = openSettings;
@@ -81,6 +95,7 @@ function showGameOver() {
   const stat = (name, label, value) => `<div class="go-stat">${icon(name)}<b>${value}</b><small>${label}</small></div>`;
   const score = hotseat() ? realmScore(hero.id) : playerFinalScore();
   const best = hotseat() ? score : recordBestScore(score); // best score is for solo games
+  const daily = state.settings.daily && !hotseat() ? recordDaily(state.settings.daily, score) : 0;
   if (state.settings.mode === 'chronicle') {
     $('gameover-title').textContent = won ? 'Chronicle won' : (hero.alive ? 'Chronicle complete' : 'Defeat');
     if (hero.alive) $('gameover-desc').textContent = won ? `${hero.faction.name} leads the realms after ${CHRONICLE_TURNS} turns.` : `Another realm outscored ${hero.faction.name}. Try again!`;
@@ -88,7 +103,10 @@ function showGameOver() {
   $('gameover-stats').innerHTML =
     stat('turn', 'Turns', state.turn) +
     stat('castle', 'Cities', state.cities.filter(c => c.owner === hero.id).length) +
-    stat('star', `Score · best ${best}`, score);
+    stat('star', daily ? `Daily ${state.settings.daily} · best ${daily}` : `Score · best ${best}`, score);
+  if (daily) $('gameover-desc').textContent += ` Daily Realm: ${dailyLabel(state.settings.daily)}. Come back tomorrow for a new world.`;
+  renderEndStats(hero.id);
+  checkAchievements(true);
   showScreen('gameover-screen');
 }
 
