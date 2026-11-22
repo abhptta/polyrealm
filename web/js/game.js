@@ -212,6 +212,7 @@ function getReachableTiles(unit) {
           if (!inBounds(nx, ny) || seen.has(key)) continue;
           seen.add(key);
           const occupied = getUnitAt(nx, ny);
+          if (state.map[ny][nx].ridge) continue; // impassable ridge (Great Wall): not even flyers cross
           if (flies) {
             // Flyers cross water, mountains and other units; they just can't land on a unit
             if (!occupied) result.push({ x: nx, y: ny });
@@ -383,7 +384,7 @@ function attackTile(attacker, tx, ty) {
 
 // What can be harvested on a tile (null if nothing). Shared by player and AI.
 function harvestOption(t, pid) {
-  if (getCityAt(t.x, t.y) || t.hasVillage || t.ruins) return null;
+  if (getCityAt(t.x, t.y) || t.hasVillage || t.ruins || t.cityRuin || t.ridge) return null;
   const option = harvestKind(t);
   if (!option || !hasTech(pid, option.tech)) return null;
   // Indian Empire: fertile lands, every harvest 1 gold cheaper
@@ -392,7 +393,7 @@ function harvestOption(t, pid) {
 
 // What the tile offers regardless of research (null if nothing)
 function harvestKind(t) {
-  if (getCityAt(t.x, t.y) || t.hasVillage || t.ruins) return null;
+  if (getCityAt(t.x, t.y) || t.hasVillage || t.ruins || t.cityRuin || t.ridge) return null;
   if (t.terrain === TERRAIN.WATER) {
     if (t.fish) return { cost: 2, pop: 1, icon: 'fish', label: 'Catch Fish', done: 'Fish caught!', tech: 'seafaring' };
     if (!t.harbour) return { cost: 5, pop: 1, icon: 'anchor', label: 'Build Harbour', done: 'Harbour built! Land units can board boats here.', tech: 'seafaring', harbour: true };

@@ -130,6 +130,19 @@ const seed = () => { let s = 4242; Math.random = () => ((s = (s * 1664525 + 1013
   await p3.evaluate(() => { document.getElementById('toast').style.opacity = '0'; });
   await p3.waitForTimeout(400);
   await p3.screenshot({ path: path.join(OUT, 'premade-crown.png') });
+  await p3.evaluate(() => {
+    selectedMapMode = 'greatwall'; initGame(); showScreen(null);
+    state.map.flat().forEach(t => { t.explored = true; });
+    const n = state.gridSize; centerCameraOn(n / 2 - 0.5, n / 2 - 0.5); state.camera.zoom = 0.42; requestRender();
+  });
+  await p3.waitForTimeout(900);
+  await p3.evaluate(() => { document.getElementById('toast').style.opacity = '0'; });
+  await p3.waitForTimeout(400);
+  await p3.screenshot({ path: path.join(OUT, 'premade-greatwall.png') });
+  // The pass up close
+  await p3.evaluate(() => { const n = state.gridSize; state.camera.zoom = 1.3; centerCameraOn(n / 2 - 0.5, 11); requestRender(); });
+  await p3.waitForTimeout(500);
+  await p3.screenshot({ path: path.join(OUT, 'greatwall-pass.png') });
 
   // Structures: a ruined city before and after its revival (phone, motion allowed)
   const ctx4 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });

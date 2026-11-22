@@ -3,7 +3,7 @@
 
 // Premium premade worlds: fixed, hand-designed boards.
 // Legend: . plains  f forest  m mountain  g gold mountain  ~ water  F fish
-//         v village  r ancient ruins  c ruined city  1-6 capital sites (plains)
+//         v village  r ancient ruins  c ruined city  W impassable ridge  1-6 capital sites (plains)
 // Sites are ordered so that the first two face each other, then the next two;
 // a game with k realms uses sites 1..k.
 const PREMADE_MAPS = {
@@ -132,6 +132,37 @@ const PREMADE_MAPS = {
       'ff........gm....fffff...',
       '..........mg....f.....ff'
     ]
+  },
+  greatwall: {
+    name: 'Great Wall',
+    icon: 'mountain',
+    desc: 'A colossal mountain wall splits the world in two, three realms a side. One thin pass is the only road across: no sea route, and even dragons cannot fly the peaks.',
+    rows: [
+      '..f...f..mWWWWm..f...f..',
+      '.f..v....mWWWWm....v..f.',
+      'f.......f.WWWW.f.......f',
+      '...f.....mWWWWm.....f...',
+      '.f.1...f..WWWW..f...2.f.',
+      '.....f...mWWWWm...f.....',
+      'f.v...g..mWWWWm..g...v.f',
+      '..f..mm...WWWW...mm..f..',
+      '.f...r..f.WWWW.f..r...f.',
+      'f......c.mWWWWm.c......f',
+      '..f.f....mWWWWm....f.f..',
+      '.v....5..........6....v.',
+      'f...f....mWWWWm....f...f',
+      '..~~F..f.mWWWWm.f..F~~..',
+      '.~F~~.....WWWW.....~~F~.',
+      '..~~..v..mWWWWm..v..~~..',
+      'f.....f...WWWW...f.....f',
+      '.f..r..mg.WWWW.gm..r..f.',
+      '...f...m..WWWW..m...f...',
+      'f..3.....mWWWWm.....4..f',
+      '.f....f...WWWW...f....f.',
+      '..v..f..v.WWWW.v..f..v..',
+      'f...f....mWWWWm....f...f',
+      '.f....f..mWWWWm..f....f.'
+    ]
   }
 };
 
@@ -146,7 +177,8 @@ function applyPremadeMap(key) {
   const tmpl = PREMADE_MAPS[key];
   state.map = tmpl.rows.map((line, y) => [...line].map((ch, x) => ({
     x, y,
-    terrain: ch === '~' || ch === 'F' ? TERRAIN.WATER : ch === 'f' ? TERRAIN.FOREST : ch === 'm' || ch === 'g' ? TERRAIN.MOUNTAIN : TERRAIN.PLAINS,
+    terrain: ch === '~' || ch === 'F' ? TERRAIN.WATER : ch === 'f' ? TERRAIN.FOREST : ch === 'm' || ch === 'g' || ch === 'W' ? TERRAIN.MOUNTAIN : TERRAIN.PLAINS,
+    ridge: ch === 'W' || undefined,
     hasGold: ch === 'g',
     hasVillage: ch === 'v',
     fish: ch === 'F' || undefined,

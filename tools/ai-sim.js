@@ -17,7 +17,8 @@ const EXPERIMENTS = process.env.AI_SIM_SEATS ? [{ name: 'Custom', seats: process
   { name: 'Easy vs Normal vs Hard', seats: ['easy', 'normal', 'hard', 'normal'] },
   { name: 'Shattered Isles: Normal vs Hard at sea', seats: ['normal', 'hard', 'normal', 'hard'], maps: ['archipelago'] },
   { name: 'All ten realms, Normal AI, random maps', seats: ['normal', 'normal', 'normal', 'normal'], maps: ['sw_mountains', 'continental', 'archipelago'], realms: true },
-  { name: 'Premium premade worlds, all realms, Normal AI', seats: ['normal', 'normal', 'normal', 'normal'], maps: ['crown', 'rivers', 'inland', 'frontier'], realms: true }
+  { name: 'Premium premade worlds, all realms, Normal AI', seats: ['normal', 'normal', 'normal', 'normal'], maps: ['crown', 'rivers', 'inland', 'frontier'], realms: true },
+  { name: 'Great Wall, six realms, Normal AI', seats: ['normal', 'normal', 'normal', 'normal', 'normal', 'normal'], maps: ['greatwall'], realms: true }
 ];
 
 async function run() {
@@ -41,6 +42,7 @@ async function run() {
       let turnsTotal = 0;
       const realms = {}, units = {};
       const unitRow = t => (units[t] = units[t] || { trained: 0, kills: 0, lost: 0 });
+      const wall = { games: 0, across: 0, crossers: 0 };
       const naval = { harbours: 0, boardings: 0, warships: 0, landings: 0, returns: 0, atSea: 0, seafaring: 0 };
       for (let g = 0; g < GAMES; g++) {
         let seed = 1000 + g * 7919;
@@ -48,7 +50,7 @@ async function run() {
         const maps = exp.maps || ['sw_mountains', 'continental'];
         selectedMapMode = maps[g % maps.length];
         selectedFactionId = FACTIONS[g % FACTIONS.length].id;
-        Object.assign(setupSettings, { difficulty: 'normal', mode: 'domination', opponents: 3, size: 'm', humans: 1 });
+        Object.assign(setupSettings, { difficulty: 'normal', mode: 'domination', opponents: exp.seats.length - 1, size: 'm', humans: 1 });
         initGame();
         state.simulation = true;
         const level = pid => exp.seats[(pid + g) % exp.seats.length];
@@ -63,6 +65,7 @@ async function run() {
         window.embark = u => { naval.boardings++; u.simFrom = shore(u); em(u); };
         window.disembark = u => { if (landmass(u.x, u.y) !== u.simFrom) naval.landings++; else naval.returns++; de(u); };
         state.units.forEach(u => { spawned[u.owner] = (spawned[u.owner] || 0) + 1; typeSpawned[u.type] = (typeSpawned[u.type] || 0) + 1; unitRow(u.type).trained++; });
+        const side = {}; state.cities.forEach(c => { side[c.owner] = c.x < state.gridSize / 2; });
         let t = 0;
         for (; t < TURNS; t++) {
           state.players.forEach(p => { if (p.alive) runAITurn(p.id); });
@@ -75,6 +78,12 @@ async function run() {
         naval.atSea += state.units.filter(u => u.land).length;
         naval.seafaring += state.players.filter(p => p.techs.includes('seafaring')).length;
         turnsTotal += t;
+        if (mapHasRidge()) {
+          // Cities and units a realm holds on the far side of the wall at the end
+          wall.games++;
+          wall.across += state.cities.filter(c => (c.x < state.gridSize / 2) !== side[c.owner]).length;
+          wall.crossers += state.units.filter(u => (u.x < state.gridSize / 2) !== side[u.owner]).length;
+        }
         const alive = state.players.filter(p => p.alive);
         const winner = alive.length === 1 ? alive[0] : alive.reduce((a, b) => (realmScore(b.id) > realmScore(a.id) ? b : a));
         Object.keys(typeSpawned).forEach(t => { unitRow(t).lost += typeSpawned[t] - state.units.filter(u => u.type === t).length; });
@@ -93,7 +102,7 @@ async function run() {
           s.techs += p.techs.length;
         });
       }
-      return { name: exp.name, games: GAMES, avgTurns: +(turnsTotal / GAMES).toFixed(1), stats, naval, realms, units, seatsPerGame: exp.seats.length };
+      return { name: exp.name, games: GAMES, avgTurns: +(turnsTotal / GAMES).toFixed(1), stats, naval, wall, realms, units, seatsPerGame: exp.seats.length };
     }, [exp, GAMES, TURNS]);
     results.push(r);
     console.log(`\n${r.name}  (${r.games} games, ${TURNS}-turn limit, avg ${r.avgTurns} turns)`);
@@ -114,6 +123,7 @@ async function run() {
     }
     console.log('units: ' + Object.entries(r.units).sort((a, b) => b[1].trained - a[1].trained).map(([t, u]) => `${t} ${(u.trained / r.games).toFixed(1)}/game K/L ${(u.kills / Math.max(1, u.lost)).toFixed(2)}`).join(', '));
     console.log('first trained: ' + ['dragon', 'spartan', 'knight', 'berserker'].filter(t => r.units[t] && r.units[t].firstGames).map(t => { const u = r.units[t]; return `${t} turn ${(u.firstSum / u.firstGames).toFixed(1)} (in ${Math.round(100 * u.firstGames / r.games)}% of games, by turn 20 in ${Math.round(100 * (u.byTurn20 || 0) / r.games)}%)`; }).join(', '));
+    if (r.wall.games) console.log(`great wall per game: cities held across the wall ${(r.wall.across / r.wall.games).toFixed(1)}, units across ${(r.wall.crossers / r.wall.games).toFixed(1)}`);
     console.log(`naval per game: realms with Seafaring ${g(r.naval.seafaring)}, harbours ${g(r.naval.harbours)}, boardings ${g(r.naval.boardings)}, landings abroad ${g(r.naval.landings)}, back home ${g(r.naval.returns)}, still at sea ${g(r.naval.atSea)}, sunk ${g(r.naval.boardings - r.naval.landings - r.naval.returns - r.naval.atSea)}, warships ${g(r.naval.warships)}`);
   }
   await browser.close();

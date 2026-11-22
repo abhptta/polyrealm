@@ -1028,11 +1028,11 @@ test('premium premade worlds: fixed hand-made boards, six capital sites joined b
   const r = await world(() => {
     return Object.entries(PREMADE_MAPS).map(([key, m]) => {
       const n = m.rows.length;
-      const square = m.rows.every(row => row.length === n) && /^[.fmg~Fvrc1-6]+$/.test(m.rows.join(''));
+      const square = m.rows.every(row => row.length === n) && /^[.fmg~FvrcW1-6]+$/.test(m.rows.join(''));
       const sites = [];
       m.rows.forEach((row, y) => [...row].forEach((ch, x) => { if (/[1-6]/.test(ch)) sites.push({ x, y }); }));
       // Every capital site can walk to every other (fords, passes and shores leave a land route)
-      const land = (x, y) => m.rows[y] && m.rows[y][x] && !'~F'.includes(m.rows[y][x]);
+      const land = (x, y) => m.rows[y] && m.rows[y][x] && !'~FW'.includes(m.rows[y][x]);
       const seen = new Set([sites[0].x + ',' + sites[0].y]);
       const queue = [sites[0]];
       while (queue.length) {
@@ -1063,7 +1063,7 @@ test('premium premade worlds: fixed hand-made boards, six capital sites joined b
       };
     });
   });
-  assert.ok(r.length >= 3 && r.length <= 5, 'three to five premade worlds');
+  assert.ok(r.length >= 3 && r.length <= 6, 'three to six premade worlds');
   r.forEach(m => assert.deepEqual(m, { key: m.key, square: true, sites: 6, joined: true, onSites: true, size: true, villages: true, ruins: true, cityRuins: true, gold: true, dryMordor: true, card: true }));
 });
 
@@ -1127,4 +1127,59 @@ test('ruined cities: placed at start away from capitals; 5 gold revives one as a
   assert.deepEqual(r.revived, { name: 'Emberfall', level: 3, owner: 0, gold: 4, ruinGone: true, done: true, owned: true, rewards: 0 });
   assert.equal(r.aiRevived, true);
   assert.ok(r.ruinCount >= 2 && r.farFromCapitals && r.named, JSON.stringify(r));
+});
+
+test('Great Wall: a ridge splits the board 3 sites a side, one thin pass is the only road, no sea route, no flying over; the AI marches through the pass', async () => {
+  const r = await world(() => {
+    const m = PREMADE_MAPS.greatwall, n = m.rows.length;
+    const sites = [];
+    m.rows.forEach((row, y) => [...row].forEach((ch, x) => { if (/[1-6]/.test(ch)) sites.push({ x, y }); }));
+    const west = sites.filter(s => s.x < n / 2).length;
+    // Tiles of the pass: open land on the wall's columns
+    const wallCols = [...Array(n).keys()].filter(x => m.rows.filter(row => row[x] === 'W').length >= n - 2);
+    const passTiles = [];
+    m.rows.forEach((row, y) => wallCols.forEach(x => { if (row[x] !== 'W') passTiles.push({ x, y }); }));
+    const passRows = new Set(passTiles.map(p => p.y)).size;
+    // Flood over a predicate from a west site
+    const flood = ok => {
+      const seen = new Set([sites[0].x + ',' + sites[0].y]); const q = [sites[0]];
+      while (q.length) {
+        const { x, y } = q.shift();
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx, ny = y + dy, k = nx + ',' + ny;
+          if (nx >= 0 && ny >= 0 && nx < n && ny < n && !seen.has(k) && ok(nx, ny)) { seen.add(k); q.push({ x: nx, y: ny }); }
+        }
+      }
+      return seen;
+    };
+    const ch = (x, y) => m.rows[y][x];
+    const withPass = flood((x, y) => !'~FW'.includes(ch(x, y)));
+    const noPass = flood((x, y) => !'~FW'.includes(ch(x, y)) && !passTiles.some(p => p.x === x && p.y === y));
+    const eastSites = sites.filter(s => s.x >= n / 2);
+    // Water and land together, minus the ridge: still only joined by the pass (no sea route round the wall)
+    const anyRoute = flood((x, y) => ch(x, y) !== 'W' && !passTiles.some(p => p.x === x && p.y === y));
+
+    selectedMapMode = 'greatwall'; selectedFactionId = 'gondor';
+    Object.assign(setupSettings, { opponents: 5 }); initGame();
+    state.units = [];
+    const ridge = state.map.flat().find(t => t.ridge);
+    // A dragon right next to the ridge cannot land on it or cross it
+    const beside = state.map[ridge.y][ridge.x - 1];
+    beside.terrain = TERRAIN.PLAINS;
+    spawnUnit(0, 'dragon', beside.x, beside.y);
+    const dragonTiles = getReachableTiles(getUnitAt(beside.x, beside.y));
+    const dragonOk = !dragonTiles.some(t => state.map[t.y][t.x].ridge || t.x > wallCols[wallCols.length - 1]);
+    state.units = [];
+    // An AI warrior on the west, its target on the east: it walks through the pass
+    const target = state.cities.find(c => c.x >= n / 2);
+    const start = state.cities.find(c => c.x < n / 2 && c.y < n / 2);
+    spawnUnit(1, 'rider', start.x + 1, start.y);
+    const u = state.units[state.units.length - 1];
+    for (let i = 0; i < 25 && u.x <= wallCols[wallCols.length - 1]; i++) { u.moved = false; u.attacked = false; aiStepToward(u, target); }
+    return { sites: sites.length, west, wallThick: wallCols.length, passRows, joined: eastSites.every(s => withPass.has(s.x + ',' + s.y)),
+      cutByPass: eastSites.every(s => !noPass.has(s.x + ',' + s.y)), noSeaRoute: eastSites.every(s => !anyRoute.has(s.x + ',' + s.y)),
+      dragonOk, crossed: u.x > wallCols[wallCols.length - 1], standsOnRidge: state.map.flat().some(t => t.ridge && getUnitAt(t.x, t.y)) };
+  });
+  assert.deepEqual(r, { sites: 6, west: 3, wallThick: r.wallThick, passRows: 1, joined: true, cutByPass: true, noSeaRoute: true, dragonOk: true, crossed: true, standsOnRidge: false });
+  assert.ok(r.wallThick >= 4, 'a thick wall');
 });

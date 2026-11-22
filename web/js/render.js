@@ -239,7 +239,7 @@ function drawTerrain(x, y, tile, px, cy) {
     drawTree(px + 9, cy + 1, 0.9);
     if (v % 2) drawTree(px, cy + 6, 0.8);
   } else if (tile.terrain === TERRAIN.MOUNTAIN) {
-    drawMountainPeak(px, cy, tile.hasGold, v);
+    if (tile.ridge) drawRidge(px, cy, v); else drawMountainPeak(px, cy, tile.hasGold, v);
   } else if (tile.hasVillage) {
     drawVillage(px, cy);
   } else if (tile.cityRuin) {

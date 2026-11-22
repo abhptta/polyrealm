@@ -13,6 +13,7 @@ const afloat = unit => !!unit.land || hasSkill(unit, 'naval');
 
 // Can this unit stand on (x, y) at all?
 function canStand(unit, x, y) {
+  if (state.map[y][x].ridge) return false; // the Great Wall's peaks: nobody stands there, flyers included
   if (hasSkill(unit, 'fly')) return true;
   if (hasSkill(unit, 'naval')) return isWater(x, y);
   return isWater(x, y) ? !!unit.land || ownHarbour(unit.owner, x, y) : true;

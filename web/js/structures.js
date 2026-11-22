@@ -1,7 +1,7 @@
 'use strict';
-/* exported CITY_RUIN_COST, CITY_RUIN_LEVEL, placeCityRuins, canReviveCity, reviveCity, drawCityRuin */
+/* exported CITY_RUIN_COST, CITY_RUIN_LEVEL, placeCityRuins, canReviveCity, reviveCity, drawCityRuin, landRoute, mapHasRidge, drawRidge */
 // ==========================================
-// 7c. MAP STRUCTURES: ruined cities
+// 7c. MAP STRUCTURES: ruined cities, the Great Wall ridge
 // ==========================================
 // A ruined city is a fallen town left on the map. A unit that starts its turn
 // on one may pay CITY_RUIN_COST gold to raise it again: it becomes a level
@@ -96,4 +96,55 @@ function drawCityRuin(x, y, v) {
   // Weeds
   ctx.strokeStyle = '#4d7c0f'; ctx.lineWidth = 1.2;
   [[-13, 3], [12, 2], [0, 7]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.moveTo(x + dx, y + dy); ctx.lineTo(x + dx - 1.5, y + dy - 4); ctx.moveTo(x + dx, y + dy); ctx.lineTo(x + dx + 1.5, y + dy - 3.5); ctx.stroke(); });
+}
+
+// ---- Impassable ridge (Great Wall map, 'W') ----
+// Ridge tiles are mountains no unit can enter, flyers included, and nothing is
+// harvested there. On a ridge map the AI walks by real road distance (BFS over
+// open land, ignoring units), memoised per goal for the current map and turn.
+let ridgeMemo = null;
+function mapHasRidge() {
+  if (!ridgeMemo || ridgeMemo.map !== state.map) ridgeMemo = { map: state.map, has: state.map.some(row => row.some(t => t.ridge)) };
+  return ridgeMemo.has;
+}
+const landRouteMemo = { key: '', fields: new Map() };
+function landRoute(goal) {
+  const N = state.gridSize, key = state.turn + ':' + N;
+  if (landRouteMemo.key !== key || landRouteMemo.map !== state.map) Object.assign(landRouteMemo, { key, map: state.map, fields: new Map() });
+  const id = goal.y * N + goal.x;
+  if (landRouteMemo.fields.has(id)) return landRouteMemo.fields.get(id);
+  const field = new Float64Array(N * N).fill(1e6);
+  const open = (x, y) => !state.map[y][x].ridge && !isWater(x, y);
+  const queue = [id];
+  field[id] = 0;
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q], x = i % N, y = (i / N) | 0;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy, k = ny * N + nx;
+        if (inBounds(nx, ny) && field[k] === 1e6 && open(nx, ny)) { field[k] = field[i] + 1; queue.push(k); }
+      }
+    }
+  }
+  landRouteMemo.fields.set(id, field);
+  return field;
+}
+
+// Sprite: a towering double crag, darker than an ordinary peak, with a deep
+// snowfield and a scree skirt, so the wall reads as a wall
+function drawRidge(x, y, v) {
+  const peak = (px, h, w, lite, dark) => {
+    ctx.beginPath(); ctx.moveTo(px, y - h); ctx.lineTo(px - w, y + 5); ctx.lineTo(px, y + 9); ctx.closePath(); ctx.fillStyle = lite; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(px, y - h); ctx.lineTo(px + w, y + 5); ctx.lineTo(px, y + 9); ctx.closePath(); ctx.fillStyle = dark; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(px, y - h); ctx.lineTo(px - w * 0.42, y - h + h * 0.42); ctx.lineTo(px - w * 0.12, y - h + h * 0.34);
+    ctx.lineTo(px, y - h + h * 0.46); ctx.lineTo(px + w * 0.15, y - h + h * 0.33); ctx.lineTo(px + w * 0.42, y - h + h * 0.42); ctx.closePath();
+    ctx.fillStyle = '#f1f5f9'; ctx.fill();
+  };
+  ctx.beginPath(); ctx.ellipse(x, y + 4, 24, 8, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(30, 41, 59, 0.35)'; ctx.fill();
+  peak(x - 9 + (v % 2) * 2, 30 + (v % 3) * 2, 14, '#8b93a1', '#4b5260');
+  peak(x + 6, 42 + (v % 2) * 3, 18, '#7d8594', '#3f4654');
+  // Scree at the foot
+  ctx.fillStyle = '#6b7280';
+  [[-14, 6, 2.4], [13, 6, 2.2], [2, 9, 2]].forEach(([dx, dy, r]) => { ctx.beginPath(); ctx.ellipse(x + dx, y + dy, r, r * 0.6, 0, 0, Math.PI * 2); ctx.fill(); });
 }

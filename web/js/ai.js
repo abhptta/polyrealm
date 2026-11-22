@@ -270,7 +270,9 @@ function aiStepToward(unit, goal, board = false) {
   // Land units only board a boat on purpose (aiNavalStep), never by wandering onto a harbour
   const options = getReachableTiles(unit).filter(t => board || afloat(unit) || hasSkill(unit, 'fly') || !isWater(t.x, t.y));
   if (!options.length) return false;
-  const dist = t => chebyshev(t.x, t.y, goal.x, goal.y);
+  // Where an impassable ridge stands, walk the real road (through the pass), not the straight line
+  const road = mapHasRidge() ? landRoute(goal) : null, N = state.gridSize;
+  const dist = road ? t => road[t.y * N + t.x] : t => chebyshev(t.x, t.y, goal.x, goal.y);
   const step = options.reduce((best, t) => (dist(t) < dist(best) ? t : best));
   if (dist(step) >= dist(unit)) return false;
   moveUnit(unit, step.x, step.y);
