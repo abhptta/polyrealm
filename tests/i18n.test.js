@@ -66,7 +66,8 @@ test('no leftover hardcoded UI phrases in game scripts', () => {
     'Research for ', 'Needs ', 'Build a Harbour on water',
     'Under siege: an enemy', 'Capture available next turn',
     'Army at its limit', 'Welcome back — turn',
-    'Trained ', 'Choose a reward'
+    'Trained ', 'Choose a reward',
+    'ready to act', 'gold (now', 'Select a unit or city'
   ];
   const hits = [];
   for (const name of fs.readdirSync(path.join(root, 'web/js'))) {

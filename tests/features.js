@@ -121,11 +121,11 @@ const thawClock = page => page.evaluate(() => { performance.now = window.__realN
     check(await page.isVisible('#realm-list-screen') && !(await page.isVisible('#menu-screen')), 'the units and cities list opens from the menu');
     const list = await page.evaluate(() => [...document.querySelectorAll('#realm-list-body .list-item')].map(b => ({ text: b.innerText, tag: b.tagName })));
     check(list.length >= 3 && list.every(i => i.tag === 'BUTTON'), `every entry is a real button (${list.length} entries)`);
-    check(list.some(i => /Catapult, done/.test(i.text)) && list.some(i => /level \d/.test(i.text)), 'units show their status and cities their level');
+    check(list.some(i => /Catapult, Done/.test(i.text)) && list.some(i => /level \d/.test(i.text)), 'units show their status and cities their level');
     check(await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('list-item')), 'focus moves into the list for VoiceOver');
     await page.screenshot({ path: `${SHOTS}/units-list.png` });
     // Select a ready unit from the list, then move it from the list
-    const ready = page.locator('#realm-list-body .list-item', { hasText: 'ready' }).first();
+    const ready = page.locator('#realm-list-body .list-item', { hasText: 'Ready' }).first();
     await ready.tap();
     check(await page.evaluate(() => state.selectedUnit && state.selectedUnit.owner === 0), 'choosing a unit selects it on the map');
     await page.tap('#btn-menu');

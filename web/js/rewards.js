@@ -121,7 +121,7 @@ function creditKill(unit) {
   unit.kills = (unit.kills || 0) + 1;
   if (unit.veteran || unit.kills < VETERAN_KILLS) return;
   promoteVeteran(unit);
-  if (unit.owner === me()) showToast(t('toast.veteranYou', { name: unit.name, hp: VETERAN_HP }), 'star');
+  if (unit.owner === me()) showToast(t('toast.veteranYou', { name: unitName(unit), hp: VETERAN_HP }), 'star');
 }
 
 // Veteran rank, from 3 kills or from a fight on a battlefield (structures.js)
@@ -131,7 +131,7 @@ function promoteVeteran(unit, why = '', order = 0) {
   if (why) statBump(unit.owner, 'promoted');
   unit.maxHp += VETERAN_HP;
   unit.hp = unit.maxHp;
-  logEvent(unit.owner, 'star', t('event.veteran', { name: unit.name, why }), 'good');
+  logEvent(unit.owner, 'star', t('event.veteran', { name: unitName(unit), why }), 'good');
   if (typeof animatePromotion === 'function') animatePromotion(unit, order);
   return true;
 }
@@ -160,7 +160,7 @@ function exploreRuins(unit) {
   const find = finds[Math.floor(Math.random() * finds.length)];
   let detail = t(RUIN_FINDS[find].key);
   if (find === 'gold') p.gold += 10;
-  if (find === 'tech') { p.techs.push(techs[0]); detail = t('ruin.techNamed', { name: TECHS[techs[0]].name }); }
+  if (find === 'tech') { p.techs.push(techs[0]); detail = t('ruin.techNamed', { name: techName(techs[0]) }); }
   if (find === 'maps') {
     if (isHuman(pid)) {
       if (pid === me()) for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (inBounds(tile.x + dx, tile.y + dy)) state.map[tile.y + dy][tile.x + dx].explored = true;

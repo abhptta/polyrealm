@@ -73,12 +73,15 @@ function showTurnSummary(goldGained) {
   const pid = me();
   const mine = turnEvents.filter(e => e.pid === pid);
   for (let i = turnEvents.length - 1; i >= 0; i--) if (turnEvents[i].pid === pid) turnEvents.splice(i, 1);
-  const items = [{ icon: 'gold', text: `+${goldGained} gold (now ${state.players[pid].gold})`, tone: '' }, ...mine];
+  const items = [{ icon: 'gold', text: t('ts.goldNow', { gained: goldGained, now: state.players[pid].gold }), tone: '' }, ...mine];
   const ready = readyUnits().length;
-  if (ready) items.push({ icon: 'next', text: `${ready} unit${ready > 1 ? 's' : ''} ready to act`, tone: '' });
+  if (ready) items.push({ icon: 'next', text: ready === 1 ? t('ts.readyOne') : t('ts.readyMany', { n: ready }), tone: '' });
   const affordable = Object.keys(TECHS).filter(id => techState(pid, id) === 'available' && techCost(pid, id) <= state.players[pid].gold);
-  if (affordable.length) items.push({ icon: 'research', text: `You can research ${TECHS[affordable[0]].name}${affordable.length > 1 ? ` and ${affordable.length - 1} more` : ''}`, tone: 'good' });
-  document.getElementById('ts-title').textContent = hotseat() ? `Turn ${state.turn} · ${state.players[pid].faction.name}` : `Turn ${state.turn}`;
+  if (affordable.length) {
+    const first = techName(affordable[0]);
+    items.push({ icon: 'research', text: affordable.length > 1 ? t('ts.canResearchMore', { name: first, n: affordable.length - 1 }) : t('ts.canResearch', { name: first }), tone: 'good' });
+  }
+  document.getElementById('ts-title').textContent = hotseat() ? t('ts.turnHotseat', { n: state.turn, name: state.players[pid].faction.name }) : t('ts.turn', { n: state.turn });
   document.getElementById('ts-list').innerHTML = items.map(i => `<li class="${i.tone}">${icon(i.icon)}<span>${i.text}</span></li>`).join('');
   const el = document.getElementById('turn-summary');
   el.hidden = false;

@@ -61,7 +61,7 @@ function unitPanel(ui, unit, tile, city) {
   const faction = state.players[unit.owner].faction;
   const mine = unit.owner === me();
   ui.setBadge(UNIT_ICON[unit.type], faction);
-  ui.title.textContent = `${unit.name} · ${faction.name}`;
+  ui.title.textContent = `${unitName(unit)} · ${faction.name}`;
   const statusKey = mine ? (unit.moved && unit.attacked ? 'done' : (unit.moved ? 'moved' : 'ready')) : '';
   ui.desc.innerHTML = ui.stat('heart', `${unit.hp}/${unit.maxHp}`) + ui.stat('warrior', unit.atk) + ui.stat('shield', unitDefence(unit)) +
     ui.stat('range', unit.range) +
@@ -83,7 +83,7 @@ function unitPanel(ui, unit, tile, city) {
   } else if (mine && (tile.hasVillage || (city && city.owner !== unit.owner))) {
     ui.desc.innerHTML += `<div class="sel-hint">${t('hint.captureNext')}</div>`;
   }
-  if (unit.land) ui.desc.innerHTML += `<div class="sel-hint">${t('hint.aboard', { name: unit.land.name })}</div>`;
+  if (unit.land) ui.desc.innerHTML += `<div class="sel-hint">${t('hint.aboard', { name: unitName(unit.land) })}</div>`;
 }
 
 function cityPanel(ui, city) {
@@ -112,44 +112,28 @@ function cityPanel(ui, city) {
     const cost = unitCost(pid, typeKey);
     if (!canTrain(pid, typeKey)) {
       const tech = unitTech(typeKey);
-      ui.addButton('lock', `${spec.name} · ${TECHS[tech].name}`, null, () => openResearch(tech), { locked: true });
+      ui.addButton('lock', `${unitName(typeKey)} · ${techName(tech)}`, null, () => openResearch(tech), { locked: true });
       return;
     }
     if (!cityCanTrain(city, typeKey)) {
-      ui.addButton('lock', t('act.needsLevel', { name: spec.name, level: spec.minLevel }), null, () => showToast(t('toast.needsLevel', { name: spec.name, level: spec.minLevel }), 'castle'), { locked: true });
+      ui.addButton('lock', t('act.needsLevel', { name: unitName(typeKey), level: spec.minLevel }), null, () => showToast(t('toast.needsLevel', { name: unitName(typeKey), level: spec.minLevel }), 'castle'), { locked: true });
       return;
     }
     const at = typeKey === 'warship' ? harbourFor(city) : { x: city.x, y: city.y };
     if (!at) {
-      ui.addButton('anchor', t('act.needsHarbour', { name: spec.name }), null, () => showToast(t('toast.needsHarbour'), 'anchor'), { locked: true });
+      ui.addButton('anchor', t('act.needsHarbour', { name: unitName(typeKey) }), null, () => showToast(t('toast.needsHarbour'), 'anchor'), { locked: true });
       return;
     }
-    ui.addButton(UNIT_ICON[typeKey], spec.name, cost, () => {
+    ui.addButton(UNIT_ICON[typeKey], unitName(typeKey), cost, () => {
       state.players[pid].gold -= cost;
       spawnUnit(pid, typeKey, at.x, at.y);
       state.selectedUnit = getUnitAt(at.x, at.y);
       computeUnitActions(state.selectedUnit);
-      showToast(t('toast.trained', { name: spec.name }));
+      showToast(t('toast.trained', { name: unitName(typeKey) }));
     }, { disabled: state.players[pid].gold < cost || army >= cap || (typeKey === 'dragon' && dragonCount(pid) >= DRAGON_CAP) });
   });
   if (army >= cap) ui.desc.innerHTML += `<div class="sel-hint">${t('hint.armyCap')}</div>`;
 }
-
-const TILE_TEXT = {
-  ruins: 'Move a unit here to explore. Ruins hold gold, lost knowledge, maps or recruits.',
-  gold: 'Rich gold vein! Mine for +4 Gold & +2 City Pop.',
-  forest: 'Dense woodland. Harvest for +1 City Pop.',
-  village: 'Move a unit here, then found a city next turn.',
-  farm: 'Farmland feeding your city.',
-  plains: 'Open plains. Build a Farm for +1 City Pop.',
-  harbour: 'Harbour. Land units that step here board a boat; cities nearby can launch Warships.',
-  fish: 'Fish shoals. With Seafaring, catch them for +1 City Pop.',
-  water: 'Open water. With Seafaring, build a Harbour here inside your borders.',
-  battlefield: 'Battlefield mud. When a fight involves a unit on this patch, every unit standing on the patch becomes a Veteran: +5 max HP, fully healed.',
-  ridge: 'Impassable peaks. No unit can enter or fly over them: go round by the pass (battlefield mud).',
-  get cityRuin() { return `A fallen city. A unit that starts its turn here can revive it for ${CITY_RUIN_COST} gold as a level ${CITY_RUIN_LEVEL} city.`; },
-  other: 'Open realm territory.'
-};
 
 function tilePanel(ui, tile) {
   const pid = me();
@@ -160,7 +144,7 @@ function tilePanel(ui, tile) {
   ui.title.textContent = [terrainLabel, tile.hasGold && t('tile.goldOre'), tile.hasVillage && t('tile.village'), tile.ruins && t('tile.ruins'), tile.cityRuin && t('tile.cityRuin', { name: tile.ruinName || t('tile.cityRuinOld') }), tile.battlefield && t('tile.battlefield'), tile.crown && t('tile.crown')].filter(Boolean).join(' · ');
   const textKey = tile.ridge ? 'ridge' : tile.cityRuin ? 'cityRuin' : tile.battlefield ? 'battlefield' : tile.harbour ? 'harbour' : tile.fish ? 'fish' : tile.terrain === TERRAIN.WATER ? 'water' : tile.ruins ? 'ruins' : tile.hasGold ? 'gold' : tile.terrain === TERRAIN.FOREST ? 'forest'
     : tile.hasVillage ? 'village' : tile.farm ? 'farm' : tile.terrain === TERRAIN.PLAINS ? 'plains' : 'other';
-  ui.desc.textContent = tile.crown ? t('crown.panel', { opens: DOMINION.opens, rounds: DOMINION.rounds, status: crownText() }) : (typeof TILE_TEXT[textKey] === 'function' ? TILE_TEXT[textKey]() : (textKey==='cityRuin' ? t('tileText.cityRuin', { cost: CITY_RUIN_COST, level: CITY_RUIN_LEVEL }) : t('tileText.' + textKey)));
+  ui.desc.textContent = tile.crown ? t('crown.panel', { opens: DOMINION.opens, rounds: DOMINION.rounds, status: crownText() }) : t('tileText.' + textKey, { cost: CITY_RUIN_COST, level: CITY_RUIN_LEVEL });
 
   // Harvest Gold Ore, Forest or a Plains Farm inside your borders
   if (tile.owner !== pid) return;
@@ -170,6 +154,6 @@ function tilePanel(ui, tile) {
     ui.addButton(h.icon, h.label, h.cost, () => { harvestTile(pid, tile); showToast(h.done); },
       { gold: true, disabled: state.players[pid].gold < h.cost });
   } else if (kind) {
-    ui.addButton('lock', t('harvest.needs', { label: kind.label, tech: TECHS[kind.tech].name }), null, () => openResearch(kind.tech), {});
+    ui.addButton('lock', t('harvest.needs', { label: kind.label, tech: techName(kind.tech) }), null, () => openResearch(kind.tech), {});
   }
 }

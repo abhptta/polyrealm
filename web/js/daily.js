@@ -36,8 +36,8 @@ function dailySetup(key = dailyKey()) {
   return { key, map, faction, seed: h };
 }
 function dailyMapName(map) {
-  if (PREMADE_MAPS[map]) return PREMADE_MAPS[map].name;
-  return { continental: 'Continental Pangaea', archipelago: 'Shattered Isles', sw_mountains: 'Southwest Mountains' }[map] || map;
+  const named = t('map.' + map);
+  return named === 'map.' + map ? map : named;
 }
 function dailyLabel(key = dailyKey()) {
   const d = dailySetup(key), f = FACTIONS.find(x => x.id === d.faction);

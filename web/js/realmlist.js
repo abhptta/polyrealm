@@ -4,25 +4,26 @@
 // Lists your units and cities, enemies in sight, and, for the selected unit,
 // every move and attack as a described button. Activating an entry does the
 // same as tapping that tile on the map.
-const DIRS = { '0,-1': 'up', '1,-1': 'up right', '1,0': 'right', '1,1': 'down right', '0,1': 'down', '-1,1': 'down left', '-1,0': 'left', '-1,-1': 'up left' };
+const DIRS = { '0,-1': 'up', '1,-1': 'upRight', '1,0': 'right', '1,1': 'downRight', '0,1': 'down', '-1,1': 'downLeft', '-1,0': 'left', '-1,-1': 'upLeft' };
 
 // Screen direction from one tile to another (the map is drawn as a diamond)
 function describeDirection(from, to) {
   const sx = (to.x - from.x) - (to.y - from.y), sy = (to.x - from.x) + (to.y - from.y);
-  const d = DIRS[`${Math.sign(sx)},${Math.sign(sy)}`] || 'here';
+  const key = DIRS[`${Math.sign(sx)},${Math.sign(sy)}`];
+  const dir = key ? t('list.dir.' + key) : t('list.here');
   const steps = chebyshev(from.x, from.y, to.x, to.y);
-  return `${steps} tile${steps === 1 ? '' : 's'} ${d}`;
+  return steps === 1 ? t('list.tilesOne', { dir }) : t('list.tilesMany', { n: steps, dir });
 }
 
-function describeTile(t) {
-  const bits = [t.terrain];
-  if (t.hasVillage) bits.push('village');
-  if (t.cityRuin) bits.push('ruined city');
-  if (t.ridge) bits.push('impassable ridge');
-  if (t.battlefield) bits.push('battlefield');
-  if (t.ruins) bits.push('ancient ruins');
-  if (t.hasGold) bits.push('gold ore');
-  const c = getCityAt(t.x, t.y);
+function describeTile(tile) {
+  const bits = [t('terrain.' + tile.terrain)];
+  if (tile.hasVillage) bits.push(t('tile.village'));
+  if (tile.cityRuin) bits.push(t('tile.cityRuin', { name: tile.ruinName || t('tile.cityRuinOld') }));
+  if (tile.ridge) bits.push(t('tile.ridge'));
+  if (tile.battlefield) bits.push(t('tile.battlefield'));
+  if (tile.ruins) bits.push(t('tile.ruins'));
+  if (tile.hasGold) bits.push(t('tile.goldOre'));
+  const c = getCityAt(tile.x, tile.y);
   if (c) bits.push(`${c.name} (${state.players[c.owner].faction.name})`);
   return bits.join(', ');
 }
@@ -42,28 +43,28 @@ function renderRealmList() {
     `<button class="list-item" data-action="${action}">${icon(iconName)}<span><b>${label}</b><small>${detail}</small></span></button>`;
   let html = '';
   if (sel) {
-    const moves = state.validMoves.map(m => item(`go:${m.x},${m.y}`, 'next', `Move ${describeDirection(sel, m)}`, describeTile(state.map[m.y][m.x]))).join('');
+    const moves = state.validMoves.map(m => item(`go:${m.x},${m.y}`, 'next', t('list.move', { dir: describeDirection(sel, m) }), describeTile(state.map[m.y][m.x]))).join('');
     const attacks = state.validAttacks.map(a => {
       const e = getUnitAt(a.x, a.y), p = combatPreview(sel, e);
-      return item(`go:${a.x},${a.y}`, 'warrior', `Attack ${state.players[e.owner].faction.name} ${e.name}, ${describeDirection(sel, a)}`,
-        `${e.hp} HP. You deal ${p.dmg}${p.kills ? ' (destroys it)' : ''}${p.counter ? `, it strikes back for ${p.counter}` : ''}`);
+      return item(`go:${a.x},${a.y}`, 'warrior', t('list.attack', { faction: state.players[e.owner].faction.name, unit: unitName(e), dir: describeDirection(sel, a) }),
+        t('list.attackDetail', { hp: e.hp, dmg: p.dmg, kill: p.kills ? t('list.kills') : '', counter: p.counter ? t('list.counter', { n: p.counter }) : '' }));
     }).join('');
-    html += `<h4>${sel.name} at ${sel.x}, ${sel.y}</h4>` + (attacks || moves ? `<div class="list-group">${attacks}${moves}</div>` : '<p class="codex-note">No moves left this turn.</p>');
+    html += `<h4>${t('list.selAt', { name: unitName(sel), x: sel.x, y: sel.y })}</h4>` + (attacks || moves ? `<div class="list-group">${attacks}${moves}</div>` : `<p class="codex-note">${t('list.noMoves')}</p>`);
   }
   const units = state.units.filter(u => u.owner === pid);
-  html += `<h4>Your units (${units.length}/${unitCap(pid)})</h4><div class="list-group">` + units.map(u => {
+  html += `<h4>${t('list.yourUnits', { n: units.length, cap: unitCap(pid) })}</h4><div class="list-group">` + units.map(u => {
     const status = u.moved && u.attacked ? 'done' : (u.moved ? 'moved' : 'ready');
-    return item(`go:${u.x},${u.y}`, UNIT_ICON[u.type], `${u.name}, ${status}`, `${u.hp} of ${u.maxHp} HP, at ${u.x}, ${u.y}, ${describeTile(state.map[u.y][u.x])}`);
+    return item(`go:${u.x},${u.y}`, UNIT_ICON[u.type], t('list.unitStatus', { name: unitName(u), status: t('unit.status.' + status) }), t('list.unitDetail', { hp: u.hp, max: u.maxHp, x: u.x, y: u.y, tile: describeTile(state.map[u.y][u.x]) }));
   }).join('') + '</div>';
   const cities = state.cities.filter(c => c.owner === pid);
-  html += `<h4>Your cities (${cities.length})</h4><div class="list-group">` + cities.map(c =>
-    item(`go:${c.x},${c.y}`, c.isCapital ? 'crown' : 'castle', `${c.name}, level ${c.level}`,
-      `${c.pop} of ${c.maxPop} growth${c.pendingRewards && c.pendingRewards.length ? ', reward waiting' : ''}${getUnitAt(c.x, c.y) ? ', occupied' : ', can train'}`)).join('') + '</div>';
+  html += `<h4>${t('list.yourCities', { n: cities.length })}</h4><div class="list-group">` + cities.map(c =>
+    item(`go:${c.x},${c.y}`, c.isCapital ? 'crown' : 'castle', t('list.cityTitle', { name: c.name, level: c.level }),
+      t('list.cityDetail', { pop: c.pop, max: c.maxPop, extra: (c.pendingRewards && c.pendingRewards.length ? t('list.rewardWaiting') : '') + (getUnitAt(c.x, c.y) ? t('list.occupied') : t('list.canTrain')) }))).join('') + '</div>';
   const foes = state.units.filter(u => u.owner !== pid && canSee(pid, u.x, u.y));
   if (foes.length) {
     const anchor = sel || cities.find(c => c.isCapital) || cities[0] || foes[0];
-    html += `<h4>Enemies in sight (${foes.length})</h4><div class="list-group">` + foes.map(e =>
-      item(`go:${e.x},${e.y}`, UNIT_ICON[e.type], `${state.players[e.owner].faction.name} ${e.name}`, `${e.hp} HP, ${describeDirection(anchor, e)}`)).join('') + '</div>';
+    html += `<h4>${t('list.enemies', { n: foes.length })}</h4><div class="list-group">` + foes.map(e =>
+      item(`go:${e.x},${e.y}`, UNIT_ICON[e.type], `${state.players[e.owner].faction.name} ${unitName(e)}`, t('list.foeDetail', { hp: e.hp, dir: describeDirection(anchor, e) }))).join('') + '</div>';
   }
   document.getElementById('realm-list-body').innerHTML = html;
 }

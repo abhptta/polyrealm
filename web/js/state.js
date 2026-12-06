@@ -54,7 +54,7 @@ FACTIONS.forEach(f => {
     <span class="realm-crest">${icon(f.crest || UNIT_ICON[f.startUnit])}</span>
     <div>
       <div class="faction-header">${f.name}</div>
-      <div class="faction-desc">${f.bonus}</div>
+      <div class="faction-desc">${perkText(f.id)}</div>
     </div>
   `;
   card.onclick = () => {
@@ -99,15 +99,18 @@ function updateSetupChips() {
   const note = document.getElementById('opponents-note');
   if (note) {
     note.hidden = cap >= FACTIONS.length - 1 && opp <= 6;
-    note.textContent = cap < FACTIONS.length - 1
-      ? `This world has ${cap + 1} capital sites: up to ${cap} rivals.${wanted > cap ? ` Playing with ${cap}.` : ''}`
-      : 'More than 6 realms: the board grows to fit them.';
+    if (cap < FACTIONS.length - 1) {
+      note.textContent = t('setup.premadeCap', { n: cap + 1, r: cap }) + (wanted > cap ? ' ' + t('setup.usingMax', { r: cap }) : '');
+    } else {
+      note.textContent = t('setup.boardGrows');
+    }
   }
   const realms = opp + 1;
   document.querySelectorAll('[data-chip]').forEach(c => { const n = boardSize(c.dataset.chip, size, Math.min(realms, maxRivals(c.dataset.chip) + 1)); c.textContent = `${n}×${n}`; });
   ['s', 'm', 'l'].forEach(k => {
     const n = boardSize(selectedMapMode, k, realms);
-    document.getElementById('size-' + k).textContent = `${n}×${n}` + ({ s: ' · quick', l: ' · epic' }[k] || '');
+    const hint = k === 's' ? 'setup.size.sHint' : (k === 'l' ? 'setup.size.lHint' : 'setup.size.mHint');
+    document.getElementById('size-' + k).textContent = t(hint, { n });
   });
   // Every human needs a realm: pass-and-play players count against the rivals
   document.querySelectorAll('#humans-seg .seg-btn').forEach(b => { b.disabled = Number(b.dataset.humans) > opp + 1; });
@@ -124,3 +127,15 @@ document.querySelectorAll('.map-card').forEach(card => {
 });
 
 updateSetupChips();
+
+function refreshSetupI18n() {
+  document.querySelectorAll('.faction-card').forEach(card => {
+    const desc = card.querySelector('.faction-desc');
+    if (desc && card.dataset.realm) desc.textContent = perkText(card.dataset.realm);
+  });
+  document.querySelectorAll('.map-card').forEach(card => {
+    const sub = card.querySelector('.map-sub');
+    const key = card.dataset.map;
+    if (sub && key && !sub.hasAttribute('data-i18n')) sub.textContent = mapBlurb(key);
+  });
+}

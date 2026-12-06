@@ -93,25 +93,26 @@ function renderResearch() {
   document.getElementById('tech-grid').innerHTML = TECH_BRANCHES.map(col => `<div class="tech-col">${col.map(id => {
     const tech = TECHS[id], st = techState(me(), id);
     const tail = st === 'owned' ? t('research.known') : (st === 'locked' ? `${icon('lock')} ${techCost(me(), id)}` : `${icon('gold')} ${techCost(me(), id)}`);
-    return `<button class="tech-node ${st} tier${tech.tier}${id === techFocus ? ' focus' : ''}" data-tech="${id}" aria-label="${tech.name}, ${st}, ${st === 'owned' ? t('research.ownedAria') : techCost(me(), id) + ' gold'}">${icon(tech.icon)}<b>${tech.name}</b><small>${tail}</small></button>`;
+    const label = st === 'owned' ? t('research.ownedAria') : t('research.goldAria', { n: techCost(me(), id) });
+    return `<button class="tech-node ${st} tier${tech.tier}${id === techFocus ? ' focus' : ''}" data-tech="${id}" aria-label="${techName(id)}, ${t('research.state.' + st)}, ${label}">${icon(tech.icon)}<b>${techName(id)}</b><small>${tail}</small></button>`;
   }).join('')}</div>`).join('');
   document.querySelectorAll('.tech-node').forEach(b => { b.onclick = () => { techFocus = b.dataset.tech; renderResearch(); }; });
 
   const tech = TECHS[techFocus], st = techState(me(), techFocus), cost = techCost(me(), techFocus);
-  const need = techReqs(techFocus).length ? t('research.needs', { list: techReqs(techFocus).map(r => TECHS[r].name).join(t('research.and')) }) : '';
+  const need = techReqs(techFocus).length ? t('research.needs', { list: techReqs(techFocus).map(r => techName(r)).join(t('research.and')) }) : '';
   let action = '';
   if (st === 'available') {
     action = `<button class="btn btn-primary" id="btn-do-research" ${player.gold < cost ? 'disabled' : ''}>${icon('research')}${t('research.do', { cost })}</button>`;
   } else if (st === 'owned') {
     action = `<span class="sel-status ready">${t('research.done')}</span>`;
   }
-  document.getElementById('tech-detail').innerHTML = `<h3>${icon(tech.icon)}${tech.name} <span class="chip">${t('research.tier', { n: tech.tier })}</span></h3>
-    <p>${need}${t('research.unlocks', { list: tech.unlocks })}${player.faction.id === 'azure' ? t('research.azure') : ''}</p>${action}`;
+  document.getElementById('tech-detail').innerHTML = `<h3>${icon(tech.icon)}${techName(techFocus)} <span class="chip">${t('research.tier', { n: tech.tier })}</span></h3>
+    <p>${need}${t('research.unlocks', { list: techUnlocks(techFocus) })}${player.faction.id === 'azure' ? t('research.azure') : ''}</p>${action}`;
   const btn = document.getElementById('btn-do-research');
   if (btn) {
     btn.onclick = () => {
       if (!research(me(), techFocus)) return;
-      showToast(t('toast.researched', { name: tech.name }), 'research');
+      showToast(t('toast.researched', { name: techName(techFocus) }), 'research');
       updateHUD();
       renderSelectionPanel();
       saveGame();

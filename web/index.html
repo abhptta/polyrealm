@@ -22,7 +22,7 @@
     <div class="setup-container lang-card">
       <div class="setup-title"><span id="lang-title" data-i18n="lang.title">Sprache wählen</span></div>
       <p class="sel-meta" data-i18n="lang.sub">Du kannst das jederzeit in den Einstellungen ändern. Die Sprache bleibt auf diesem Gerät gespeichert.</p>
-      <div class="seg seg-2" role="radiogroup" aria-label="Language" id="lang-seg">
+      <div class="seg seg-2" role="radiogroup" aria-label="Sprache" data-i18n="lang.label" data-i18n-attr="aria-label" id="lang-seg">
         <button class="seg-btn selected" role="radio" aria-checked="true" data-lang="de"><b data-i18n="lang.de">Deutsch</b></button>
         <button class="seg-btn" role="radio" aria-checked="false" data-lang="en"><b data-i18n="lang.en">English</b></button>
       </div>
@@ -95,24 +95,24 @@
 
       <div>
         <div class="section-label" data-i18n="setup.rivalsSize">3 · Gegner und Grösse</div>
-        <div class="seg seg-5 seg-opponents" role="radiogroup" aria-label="Number of rival realms" id="opponents-seg">
+        <div class="seg seg-5 seg-opponents" role="radiogroup" aria-label="Anzahl gegnerischer Reiche" data-i18n="setup.opponentsAria" data-i18n-attr="aria-label" id="opponents-seg">
           <button class="seg-btn" role="radio" aria-checked="false" data-opponents="1"><b>1</b><small data-i18n="setup.rival">Gegner</small></button>
           <button class="seg-btn" role="radio" aria-checked="false" data-opponents="2"><b>2</b><small data-i18n="setup.rivals">Gegner</small></button>
-          <button class="seg-btn selected" role="radio" aria-checked="true" data-opponents="3"><b>3</b><small>rivals</small></button>
-          <button class="seg-btn" role="radio" aria-checked="false" data-opponents="4"><b>4</b><small>rivals</small></button>
-          <button class="seg-btn" role="radio" aria-checked="false" data-opponents="5"><b>5</b><small>rivals</small></button>
-          <button class="seg-btn" role="radio" aria-checked="false" data-opponents="6"><b>6</b><small>rivals</small></button>
-          <button class="seg-btn" role="radio" aria-checked="false" data-opponents="7"><b>7</b><small>rivals</small></button>
-          <button class="seg-btn" role="radio" aria-checked="false" data-opponents="8"><b>8</b><small>rivals</small></button>
+          <button class="seg-btn selected" role="radio" aria-checked="true" data-opponents="3"><b>3</b><small data-i18n="setup.rivals">Gegner</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-opponents="4"><b>4</b><small data-i18n="setup.rivals">Gegner</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-opponents="5"><b>5</b><small data-i18n="setup.rivals">Gegner</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-opponents="6"><b>6</b><small data-i18n="setup.rivals">Gegner</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-opponents="7"><b>7</b><small data-i18n="setup.rivals">Gegner</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-opponents="8"><b>8</b><small data-i18n="setup.rivals">Gegner</small></button>
           <button class="seg-btn" role="radio" aria-checked="false" data-opponents="9"><b>9</b><small data-i18n="setup.rivalsAll">alle</small></button>
         </div>
         <div class="seg-note" id="opponents-note" hidden></div>
-        <div class="seg seg-gap" role="radiogroup" aria-label="Map size" id="size-seg">
+        <div class="seg seg-gap" role="radiogroup" aria-label="Kartengrösse" data-i18n="setup.sizeAria" data-i18n-attr="aria-label" id="size-seg">
           <button class="seg-btn" role="radio" aria-checked="false" data-size="s"><b data-i18n="setup.size.s">Klein</b><small id="size-s">18×18 · kurz</small></button>
           <button class="seg-btn selected" role="radio" aria-checked="true" data-size="m"><b data-i18n="setup.size.m">Mittel</b><small id="size-m">30×30</small></button>
           <button class="seg-btn" role="radio" aria-checked="false" data-size="l"><b data-i18n="setup.size.l">Gross</b><small id="size-l">36×36 · episch</small></button>
         </div>
-        <div class="seg seg-gap" role="radiogroup" aria-label="Players on this device" id="humans-seg">
+        <div class="seg seg-gap" role="radiogroup" aria-label="Spieler an diesem Gerät" data-i18n="setup.humansAria" data-i18n-attr="aria-label" id="humans-seg">
           <button class="seg-btn selected" role="radio" aria-checked="true" data-humans="1"><b data-i18n="setup.humans.1">Allein</b><small data-i18n="setup.humans.1Hint">Du gegen die KI</small></button>
           <button class="seg-btn" role="radio" aria-checked="false" data-humans="2"><b data-i18n="setup.humans.2">2 Spieler</b><small data-i18n="setup.passPlay">Zug um Zug am selben Gerät</small></button>
           <button class="seg-btn" role="radio" aria-checked="false" data-humans="3"><b data-i18n="setup.humans.3">3 Spieler</b><small data-i18n="setup.passPlay">Zug um Zug am selben Gerät</small></button>
@@ -121,13 +121,13 @@
 
       <div>
         <div class="section-label" data-i18n="setup.rules">4 · Regeln</div>
-        <div class="seg seg-4" role="radiogroup" aria-label="AI difficulty" id="difficulty-seg">
+        <div class="seg seg-4" role="radiogroup" aria-label="KI-Schwierigkeit" data-i18n="setup.diffAria" data-i18n-attr="aria-label" id="difficulty-seg">
           <button class="seg-btn selected" role="radio" aria-checked="true" data-difficulty="easy"><b data-i18n="setup.diff.easy">Leicht</b><small data-i18n="setup.diff.easyHint">Gegner wachsen langsam und lassen dich zuerst in Ruhe</small></button>
           <button class="seg-btn" role="radio" aria-checked="false" data-difficulty="normal"><b data-i18n="setup.diff.normal">Normal</b><small data-i18n="setup.diff.normalHint">Ein faires Spiel</small></button>
           <button class="seg-btn" role="radio" aria-checked="false" data-difficulty="hard"><b data-i18n="setup.diff.hard">Schwer</b><small data-i18n="setup.diff.hardHint">Reichere, grössere Armeen, die dich jagen</small></button>
           <button class="seg-btn seg-extreme" role="radio" aria-checked="false" data-difficulty="extreme"><b data-i18n="setup.diff.extreme">Extrem</b><small data-i18n="setup.diff.extremeHint">Für Profis: reiche, schnell forschende Gegner, die auf dich zukommen</small></button>
         </div>
-        <div class="seg seg-3" role="radiogroup" aria-label="Game mode" id="mode-seg">
+        <div class="seg seg-3" role="radiogroup" aria-label="Spielmodus" data-i18n="setup.modeAria" data-i18n-attr="aria-label" id="mode-seg">
           <button class="seg-btn" role="radio" aria-checked="false" data-mode="domination"><b data-i18n="setup.mode.conquest">Eroberung</b><small data-i18n="setup.mode.conquestHint">Das letzte Reich gewinnt</small></button>
           <button class="seg-btn" role="radio" aria-checked="false" data-mode="chronicle"><b data-i18n="setup.mode.chronicle">Chronik</b><small data-i18n="setup.mode.chronicleHint">Höchste Punktzahl nach 30 Zügen</small></button>
           <button class="seg-btn selected" role="radio" aria-checked="true" data-mode="dominion"><b data-i18n="setup.mode.dominion">Herrschaft</b><small data-i18n="setup.mode.dominionHint">Halte den Kronenstein 6 Runden</small></button>
@@ -143,11 +143,11 @@
     <div class="hud-top">
       <div class="realm-chip" id="hud-realm"><span class="realm-crest"><i data-icon="crown"></i></span><span id="hud-faction">Gondor</span></div>
       <div class="stats">
-        <div class="stat" title="Gold (+income per turn)" role="group" aria-label="Gold"><i data-icon="gold" class="ic-gold"></i><b id="hud-gold">10</b><small>+<span id="hud-income">2</span></small></div>
-        <div class="stat" title="Turn" role="group" aria-label="Turn"><i data-icon="turn"></i><b id="hud-turn">1</b></div>
-        <div class="stat" title="Cities" role="group" aria-label="Cities"><i data-icon="castle"></i><b id="hud-cities">1</b></div>
+        <div class="stat" title="Gold (+Einkommen pro Zug)" role="group" aria-label="Gold" data-i18n="hud.goldAria" data-i18n-attr="title,aria-label"><i data-icon="gold" class="ic-gold"></i><b id="hud-gold">10</b><small>+<span id="hud-income">2</span></small></div>
+        <div class="stat" title="Zug" role="group" aria-label="Zug" data-i18n="hud.turnAria" data-i18n-attr="title,aria-label"><i data-icon="turn"></i><b id="hud-turn">1</b></div>
+        <div class="stat" title="Städte" role="group" aria-label="Städte" data-i18n="hud.citiesAria" data-i18n-attr="title,aria-label"><i data-icon="castle"></i><b id="hud-cities">1</b></div>
       </div>
-      <button class="icon-btn" id="btn-menu" aria-label="Menu"><i data-icon="menu"></i></button>
+      <button class="icon-btn" id="btn-menu" aria-label="Menü" data-i18n="hud.menu" data-i18n-attr="aria-label"><i data-icon="menu"></i></button>
     </div>
     <div class="crown-chip" id="hud-crown" role="status" aria-live="polite" hidden><i data-icon="crown"></i><span id="hud-crown-text"></span></div>
 
@@ -160,13 +160,13 @@
             <div class="sel-coords" id="sel-coords">(0,0)</div>
           </div>
         </div>
-        <div class="sel-meta" id="sel-desc">Select a unit or city to issue orders.</div>
+        <div class="sel-meta" id="sel-desc" data-i18n="hud.selectHint">Wähle eine Einheit oder Stadt, um Befehle zu geben.</div>
         <div class="action-row" id="sel-actions"></div>
       </div>
       <div class="action-bar">
         <button class="icon-btn" id="btn-research" aria-label="Forschung" data-i18n="research.title" data-i18n-attr="aria-label"><i data-icon="research"></i><span class="dot" id="research-dot" hidden></span></button>
-        <button class="icon-btn" id="btn-center" aria-label="Centre on capital"><i data-icon="target"></i></button>
-        <button class="icon-btn" id="btn-next-unit" aria-label="Next unit that can act"><i data-icon="next"></i><span class="badge" id="ready-count" hidden>0</span></button>
+        <button class="icon-btn" id="btn-center" aria-label="Auf die Hauptstadt zentrieren" data-i18n="hud.centerAria" data-i18n-attr="aria-label"><i data-icon="target"></i></button>
+        <button class="icon-btn" id="btn-next-unit" aria-label="Nächste handlungsbereite Einheit" data-i18n="hud.nextAria" data-i18n-attr="aria-label"><i data-icon="next"></i><span class="badge" id="ready-count" hidden>0</span></button>
         <button class="end-turn-btn" id="btn-end-turn" aria-label="Zug beenden" data-i18n-attr="aria-label" data-i18n="hud.endTurnAria"><span data-i18n="hud.endTurn">Zug beenden</span><i data-icon="endTurn"></i></button>
       </div>
     </div>
@@ -229,7 +229,7 @@
         <button class="seg-btn" role="radio" data-ts="1.3"><b data-i18n="settings.text.13">Grösser</b></button>
       </div>
       <div class="setting-row"><div><b data-i18n="lang.label">Sprache</b></div></div>
-      <div class="seg seg-2" role="radiogroup" aria-label="Language" id="settings-lang-seg">
+      <div class="seg seg-2" role="radiogroup" aria-label="Sprache" data-i18n="lang.label" data-i18n-attr="aria-label" id="settings-lang-seg">
         <button class="seg-btn" role="radio" data-lang="de"><b data-i18n="lang.de">Deutsch</b></button>
         <button class="seg-btn" role="radio" data-lang="en"><b data-i18n="lang.en">English</b></button>
       </div>
@@ -256,7 +256,7 @@
 
   <!-- Turn summary -->
   <div class="turn-summary" id="turn-summary" role="status" aria-live="polite" hidden>
-    <div class="ts-head"><b id="ts-title">Turn 2</b><button class="icon-btn small" id="btn-ts-close" aria-label="Close summary"><i data-icon="close"></i></button></div>
+    <div class="ts-head"><b id="ts-title">Zug 2</b><button class="icon-btn small" id="btn-ts-close" aria-label="Zusammenfassung schliessen" data-i18n="ts.close" data-i18n-attr="aria-label"><i data-icon="close"></i></button></div>
     <ul id="ts-list"></ul>
   </div>
 
@@ -359,7 +359,7 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <canvas id="gameCanvas" role="img" aria-label="Game map. Tap tiles to select; the panel below describes the selection. For a screen-reader friendly list of units, cities and moves, open Menu, then Units and cities list."></canvas>
+  <canvas id="gameCanvas" role="img" aria-label="Spielkarte." data-i18n="hud.mapAria" data-i18n-attr="aria-label"></canvas>
   <script src="js/config.js"></script>
   <script src="js/prefs.js"></script>
   <script src="js/i18n.js"></script>

@@ -1,11 +1,12 @@
 'use strict';
-/* exported t, setLang, currentLang, applyI18n, STRINGS, LANGS */
+/* exported t, setLang, currentLang, applyI18n, STRINGS, LANGS, unitName, techName, techUnlocks, perkText, mapBlurb */
 // ==========================================
 // 1c. UI STRINGS (German default, Swiss spelling: ss not ß; English optional)
 // ==========================================
-// Every player-facing sentence lives here. Realm, unit and tech names stay in
-// the game language of the board (Gondor, Spartan, Forestry) so both locales
-// share them. German is Hochdeutsch with Swiss spelling (Grösse, Strasse, weiss).
+// Every player-facing sentence lives here, including unit, tech, map and perk
+// strings. Realm names stay as proper names (Gondor, Samurai, Berserker).
+// Spartan is Spartaner in German. German is Hochdeutsch with Swiss spelling
+// (ss not ß: Grösse, Strasse, Bogenschiessen).
 const LANGS = ['de', 'en'];
 const STRINGS = {
   de: {
@@ -64,8 +65,8 @@ const STRINGS = {
     "ai.chinese": "Geduldiges Reich: Bogenschützen auf den Mauern, dann Belagerung.",
     "ai.dwarves": "Bergclans: Axtkämpfer und Spartaner, graben nach Gold.",
     "ai.elves": "Waldbogenschützen: schiessen aus den Wäldern hinter einer Speerhecke.",
-    "ai.gondor": "Standhaft: hält seine Städte mit Kriegern und Speerkämpfern, mauert früh.",
-    "ai.indian": "Erbauer: lässt Städte zuerst wachsen und schützt sie mit Speer- und Schwertkämpfern.",
+    "ai.gondor": "Standhaft: hält seine Städte mit Kriegern und Speerträgern, mauert früh.",
+    "ai.indian": "Erbauer: lässt Städte zuerst wachsen und schützt sie mit Speerträgern und Schwertkämpfern.",
     "ai.knights": "Heiliger Reiterorden: früh und oft Ritter, Schwertkämpfer dahinter.",
     "ai.mordor": "Endlose Scharen: günstige Krieger und Berserker, greifen früh an.",
     "ai.rohan": "Herren der Pferde: Reiter und Ritter, schnelle Dorfzüge.",
@@ -263,7 +264,7 @@ const STRINGS = {
     "perk.knights": "Elysischer Schwung: rastende Einheiten heilen 3 LP (andere heilen 2)",
     "perk.mordor": "Landgebundene Startplätze; Krieger und Ritter kosten 1 weniger",
     "perk.rohan": "Startet mit einem schnellen Reiter als Vorhut",
-    "perk.samurai": "Klingendisziplin: +1 Schaden bei vollem Leben; Speerkämpfer kosten 1 Gold weniger",
+    "perk.samurai": "Klingendisziplin: +1 Schaden bei vollem Leben; Speerträger kosten 1 Gold weniger",
     "readyCount": "{n} bereit",
     "research.close": "Forschung schliessen",
     "research.title": "Forschung",
@@ -363,7 +364,7 @@ const STRINGS = {
     "tip.cityruin.title": "Ruinenstadt",
     "tip.crown.text": "Herrschaft: ab Zug {opens} halte deine Einheiten auf dem gold markierten Kronengrund, ohne gegnerische Einheiten darauf, {rounds} Runden hintereinander, um zu gewinnen. Die Leiste oben zeigt, wer ihn hält.",
     "tip.crown.title": "Der Kronenstein",
-    "tip.dragon.text": "Dein Drache ist die stärkste Einheit im Reich und kostet ein Vermögen. Nur einer kann gleichzeitig leben, also halte ihn aus der Reichweite von Speerkämpfern und Bogenschützen.",
+    "tip.dragon.text": "Dein Drache ist die stärkste Einheit im Reich und kostet ein Vermögen. Nur einer kann gleichzeitig leben, also halte ihn aus der Reichweite von Speerträgern und Bogenschützen.",
     "tip.dragon.title": "Drache",
     "tip.enemy.text": "Eine gegnerische Einheit ist sichtbar. Wähle eine deiner Einheiten: Gegner, die sie angreifen kann, sind rot umrandet, und die Einheitenliste zeigt den Schaden.",
     "tip.enemy.title": "Feind in Sicht",
@@ -379,8 +380,8 @@ const STRINGS = {
     "tip.seafaring.title": "Seefahrt",
     "tip.spartan.text": "Spartaner sind nach dem Drachen die härtesten Soldaten. Stelle sie nebeneinander: jeder Nachbar gibt +1 Verteidigung (bis +2).",
     "tip.spartan.title": "Spartaner",
-    "tip.spearman.text": "Speerkämpfer richten 50 % mehr Schaden gegen Reiter, Ritter und Drachen an, auch im Gegenschlag. Stelle sie der Reiterei entgegen.",
-    "tip.spearman.title": "Speerkämpfer",
+    "tip.spearman.text": "Speerträger richten 50 % mehr Schaden gegen Reiter, Ritter und Drachen an, auch im Gegenschlag. Stelle sie der Reiterei entgegen.",
+    "tip.spearman.title": "Speerträger",
     "tip.swordsman.text": "Schwertkämpfer sind solide Allrounder mit Schild. Vorsicht vor gegnerischen Axtkämpfern: sie spalten Schilde.",
     "tip.swordsman.title": "Schwertkämpfer",
     "tip.warship.text": "Kriegsschiffe bleiben auf dem Wasser und schiessen 2 Felder weit. Nutze sie, um die Küste zu treffen und Boote zu versenken, bevor sie landen.",
@@ -407,10 +408,10 @@ const STRINGS = {
     "unit.axeman.note": "Schildbrecher: +50 % Schaden gegen Schild-Einheiten (Spartaner, Schwertkämpfer), und der spartanische Schildwall hilft ihnen nicht. Dünne Rüstung.",
     "unit.berserker.note": "Viel Angriff, wenig Rüstung. Seine Schläge bleiben auch schwer verwundet voll stark. Halte ihn von Bogenschützen fern.",
     "unit.catapult.note": "Belagerungsgerät: schleudert Steine 3 Felder weit und richtet 50 % mehr Schaden gegen Einheiten in einer Stadt an. Zerbrechlich, wenn Gegner herankommen.",
-    "unit.dragon.note": "Die stärkste Einheit, für das Spätspiel: braucht Drachenkunde (nach Rittertum, Belagerungstechnik und Schmieden) und eine Stadt der Stufe 4. Fliegt über Wasser, Berge und Einheiten. Der Feueratem trifft 2 Felder weit und versengt jeden Gegner neben dem Ziel für halben Schaden. Nur ein Drache pro Reich gleichzeitig.",
+    "unit.dragon.note": "Die stärkste Einheit, für das Spätspiel: braucht Drachenkunde (nach Ritterwesen, Belagerungskunst und Schmiedekunst) und eine Stadt der Stufe 4. Fliegt über Wasser, Berge und Einheiten. Der Feueratem trifft 2 Felder weit und versengt jeden Gegner neben dem Ziel für halben Schaden. Nur ein Drache pro Reich gleichzeitig.",
     "unit.knight.note": "Schwere Reiterei: starker Angriff und 2 Bewegungen.",
     "unit.rider.note": "Bewegt sich 2 Felder. Gut, um früh Dörfer zu holen.",
-    "unit.spartan.note": "Der stärkste Fuss-Soldat, nur dem Drachen unterlegen; braucht Phalanx (nach Bronzearbeit und Schmieden). Schildwall: +1 Verteidigung je befreundete Einheit daneben (bis +2). Schildstoss schiebt das Ziel ein Feld zurück, sodass es nicht zurückschlagen kann; ist das Feld dahinter blockiert, bleibt das Ziel stehen und nimmt +1 Schaden.",
+    "unit.spartan.note": "Der stärkste Fuss-Soldat, nur dem Drachen unterlegen; braucht Phalanx (nach Bronzeguss und Schmiedekunst). Schildwall: +1 Verteidigung je befreundete Einheit daneben (bis +2). Schildstoss schiebt das Ziel ein Feld zurück, sodass es nicht zurückschlagen kann; ist das Feld dahinter blockiert, bleibt das Ziel stehen und nimmt +1 Schaden.",
     "unit.spearman.note": "Spiessreihe: +50 % Schaden gegen Reiter, Ritter und Drachen, im Angriff und im Gegenschlag. Günstig; die Antwort auf Reiterei.",
     "unit.swordsman.note": "Solider Allrounder mit Schild: guter Angriff und gute Verteidigung, keine Schwachstelle ausser Axtkämpfern.",
     "unit.warrior.note": "Günstiger, standhafter Fuss-Soldat. Von Anfang an verfügbar.",
@@ -507,6 +508,112 @@ const STRINGS = {
     "city.wallsLabel": "Mauern",
     "city.income": "+{n}/Zug",
 
+    "tech.farming": "Ackerbau",
+    "tech.farming.unlocks": "Farmen auf Ebenen bauen",
+    "tech.masonry": "Mauerbau",
+    "tech.masonry.unlocks": "Stadtmauern: deine Einheiten verteidigen in deinen Städten +50 %, und eine Belagerung stoppt ihr Gold nicht",
+    "tech.riding": "Reiten",
+    "tech.riding.unlocks": "Reiter",
+    "tech.chivalry": "Ritterwesen",
+    "tech.chivalry.unlocks": "Ritter",
+    "tech.dragonlore": "Drachenkunde",
+    "tech.dragonlore.unlocks": "Drache (einer pro Reich, Ausbildung in einer Stadt der Stufe 4)",
+    "tech.archery": "Bogenschiessen",
+    "tech.archery.unlocks": "Bogenschütze",
+    "tech.forestry": "Forstwirtschaft",
+    "tech.forestry.unlocks": "Axtkämpfer; Holz ernten; +25 % Verteidigung im Wald",
+    "tech.mining": "Bergbau",
+    "tech.mining.unlocks": "Golderz abbauen",
+    "tech.bronzework": "Bronzeguss",
+    "tech.bronzework.unlocks": "Neue Krieger erhalten +1 Angriff",
+    "tech.phalanx": "Phalanx",
+    "tech.phalanx.unlocks": "Spartaner",
+    "tech.siegecraft": "Belagerungskunst",
+    "tech.siegecraft.unlocks": "Katapult (Belagerungsgerät)",
+    "tech.drill": "Drill",
+    "tech.drill.unlocks": "Speerträger",
+    "tech.smithing": "Schmiedekunst",
+    "tech.smithing.unlocks": "Schwertkämpfer",
+    "tech.fury": "Kampfrausch",
+    "tech.fury.unlocks": "Berserker",
+    "tech.seafaring": "Seefahrt",
+    "tech.seafaring.unlocks": "Häfen (Einheiten gehen an Bord), Kriegsschiff, Fische fangen",
+    "unit.warrior": "Krieger",
+    "unit.archer": "Bogenschütze",
+    "unit.rider": "Reiter",
+    "unit.knight": "Ritter",
+    "unit.spearman": "Speerträger",
+    "unit.swordsman": "Schwertkämpfer",
+    "unit.axeman": "Axtkämpfer",
+    "unit.berserker": "Berserker",
+    "unit.spartan": "Spartaner",
+    "unit.dragon": "Drache",
+    "unit.catapult": "Katapult",
+    "unit.warship": "Kriegsschiff",
+    "unit.boat": "Boot",
+    "unit.boatName": "{name} (Boot)",
+    "map.crown.sub": "Ein Ring aus Gipfeln bewacht ein goldenes Tal voller Ruinen. Vier Pässe führen hinein; wer die Krone hält, hält das Gold.",
+    "map.rivers.sub": "Zwei Flüsse teilen das Land in drei Streifen. Kämpfe um die Furten, oder kreuze das Meer und fischt an den Ufern.",
+    "map.inland.sub": "Alle Reiche teilen sich einen grossen See. Inseln bergen Ruinen und Gold; Flotten entscheiden die Mitte.",
+    "map.frontier.sub": "Eine Bergmauer trennt offene Ebenen von wildem Wald. Drei Pässe sind die einzigen Wege hinüber.",
+    "map.greatwall.sub": "Eine gewaltige Bergmauer teilt die Welt in zwei Hälften, drei Reiche je Seite. Ein schmaler Pass aus Schlachtfeldschlamm ist der einzige Weg hinüber: jeder Kampf dort macht Veteranen. Kein Seeweg, und selbst Drachen können die Gipfel nicht überfliegen.",
+    "city.outpost": "{name} Aussenposten",
+    "city.hold": "{name} Feste",
+    "setup.size.mHint": "{n}×{n}",
+    "setup.usingMax": "Gespielt wird mit {r}.",
+    "setup.boardGrows": "Mehr als 6 Reiche: das Brett wächst mit.",
+    "research.state.owned": "erforscht",
+    "research.state.locked": "gesperrt",
+    "research.state.available": "verfügbar",
+    "research.goldAria": "{n} Gold",
+    "ts.canResearch": "Du kannst {name} erforschen",
+    "ts.canResearchMore": "Du kannst {name} und {n} weitere erforschen",
+    "list.dir.up": "oben",
+    "list.dir.upRight": "oben rechts",
+    "list.dir.right": "rechts",
+    "list.dir.downRight": "unten rechts",
+    "list.dir.down": "unten",
+    "list.dir.downLeft": "unten links",
+    "list.dir.left": "links",
+    "list.dir.upLeft": "oben links",
+    "list.here": "hier",
+    "list.tilesOne": "1 Feld {dir}",
+    "list.tilesMany": "{n} Felder {dir}",
+    "list.move": "Bewegen {dir}",
+    "list.attack": "Angreifen: {faction} {unit}, {dir}",
+    "list.attackDetail": "{hp} LP. Du richtest {dmg} Schaden an{kill}{counter}",
+    "list.kills": " (vernichtet sie)",
+    "list.counter": ", Gegenschlag {n}",
+    "list.noMoves": "Keine Züge mehr in dieser Runde.",
+    "list.selAt": "{name} bei {x}, {y}",
+    "list.yourUnits": "Deine Einheiten ({n}/{cap})",
+    "list.yourCities": "Deine Städte ({n})",
+    "list.enemies": "Sichtbare Gegner ({n})",
+    "list.unitDetail": "{hp} von {max} LP, bei {x}, {y}, {tile}",
+    "list.unitStatus": "{name}, {status}",
+    "list.cityTitle": "{name}, Stufe {level}",
+    "list.cityDetail": "{pop} von {max} Wachstum{extra}",
+    "list.rewardWaiting": ", Belohnung wartet",
+    "list.occupied": ", besetzt",
+    "list.canTrain": ", kann ausbilden",
+    "list.foeDetail": "{hp} LP, {dir}",
+    "list.ridge": "unpassierbarer Grat",
+    "hud.selectHint": "Wähle eine Einheit oder Stadt, um Befehle zu geben.",
+    "hud.goldAria": "Gold (+Einkommen pro Zug)",
+    "hud.turnAria": "Zug",
+    "hud.citiesAria": "Städte",
+    "hud.centerAria": "Auf die Hauptstadt zentrieren",
+    "hud.nextAria": "Nächste handlungsbereite Einheit",
+    "hud.mapAria": "Spielkarte. Tippe auf Felder, um sie auszuwählen; das Feld unten beschreibt die Auswahl. Für eine vorlesefreundliche Liste der Einheiten, Städte und Züge öffne das Menü, dann «Einheiten und Städte».",
+    "setup.opponentsAria": "Anzahl gegnerischer Reiche",
+    "setup.sizeAria": "Kartengrösse",
+    "setup.humansAria": "Spieler an diesem Gerät",
+    "setup.diffAria": "KI-Schwierigkeit",
+    "setup.modeAria": "Spielmodus",
+    "ts.goldNow": "+{gained} Gold (jetzt {now})",
+    "ts.readyOne": "1 Einheit kann noch handeln",
+    "ts.readyMany": "{n} Einheiten können noch handeln",
+    "ts.turnHotseat": "Zug {n} · {name}",
   },
   en: {
     "ach.all.desc": "Win against nine rivals.",
@@ -1007,6 +1114,113 @@ const STRINGS = {
     "city.wallsLabel": "Walls",
     "city.income": "+{n}/turn",
 
+    "tech.farming": "Farming",
+    "tech.farming.unlocks": "Build Farms on plains",
+    "tech.masonry": "Masonry",
+    "tech.masonry.unlocks": "City walls: your units defend +50% in your cities, and a siege does not stop their gold",
+    "tech.riding": "Riding",
+    "tech.riding.unlocks": "Rider",
+    "tech.chivalry": "Chivalry",
+    "tech.chivalry.unlocks": "Knight",
+    "tech.dragonlore": "Dragonlore",
+    "tech.dragonlore.unlocks": "Dragon (one per realm, trained in a level 4 city)",
+    "tech.archery": "Archery",
+    "tech.archery.unlocks": "Archer",
+    "tech.forestry": "Forestry",
+    "tech.forestry.unlocks": "Axeman; Harvest Timber; +25% defence in forests",
+    "tech.mining": "Mining",
+    "tech.mining.unlocks": "Mine Gold ore",
+    "tech.bronzework": "Bronzework",
+    "tech.bronzework.unlocks": "New Warriors get +1 attack",
+    "tech.phalanx": "Phalanx",
+    "tech.phalanx.unlocks": "Spartan",
+    "tech.siegecraft": "Siegecraft",
+    "tech.siegecraft.unlocks": "Catapult (siege engine)",
+    "tech.drill": "Drill",
+    "tech.drill.unlocks": "Spearman",
+    "tech.smithing": "Smithing",
+    "tech.smithing.unlocks": "Swordsman",
+    "tech.fury": "Battle Fury",
+    "tech.fury.unlocks": "Berserker",
+    "tech.seafaring": "Seafaring",
+    "tech.seafaring.unlocks": "Harbours (units board boats), Warship, catch Fish",
+    "unit.warrior": "Warrior",
+    "unit.archer": "Archer",
+    "unit.rider": "Rider",
+    "unit.knight": "Knight",
+    "unit.spearman": "Spearman",
+    "unit.swordsman": "Swordsman",
+    "unit.axeman": "Axeman",
+    "unit.berserker": "Berserker",
+    "unit.spartan": "Spartan",
+    "unit.dragon": "Dragon",
+    "unit.catapult": "Catapult",
+    "unit.warship": "Warship",
+    "unit.boat": "Boat",
+    "unit.boatName": "{name} (boat)",
+    "map.crown.sub": "A ring of peaks guards a golden valley of ruins. Four passes lead in; whoever holds the crown holds the gold.",
+    "map.rivers.sub": "Two rivers split the land into three bands. Fight over the fords, or cross by sea and fish the banks.",
+    "map.inland.sub": "Every realm shares one great lake. Islands hold ruins and gold; fleets decide the middle.",
+    "map.frontier.sub": "A mountain wall splits open plains from wild woods. Three passes are the only roads across.",
+    "map.greatwall.sub": "A colossal mountain wall splits the world in two, three realms a side. One thin pass of battlefield mud is the only road across: every fight there makes veterans. No sea route, and even dragons cannot fly the peaks.",
+    "city.outpost": "{name} Outpost",
+    "city.hold": "{name} Hold",
+    "setup.size.mHint": "{n}×{n}",
+    "setup.usingMax": "Playing with {r}.",
+    "setup.boardGrows": "More than 6 realms: the board grows to fit them.",
+    "research.state.owned": "researched",
+    "research.state.locked": "locked",
+    "research.state.available": "available",
+    "research.goldAria": "{n} gold",
+    "ts.canResearch": "You can research {name}",
+    "ts.canResearchMore": "You can research {name} and {n} more",
+    "list.dir.up": "up",
+    "list.dir.upRight": "up right",
+    "list.dir.right": "right",
+    "list.dir.downRight": "down right",
+    "list.dir.down": "down",
+    "list.dir.downLeft": "down left",
+    "list.dir.left": "left",
+    "list.dir.upLeft": "up left",
+    "list.here": "here",
+    "list.tilesOne": "1 tile {dir}",
+    "list.tilesMany": "{n} tiles {dir}",
+    "list.move": "Move {dir}",
+    "list.attack": "Attack {faction} {unit}, {dir}",
+    "list.attackDetail": "{hp} HP. You deal {dmg}{kill}{counter}",
+    "list.kills": " (destroys it)",
+    "list.counter": ", it strikes back for {n}",
+    "list.noMoves": "No moves left this turn.",
+    "list.selAt": "{name} at {x}, {y}",
+    "list.yourUnits": "Your units ({n}/{cap})",
+    "list.yourCities": "Your cities ({n})",
+    "list.enemies": "Enemies in sight ({n})",
+    "list.unitDetail": "{hp} of {max} HP, at {x}, {y}, {tile}",
+    "list.unitStatus": "{name}, {status}",
+    "list.cityTitle": "{name}, level {level}",
+    "list.cityDetail": "{pop} of {max} growth{extra}",
+    "list.rewardWaiting": ", reward waiting",
+    "list.occupied": ", occupied",
+    "list.canTrain": ", can train",
+    "list.foeDetail": "{hp} HP, {dir}",
+    "list.ridge": "impassable ridge",
+
+    "hud.selectHint": "Select a unit or city to issue orders.",
+    "hud.goldAria": "Gold (+income per turn)",
+    "hud.turnAria": "Turn",
+    "hud.citiesAria": "Cities",
+    "hud.centerAria": "Centre on capital",
+    "hud.nextAria": "Next unit that can act",
+    "hud.mapAria": "Game map. Tap tiles to select; the panel below describes the selection. For a screen-reader friendly list of units, cities and moves, open Menu, then Units and cities list.",
+    "setup.opponentsAria": "Number of rival realms",
+    "setup.sizeAria": "Map size",
+    "setup.humansAria": "Players on this device",
+    "setup.diffAria": "AI difficulty",
+    "setup.modeAria": "Game mode",
+    "ts.goldNow": "+{gained} gold (now {now})",
+    "ts.readyOne": "1 unit ready to act",
+    "ts.readyMany": "{n} units ready to act",
+    "ts.turnHotseat": "Turn {n} · {name}",
   },
 };
 
@@ -1023,6 +1237,21 @@ function t(key, vars) {
   if (vars) s = s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] != null ? String(vars[k]) : '{' + k + '}'));
   return s;
 }
+
+
+function unitName(unitOrType) {
+  if (unitOrType == null) return '';
+  if (typeof unitOrType === 'string') return t('unit.' + unitOrType);
+  const u = unitOrType;
+  if (u.land) return t('unit.boatName', { name: unitName(u.land.type || u.type) });
+  if (u.type) return t('unit.' + u.type);
+  return u.name || '';
+}
+
+function techName(id) { return t('tech.' + id); }
+function techUnlocks(id) { return t('tech.' + id + '.unlocks'); }
+function perkText(id) { return t('perk.' + id); }
+function mapBlurb(id) { return t('map.' + id + '.sub'); }
 
 function setLang(code) {
   const lang = LANGS.includes(code) ? code : 'de';
@@ -1042,10 +1271,18 @@ function applyI18n() {
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const key = el.getAttribute('data-i18n');
     const attr = el.getAttribute('data-i18n-attr');
-    if (attr) { el.setAttribute(attr, t(key)); return; }
+    if (attr) { attr.split(',').forEach(a => el.setAttribute(a.trim(), t(key))); return; }
     el.textContent = t(key);
   });
   document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.getAttribute('data-i18n-html')); });
+  if (typeof refreshSetupI18n === 'function') try { refreshSetupI18n(); } catch (e) { /* setup not ready */ }
+  if (typeof updateSetupChips === 'function') try { updateSetupChips(); } catch (e) { /* */ }
+  const research = document.getElementById('research-screen');
+  if (research && research.style.display === 'flex' && typeof renderResearch === 'function') try { renderResearch(); } catch (e) { /* */ }
+  const codex = document.getElementById('codex-screen');
+  if (codex && codex.style.display === 'flex' && typeof openCodex === 'function') try { openCodex(); } catch (e) { /* */ }
+  const list = document.getElementById('realm-list-screen');
+  if (list && list.style.display === 'flex' && typeof renderRealmList === 'function') try { renderRealmList(); } catch (e) { /* */ }
 }
 
 if (typeof document !== 'undefined' && document.documentElement) {

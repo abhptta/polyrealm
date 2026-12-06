@@ -959,7 +959,7 @@ test('new units: Spearman braces against cavalry and dragons, Axeman splits shie
       knightHurt: dmg('knight', 'warrior', A => { A.hp = 4; }).dmg, knightFull: dmg('knight', 'warrior').dmg,
       locked: ['spearman', 'swordsman', 'axeman', 'berserker'].map(t => canTrain(0, t)),
       techs: ['spearman', 'swordsman', 'axeman', 'berserker'].map(unitTech),
-      icons: ['spearman', 'swordsman', 'axeman', 'berserker'].every(t => ICONS[UNIT_ICON[t]] && SOLDIER_SPRITES[t] && UNIT_NOTES[t])
+      icons: ['spearman', 'swordsman', 'axeman', 'berserker'].every(id => ICONS[UNIT_ICON[id]] && SOLDIER_SPRITES[id] && t('unit.' + id + '.note'))
     };
   });
   assert.ok(r.spearVsKnight > r.warriorVsKnight, `spear ${r.spearVsKnight} vs warrior ${r.warriorVsKnight} into a knight`);
@@ -1230,7 +1230,7 @@ test('opponents 1-9: ten realms fit every generated map (board grows past 6), pr
   assert.equal(r.premade, 6);
   assert.equal(r.buttons, 9);
   assert.equal(r.disabled, '6789');
-  assert.match(r.note, /6 capital sites: up to 5 rivals\. Playing with 5/);
+  assert.match(r.note, /6 capital sites, so at most 5 rivals\. Playing with 5/);
   assert.equal(r.shown, '5');
   assert.equal(r.freed, 0);
 });

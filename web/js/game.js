@@ -82,9 +82,9 @@ function claimTerritory(ownerId, cx, cy, r = 1) {
 
 // Shared by the human and the AI so both follow the same rules
 function foundCity(unit) {
-  const t = state.map[unit.y][unit.x];
-  const name = state.players[unit.owner].faction.name + (isHuman(unit.owner) ? ' Outpost' : ' Hold');
-  t.hasVillage = false;
+  const tile = state.map[unit.y][unit.x];
+  const name = t(isHuman(unit.owner) ? 'city.outpost' : 'city.hold', { name: state.players[unit.owner].faction.name });
+  tile.hasVillage = false;
   state.cities.push({
     id: 'city_' + Math.random().toString(36).slice(2, 9),
     name, x: unit.x, y: unit.y, owner: unit.owner, level: 1, pop: 0, maxPop: 2, isCapital: false
@@ -370,9 +370,9 @@ function attackTile(attacker, tx, ty) {
       attacker.y = ty;
       exploreRuins(attacker);
     }
-    if (attacker.owner === me()) showToast(t('toast.defeated', { name: defender.name }));
-    else if (defender.owner === me()) showToast(t('toast.lostUnit', { name: defender.name, faction: state.players[attacker.owner].faction.name }));
-    logEvent(defender.owner, 'skull', t('event.lostUnit', { name: defender.name, faction: state.players[attacker.owner].faction.name }), 'bad');
+    if (attacker.owner === me()) showToast(t('toast.defeated', { name: unitName(defender) }));
+    else if (defender.owner === me()) showToast(t('toast.lostUnit', { name: unitName(defender), faction: state.players[attacker.owner].faction.name }));
+    logEvent(defender.owner, 'skull', t('event.lostUnit', { name: unitName(defender), faction: state.players[attacker.owner].faction.name }), 'bad');
   } else if (chebyshev(attacker.x, attacker.y, defender.x, defender.y) <= defender.range) {
     const dmgToAtk = counterDamage(defender, defender.hp, attacker);
     attacker.hp -= dmgToAtk;
@@ -380,7 +380,7 @@ function attackTile(attacker, tx, ty) {
       state.units = state.units.filter(u => u.id !== attacker.id);
       statBump(attacker.owner, 'lost');
       creditKill(defender);
-      logEvent(defender.owner, 'shield', t('event.heldDestroyed', { defender: defender.name, attacker: attacker.name }), 'good');
+      logEvent(defender.owner, 'shield', t('event.heldDestroyed', { defender: unitName(defender), attacker: unitName(attacker) }), 'good');
       if (state.selectedUnit === attacker) state.selectedUnit = null;
     }
   }

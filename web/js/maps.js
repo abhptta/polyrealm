@@ -232,7 +232,7 @@ function premadeSpawns(key, players) {
     const card = document.createElement('div');
     card.className = 'map-card premade';
     card.dataset.map = key;
-    card.innerHTML = `<div class="map-icon">${icon(m.icon)}</div><div><div class="map-title"><span data-i18n="map.${key}">${t('map.' + key)}</span> <span class="chip" data-chip="${key}"></span> <span class="chip chip-premium" data-i18n="map.premium">${t('map.premium')}</span></div><div class="map-sub">${m.desc}</div></div>`;
+    card.innerHTML = `<div class="map-icon">${icon(m.icon)}</div><div><div class="map-title"><span data-i18n="map.${key}">${t('map.' + key)}</span> <span class="chip" data-chip="${key}"></span> <span class="chip chip-premium" data-i18n="map.premium">${t('map.premium')}</span></div><div class="map-sub" data-i18n="map.${key}.sub">${mapBlurb(key)}</div></div>`;
     grid.appendChild(card);
   });
 })();

@@ -21,7 +21,7 @@ function canStand(unit, x, y) {
 const ownHarbour = (pid, x, y) => !!state.map[y][x].harbour && state.map[y][x].owner === pid;
 
 function embark(unit) {
-  unit.land = { name: unit.name, atk: unit.atk, def: unit.def, move: unit.move, range: unit.range, skills: unit.skills };
+  unit.land = { type: unit.type, name: unit.name, atk: unit.atk, def: unit.def, move: unit.move, range: unit.range, skills: unit.skills };
   Object.assign(unit, BOAT, { name: `${unit.land.name} (boat)`, skills: [] });
 }
 function disembark(unit) {
