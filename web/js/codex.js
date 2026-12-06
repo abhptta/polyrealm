@@ -51,7 +51,8 @@ function codexHTML() {
       <li>${icon('castle')}Army size: each city supports its level + 1 units. Grow cities to train more; gifts from ruins and rewards may go over.</li>
       <li>${icon('flag')}Pass-and-play: choose 2 or 3 players in setup. A cover screen hides the board until the next player taps Start my turn.</li>
       <li>${icon('menu')}Menu, then Units and cities list: every unit, city, move and attack as a button, for VoiceOver or one-handed play.</li>
-      <li>${icon('crown')}Conquest: last realm standing wins. Chronicle: highest score after ${CHRONICLE_TURNS} turns.</li></ul>`;
+      <li>${icon('crown')}Conquest: last realm standing wins. Chronicle: highest score after ${CHRONICLE_TURNS} turns.</li>
+      <li>${icon('crown')}Dominion: a gold Crown Stone stands in the middle of the world (on the Great Wall, the whole pass is crown ground). From turn ${DOMINION.opens}, a realm whose units alone stand on the crown ground at the end of ${DOMINION.rounds} rounds in a row wins. Any rival unit on it stops the count. Taking every city still wins too.</li></ul>`;
 }
 
 function openCodex() {

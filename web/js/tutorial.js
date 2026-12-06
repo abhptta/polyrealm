@@ -36,10 +36,10 @@ function renderTutorial() {
   if (tutorialStep < 0) { el.hidden = true; return; }
   const step = TUTORIAL[tutorialStep];
   document.getElementById('tut-step').textContent = `${tutorialStep + 1} / ${TUTORIAL.length}`;
-  document.getElementById('tut-text').textContent = step.text;
+  document.getElementById('tut-text').textContent = t('tut.' + (tutorialStep + 1));
   const next = document.getElementById('btn-tut-next');
   next.hidden = !step.button;
-  next.textContent = step.button || '';
+  next.textContent = step.button ? t(step.button === 'Start playing' ? 'tut.startPlaying' : 'tut.gotIt') : '';
   if (step.target) document.getElementById(step.target).classList.add('tut-target');
   el.hidden = false;
 }

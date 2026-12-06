@@ -27,7 +27,7 @@ function spawnUnit(ownerId, typeKey, x, y) {
 // Mordor bonus: aggressive military output (Warriors and Knights cost 1 less)
 function unitCost(playerId, typeKey) {
   const realm = state.players[playerId].faction.id;
-  const cheap = (realm === 'mordor' && (typeKey === 'warrior' || typeKey === 'knight')) || (realm === 'elves' && typeKey === 'archer') || (realm === 'dwarves' && typeKey === 'spartan');
+  const cheap = (realm === 'mordor' && (typeKey === 'warrior' || typeKey === 'knight')) || (realm === 'elves' && typeKey === 'archer') || (realm === 'dwarves' && typeKey === 'spartan') || (realm === 'samurai' && typeKey === 'spearman');
   return UNIT_TYPES[typeKey].cost - (cheap ? 1 : 0);
 }
 
@@ -108,8 +108,8 @@ function captureCity(unit, city) {
   unit.attacked = true;
   revealFog(me());
   if (isHuman(previous) && previous !== unit.owner) {
-    if (previous === me()) showToast(`${state.players[unit.owner].faction.name} captured ${city.name}!`, 'castle');
-    logEvent(previous, 'castle', `${state.players[unit.owner].faction.name} captured ${city.name}`, 'bad');
+    if (previous === me()) showToast(t('toast.capturedBy', { faction: state.players[unit.owner].faction.name, name: city.name }), 'castle');
+    logEvent(previous, 'castle', t('event.captured', { faction: state.players[unit.owner].faction.name, name: city.name }), 'bad');
   }
   checkVictory();
 }
@@ -159,6 +159,12 @@ function updateHUD() {
   document.getElementById('hud-income').textContent = calculateIncome(me());
   document.getElementById('hud-turn').textContent = state.settings.mode === 'chronicle' ? `${state.turn}/${CHRONICLE_TURNS}` : state.turn;
   document.getElementById('hud-cities').textContent = humanCities.length;
+  const crown = document.getElementById('hud-crown');
+  crown.hidden = !state.crown;
+  if (state.crown) {
+    document.getElementById('hud-crown-text').textContent = crownText();
+    crown.style.setProperty('--holder', state.crown.holder != null && crownActive() ? state.players[state.crown.holder].faction.color : 'transparent');
+  }
   updateResearchDot();
   updateReadyCount();
   requestRender();
@@ -332,8 +338,8 @@ function attackTile(attacker, tx, ty) {
       state.units = state.units.filter(u => !burnt.includes(u));
       new Set(burnt.map(u => u.owner)).forEach(o => {
         const n = burnt.filter(u => u.owner === o).length;
-        if (o === me()) showToast(`Dragon fire destroyed ${n} of your units!`, 'fire');
-        logEvent(o, 'fire', `Dragon fire destroyed ${n} of your units`, 'bad');
+        if (o === me()) showToast(t('toast.dragonFireYou', { n }), 'fire');
+        logEvent(o, 'fire', t('event.dragonFireYou', { n }), 'bad');
       });
     }
   } else if (hasSkill(attacker, 'bash') && defender.hp > 0) {
@@ -364,9 +370,9 @@ function attackTile(attacker, tx, ty) {
       attacker.y = ty;
       exploreRuins(attacker);
     }
-    if (attacker.owner === me()) showToast(`Defeated enemy ${defender.name}!`);
-    else if (defender.owner === me()) showToast(`Your ${defender.name} was destroyed by ${state.players[attacker.owner].faction.name}!`);
-    logEvent(defender.owner, 'skull', `Your ${defender.name} was destroyed by ${state.players[attacker.owner].faction.name}`, 'bad');
+    if (attacker.owner === me()) showToast(t('toast.defeated', { name: defender.name }));
+    else if (defender.owner === me()) showToast(t('toast.lostUnit', { name: defender.name, faction: state.players[attacker.owner].faction.name }));
+    logEvent(defender.owner, 'skull', t('event.lostUnit', { name: defender.name, faction: state.players[attacker.owner].faction.name }), 'bad');
   } else if (chebyshev(attacker.x, attacker.y, defender.x, defender.y) <= defender.range) {
     const dmgToAtk = counterDamage(defender, defender.hp, attacker);
     attacker.hp -= dmgToAtk;
@@ -374,7 +380,7 @@ function attackTile(attacker, tx, ty) {
       state.units = state.units.filter(u => u.id !== attacker.id);
       statBump(attacker.owner, 'lost');
       creditKill(defender);
-      logEvent(defender.owner, 'shield', `Your ${defender.name} held and destroyed an attacking ${attacker.name}`, 'good');
+      logEvent(defender.owner, 'shield', t('event.heldDestroyed', { defender: defender.name, attacker: attacker.name }), 'good');
       if (state.selectedUnit === attacker) state.selectedUnit = null;
     }
   }
@@ -398,16 +404,16 @@ function harvestOption(t, pid) {
 }
 
 // What the tile offers regardless of research (null if nothing)
-function harvestKind(t) {
-  if (getCityAt(t.x, t.y) || t.hasVillage || t.ruins || t.cityRuin || t.ridge || t.battlefield) return null;
-  if (t.terrain === TERRAIN.WATER) {
-    if (t.fish) return { cost: 2, pop: 1, icon: 'fish', label: 'Catch Fish', done: 'Fish caught!', tech: 'seafaring' };
-    if (!t.harbour) return { cost: 5, pop: 1, icon: 'anchor', label: 'Build Harbour', done: 'Harbour built! Land units can board boats here.', tech: 'seafaring', harbour: true };
+function harvestKind(tile) {
+  if (getCityAt(tile.x, tile.y) || tile.hasVillage || tile.ruins || tile.cityRuin || tile.ridge || tile.battlefield) return null;
+  if (tile.terrain === TERRAIN.WATER) {
+    if (tile.fish) return { cost: 2, pop: 1, icon: 'fish', label: t('harvest.fish'), done: t('harvest.fishDone'), tech: 'seafaring' };
+    if (!tile.harbour) return { cost: 5, pop: 1, icon: 'anchor', label: t('harvest.harbour'), done: t('harvest.harbourDone'), tech: 'seafaring', harbour: true };
     return null;
   }
-  if (t.hasGold) return { cost: 2, pop: 2, icon: 'pick', label: 'Mine Gold', done: 'Gold Ore mined!', tech: 'mining' };
-  if (t.terrain === TERRAIN.FOREST) return { cost: 1, pop: 1, icon: 'axe', label: 'Harvest Timber', done: 'Timber harvested!', tech: 'forestry' };
-  if (t.terrain === TERRAIN.PLAINS && !t.farm) return { cost: 2, pop: 1, icon: 'farm', label: 'Build Farm', done: 'Farm built!', tech: 'farming' };
+  if (tile.hasGold) return { cost: 2, pop: 2, icon: 'pick', label: t('harvest.mine'), done: t('harvest.mineDone'), tech: 'mining' };
+  if (tile.terrain === TERRAIN.FOREST) return { cost: 1, pop: 1, icon: 'axe', label: t('harvest.timber'), done: t('harvest.timberDone'), tech: 'forestry' };
+  if (tile.terrain === TERRAIN.PLAINS && !tile.farm) return { cost: 2, pop: 1, icon: 'farm', label: t('harvest.farm'), done: t('harvest.farmDone'), tech: 'farming' };
   return null;
 }
 
@@ -438,7 +444,7 @@ function addCityPop(city, amount) {
     city.pop -= city.maxPop;
     city.level += 1;
     city.maxPop += 1;
-    if (city.owner === me()) showToast(`${city.name} reached level ${city.level}! Choose a reward.`, 'star');
+    if (city.owner === me()) showToast(t('toast.levelUp', { name: city.name, level: city.level }), 'star');
     animateLevelUp(city);
     offerCityReward(city);
   }

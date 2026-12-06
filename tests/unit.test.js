@@ -19,8 +19,13 @@ async function world(fn, arg) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(URL);
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => {
+    localStorage.clear();
+    if (typeof prefs !== 'undefined') { prefs.lang = 'en'; prefs.langChosen = true; if (typeof savePrefs === 'function') savePrefs(); if (typeof applyI18n === 'function') applyI18n(); }
+    const lang = document.getElementById('lang-screen'); if (lang) lang.style.display = 'none';
+  });
   const out = await page.evaluate(([src, arg]) => {
+    if (typeof prefs !== 'undefined') { prefs.lang = 'en'; prefs.langChosen = true; }
     state.gridSize = 10;
     state.settings = { ...DEFAULT_SETTINGS };
     state.map = Array.from({ length: 10 }, (_, y) => Array.from({ length: 10 }, (_, x) => ({ x, y, terrain: TERRAIN.PLAINS, owner: null, explored: true, hasGold: false, hasVillage: false, farm: false })));
@@ -131,6 +136,7 @@ async function passiveSurvival(diff, games = 24) {
     for (let g = 0; g < games; g++) {
       selectedMapMode = g % 2 ? 'continental' : 'sw_mountains';
       setupSettings.difficulty = diff;
+      setupSettings.mode = 'domination'; // Conquest: this test is about AI pressure, not the Crown Stone
       initGame();
       while (!state.gameOver && state.turn < 60) endTurn();
       surv.push(state.gameOver === 'defeat' ? state.turn : 60);
@@ -153,7 +159,7 @@ test('difficulty: Easy is gentlest, Hard is harshest, and a passive beginner usu
 test('new games default to Easy', async () => {
   const page = await browser.newPage();
   await page.goto(URL);
-  const d = await page.evaluate(() => { localStorage.clear(); initGame(); return state.settings.difficulty; });
+  const d = await page.evaluate(() => { localStorage.clear(); prefs.lang = 'en'; prefs.langChosen = true; initGame(); return state.settings.difficulty; });
   await page.close();
   assert.equal(d, 'easy');
 });
@@ -1422,4 +1428,111 @@ test('launcher links open on top of the launcher: How to play, Settings and Achi
     });
   });
   for (const [btn, ok] of r) assert.ok(ok, btn + ' opens behind the launcher');
+});
+
+test('Southwest Mountains always has a mountain rival, drawn fairly: Dwarves and Mordor get about the same number of seats', async () => {
+  const r = await world(() => {
+    const seats = { dwarves: 0, mordor: 0 }; let missing = 0;
+    for (let g = 0; g < 200; g++) {
+      selectedMapMode = 'sw_mountains'; selectedFactionId = ['gondor', 'rohan', 'elves', 'azure', 'samurai', 'indian', 'chinese', 'knights'][g % 8];
+      Object.assign(setupSettings, { opponents: 3, size: 's', difficulty: 'normal', mode: 'domination' });
+      initGame();
+      const ids = state.players.slice(1).map(p => p.faction.id);
+      if (!ids.includes('dwarves') && !ids.includes('mordor')) missing++;
+      ids.forEach(id => { if (id in seats) seats[id]++; });
+    }
+    selectedFactionId = 'dwarves'; initGame(); const vsDwarves = state.players.slice(1).some(p => p.faction.id === 'mordor' || p.faction.id === 'dwarves');
+    return { seats, missing, vsDwarves };
+  });
+  assert.equal(r.missing, 0);
+  assert.ok(r.vsDwarves);
+  const ratio = r.seats.mordor / r.seats.dwarves;
+  assert.ok(ratio > 0.75 && ratio < 1.33, JSON.stringify(r.seats));
+});
+
+test('Dominion: the Crown Stone sits mid-board (the whole pass on the Great Wall); holding it alone for the set rounds wins, a rival on it stops the count, and it survives a save', async () => {
+  const r = await world(() => {
+    const out = {};
+    selectedMapMode = 'greatwall'; Object.assign(setupSettings, { opponents: 3, size: 'm', difficulty: 'normal', mode: 'dominion' });
+    initGame(); showScreen(null);
+    out.wall = state.crown.tiles.map(t => `${t.x},${t.y}`).join(' ');
+    out.wallStones = state.map.flat().filter(t => t.crownStone).length;
+    selectedMapMode = 'continental'; initGame(); showScreen(null);
+    const N = state.gridSize, c = (N - 1) / 2;
+    out.tiles = state.crown.tiles.length;
+    out.land = state.crown.tiles.every(t => !isWater(t.x, t.y) && !getCityAt(t.x, t.y));
+    out.central = state.crown.tiles.every(t => Math.hypot(t.x - c, t.y - c) <= N / 4);
+    out.goal = goalText(); out.chip = !document.getElementById('hud-crown').hidden; out.chipText = document.getElementById('hud-crown-text').textContent;
+    // Clear the crown ground and put a rival there just before it wakes
+    const tile = state.crown.tiles[0];
+    state.units = state.units.filter(u => !onCrown(u.x, u.y));
+    state.turn = DOMINION.opens - 1;
+    spawnUnit(1, 'warrior', tile.x, tile.y);
+    const counts = [];
+    for (let i = 0; i < DOMINION.rounds - 1; i++) { finishRound(); counts.push(state.crown.held); }
+    // One of ours steps on: contested, the count stops
+    const free = state.crown.tiles.find(t => !getUnitAt(t.x, t.y));
+    spawnUnit(0, 'warrior', free.x, free.y);
+    finishRound(); out.contested = state.crown.held; out.holderAfter = state.crown.holder;
+    state.units = state.units.filter(u => !(u.owner === 0 && onCrown(u.x, u.y)));
+    saveGame(); loadGame(); out.saved = !!state.crown && state.crown.tiles.length === out.tiles;
+    for (let i = 0; i < DOMINION.rounds && !state.gameOver; i++) finishRound();
+    out.counts = counts; out.over = state.gameOver; out.winner = state.winner;
+    out.codex = codexHTML().includes('Dominion');
+    // Conquest games have no crown
+    Object.assign(setupSettings, { mode: 'domination' }); initGame(); out.none = state.crown === null && !state.map.flat().some(t => t.crown);
+    return out;
+  });
+  assert.equal(r.wall, '10,11 11,11 12,11 13,11'); assert.equal(r.wallStones, 2);
+  assert.ok(r.tiles >= 1 && r.tiles <= 9 && r.land && r.central, JSON.stringify(r));
+  assert.match(r.goal, /Dominion: from turn 10, hold the gold Crown Stone/);
+  assert.ok(r.chip); assert.match(r.chipText, /Crown Stone/);
+  assert.deepEqual(r.counts, [1, 2, 3, 4, 5], 'the count starts when the stone wakes');
+  assert.equal(r.contested, 0); assert.equal(r.holderAfter, null);
+  assert.ok(r.saved);
+  assert.equal(r.over, 'defeat'); assert.equal(r.winner, 1);
+  assert.ok(r.codex); assert.ok(r.none);
+});
+
+test('Dominion AI: rivals head for the Crown Stone before it wakes and a unit on it stays put', async () => {
+  const r = await world(() => {
+    selectedMapMode = 'continental'; Object.assign(setupSettings, { opponents: 1, size: 's', difficulty: 'normal', mode: 'dominion' });
+    initGame(); showScreen(null);
+    state.simulation = true;
+    const stone = state.crown.tiles[0];
+    // A lone AI rider 4 tiles from the crown, nothing else nearby
+    state.units = state.units.filter(u => u.owner !== 1 || getCityAt(u.x, u.y));
+    let spot = null;
+    for (let y = 0; y < state.gridSize && !spot; y++) for (let x = 0; x < state.gridSize && !spot; x++) {
+      if (chebyshev(x, y, stone.x, stone.y) === 4 && !isWater(x, y) && !getUnitAt(x, y) && !getCityAt(x, y) && !state.map[y][x].hasVillage && !state.map[y][x].ruins && !state.map[y][x].cityRuin) spot = { x, y };
+    }
+    const u = spawnUnit(1, 'rider', spot.x, spot.y) || getUnitAt(spot.x, spot.y);
+    state.map.flat().forEach(t => { t.hasVillage = false; t.ruins = null; t.cityRuin = false; });
+    state.turn = DOMINION.opens - 2;
+    const d0 = chebyshev(u.x, u.y, stone.x, stone.y);
+    const path = []; for (let i = 0; i < 4; i++) { u.moved = false; u.attacked = false; runAITurn(1); path.push([u.x, u.y, chebyshev(u.x, u.y, stone.x, stone.y), state.units.includes(u)]); }
+    window.__path = path;
+    const on = onCrown(u.x, u.y), at = [u.x, u.y];
+    u.moved = false; u.attacked = false; runAITurn(1);
+    return { d0, on, stayed: u.x === at[0] && u.y === at[1], path: JSON.stringify(window.__path), u: JSON.stringify(u).slice(0, 200) };
+  });
+  assert.equal(r.d0, 4);
+  assert.ok(r.on, "the rider reached the crown ground " + r.path + r.u);
+  assert.ok(r.stayed, 'and holds it');
+});
+
+test('Elves start with 7 gold, Samurai spearmen cost 1 less, and Indian AI leans on swordsmen as well as spears', async () => {
+  const r = await world(() => {
+    const gold = {};
+    ['gondor', 'elves', 'indian', 'azure', 'samurai'].forEach(id => { selectedFactionId = id; selectedMapMode = 'continental'; Object.assign(setupSettings, { opponents: 2, size: 's', mode: 'domination' }); initGame(); gold[id] = state.players[0].gold; });
+    selectedFactionId = 'samurai'; initGame();
+    const spear = unitCost(0, 'spearman');
+    selectedFactionId = 'gondor'; initGame();
+    const spearNorm = unitCost(0, 'spearman');
+    const lean = FACTIONS.find(f => f.id === 'indian').ai;
+    return { gold, spear, spearNorm, swords: lean.units.swordsman, research: lean.research };
+  });
+  assert.equal(r.gold.gondor, 5); assert.equal(r.gold.elves, 7); assert.equal(r.gold.indian, 6); assert.equal(r.gold.azure, 8); assert.equal(r.gold.samurai, 5);
+  assert.equal(r.spear, r.spearNorm - 1);
+  assert.ok(r.swords >= 1.3); assert.ok(r.research.includes('smithing'));
 });

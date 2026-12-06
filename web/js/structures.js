@@ -207,11 +207,11 @@ function battlefieldClash(fightTiles) {
   const mud = patchesOf(fightTiles);
   if (!mud.length) return [];
   const promoted = [];
-  state.units.forEach(u => { if (mud.some(t => t.x === u.x && t.y === u.y) && promoteVeteran(u, ' on the battlefield', promoted.length)) promoted.push(u); });
+  state.units.forEach(u => { if (mud.some(t => t.x === u.x && t.y === u.y) && promoteVeteran(u, t('event.veteranWhyMud'), promoted.length)) promoted.push(u); });
   const mine = promoted.filter(u => u.owner === me()).length, theirs = promoted.length - mine;
   if (mine >= 3) unlockAchievement('mud');
   if (mine || (theirs && promoted.some(u => canSee(me(), u.x, u.y)))) {
-    showToast(mine ? `Battlefield! ${mine === 1 ? 'Your unit is' : `${mine} of your units are`} now Veteran${mine === 1 ? '' : 's'}${theirs ? ` (and ${theirs} of the enemy)` : ''}` : `Battlefield: ${theirs} enemy unit${theirs === 1 ? '' : 's'} became Veteran${theirs === 1 ? '' : 's'}`, 'star');
+    showToast(mine ? t('toast.mudYours', { detail: (mine === 1 ? t('toast.mudYoursOne') : t('toast.mudYoursMany', { n: mine })) + (theirs ? t('toast.mudAndEnemy', { n: theirs }) : '') }) : (theirs === 1 ? t('toast.mudTheirs', { n: theirs }) : t('toast.mudTheirsMany', { n: theirs })), 'star');
   }
   return promoted;
 }

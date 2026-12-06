@@ -14,7 +14,7 @@ for (const f of fs.readdirSync(dir)) {
 }
 
 module.exports = [
-  { ignores: ['node_modules/', 'dist/', 'ios/', 'reference/', 'tests/screenshots/'] },
+  { ignores: ['node_modules/', 'dist/', 'ios/', 'reference/', 'tests/screenshots/', 'web/vendor/'] },
   js.configs.recommended,
   {
     files: ['web/**/*.js'],

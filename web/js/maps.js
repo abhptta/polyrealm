@@ -136,6 +136,7 @@ const PREMADE_MAPS = {
   greatwall: {
     name: 'Great Wall',
     icon: 'mountain',
+    crown: [[10, 11], [11, 11], [12, 11], [13, 11]], // Dominion: the whole pass
     desc: 'A colossal mountain wall splits the world in two, three realms a side. One thin pass of battlefield mud is the only road across: every fight there makes veterans. No sea route, and even dragons cannot fly the peaks.',
     rows: [
       '..f...f..mWWWWm..f...f..',
@@ -231,7 +232,7 @@ function premadeSpawns(key, players) {
     const card = document.createElement('div');
     card.className = 'map-card premade';
     card.dataset.map = key;
-    card.innerHTML = `<div class="map-icon">${icon(m.icon)}</div><div><div class="map-title">${m.name} <span class="chip" data-chip="${key}"></span> <span class="chip chip-premium">Premium</span></div><div class="map-sub">${m.desc}</div></div>`;
+    card.innerHTML = `<div class="map-icon">${icon(m.icon)}</div><div><div class="map-title"><span data-i18n="map.${key}">${t('map.' + key)}</span> <span class="chip" data-chip="${key}"></span> <span class="chip chip-premium" data-i18n="map.premium">${t('map.premium')}</span></div><div class="map-sub">${m.desc}</div></div>`;
     grid.appendChild(card);
   });
 })();

@@ -53,9 +53,10 @@ function finishRound() {
   recordScores();
   state.turn += 1;
   checkChronicleEnd();
+  updateCrown();
   state.players.filter(p => p.alive).forEach(p => {
     p.gold += calculateIncome(p.id);
-    state.cities.filter(c => c.owner === p.id && besieged(c)).forEach(c => logEvent(p.id, 'castle', `${c.name} is under siege: no gold from it`, 'bad'));
+    state.cities.filter(c => c.owner === p.id && besieged(c)).forEach(c => logEvent(p.id, 'castle', t('event.siege', { name: c.name }), 'bad'));
   });
   state.units.forEach(u => {
     // Heal units that rested (didn't move or fight) in friendly territory
@@ -96,7 +97,7 @@ function readyUnits() {
 let nextUnitIndex = 0;
 function selectNextUnit() {
   const list = readyUnits();
-  if (!list.length) { showToast('All units have acted. End the turn when ready.', 'endTurn'); return; }
+  if (!list.length) { showToast(t('toast.allActed'), 'endTurn'); return; }
   const u = list[nextUnitIndex++ % list.length];
   hideTurnSummary();
   centerCameraOn(u.x, u.y);
@@ -156,7 +157,7 @@ function runAITurn(pid) {
   }
 
   // Ranged units act first so melee units can finish off what they weakened
-  const mine = state.units.filter(u => u.owner === pid).sort((a, b) => (D.focus ? b.range - a.range : 0));
+  const mine = state.units.filter(u => u.owner === pid).sort((a, b) => (D.focus && D.focusSort !== false ? b.range - a.range : 0));
   const guarded = new Set(); // cities that already got a defender this turn
   // Scouts: the fastest one or two units explore while unseen land is left
   const claimed = [];
@@ -173,13 +174,17 @@ function runAITurn(pid) {
     const curCity = getCityAt(unit.x, unit.y);
     if (curCity && curCity.owner !== pid) { captureCity(unit, curCity); return; }
 
+    // Dominion: a unit on the crown ground holds it (it may still shoot or strike from there)
+    if (state.crown && state.turn >= DOMINION.opens - 4 && onCrown(unit.x, unit.y)) { aiAttack(unit); return; }
     if (aiAttack(unit)) return;
     if (D.retreat && aiRetreat(unit)) return;
     if (D.defend && aiDefend(unit, guarded)) return;
 
     // Scouts explore, unless an enemy or a village or ruin is within 2 tiles (take that first)
     const nearbyPrize = () => { for (let y = unit.y - 2; y <= unit.y + 2; y++) for (let x = unit.x - 2; x <= unit.x + 2; x++) if (inBounds(x, y) && (state.map[y][x].hasVillage || state.map[y][x].ruins || state.map[y][x].cityRuin)) return true; return false; };
-    if (scouts.has(unit) && !enemiesOf(pid).some(e => chebyshev(e.x, e.y, unit.x, unit.y) <= 2) && !nearbyPrize()) {
+    // Dominion: close to the waking Crown Stone, scouting gives way to the crown
+    const crownCall = state.crown && state.turn >= DOMINION.opens - 4 && state.crown.tiles.some(t => chebyshev(t.x, t.y, unit.x, unit.y) <= 10);
+    if (scouts.has(unit) && !crownCall && !enemiesOf(pid).some(e => chebyshev(e.x, e.y, unit.x, unit.y) <= 2) && !nearbyPrize()) {
       const spot = aiFrontier(pid, unit, claimed);
       if (spot) { claimed.push(spot); aiMoveToward(unit, spot); return; }
     }
@@ -194,6 +199,16 @@ function runAITurn(pid) {
     }
     state.cities.filter(c => c.owner !== pid && aiKnows(pid, c.x, c.y) && aiMayTarget(pid, c)).forEach(c => targets.push(c));
     enemiesOf(pid).filter(u => aiMayTarget(pid, u)).forEach(u => targets.push(u));
+    // Dominion: the crown ground is a goal for everyone (its place is announced), more so
+    // the longer a rival has held it; a rival standing on it is the unit to strike
+    if (state.crown && state.turn >= DOMINION.opens - 4) {
+      const c = state.crown, urgency = c.holder != null && c.holder !== pid ? c.held * 2 : 0;
+      c.tiles.forEach(t => {
+        const u = getUnitAt(t.x, t.y);
+        if (!u) targets.push({ x: t.x, y: t.y, prize: 5 + urgency });
+        else if (u.owner !== pid) targets.push({ x: t.x, y: t.y, owner: u.owner, prize: 5 + urgency });
+      });
+    }
     if (targets.length === 0) {
       const frontier = aiFrontier(pid, unit, claimed);
       if (!frontier) return;
@@ -294,7 +309,7 @@ const enemiesOf = pid => state.units.filter(u => u.owner !== pid && canSee(pid, 
 // A badly hurt unit (40% HP or less) with nothing to finish off pulls back into
 // its own land, away from enemies, and rests there to heal (+2 HP a turn).
 function aiRetreat(unit) {
-  if (unit.hp > unit.maxHp * 0.4) return false;
+  if (unit.hp > unit.maxHp * (difficulty(unit.owner).retreatAt || 0.4)) return false;
   const foes = enemiesOf(unit.owner);
   const nearestFoe = (x, y) => foes.reduce((m, e) => Math.min(m, chebyshev(e.x, e.y, x, y)), 99);
   if (nearestFoe(unit.x, unit.y) > 3) return false; // no danger nearby: keep going
@@ -424,7 +439,7 @@ function aiAttack(unit) {
     // damage for the least counter-damage. Never trade the unit for nothing.
     value = t => {
       const p = combatPreview(unit, t);
-      if (p.dies && !p.kills) return -Infinity;
+      if (p.dies && !p.kills && difficulty(unit.owner).focusSafe !== false) return -Infinity;
       return (p.kills ? 100 + UNIT_TYPES[t.type].cost * 5 : 0) + p.dmg * 3 - p.counter * 2 - t.hp + splash(t);
     };
   }
@@ -459,8 +474,8 @@ function eliminateRealms() {
       p.alive = false;
       if (state.stats && state.stats.out[p.id] == null) state.stats.out[p.id] = state.turn;
       state.units = state.units.filter(u => u.owner !== p.id);
-      if (p.id !== me()) showToast(`${p.faction.name} has been eliminated!`, 'skull');
-      state.players.forEach(h => { if (h !== p && h.alive) logEvent(h.id, 'skull', `${p.faction.name} has been eliminated`, 'good'); });
+      if (p.id !== me()) showToast(t('toast.eliminated', { name: p.faction.name }), 'skull');
+      state.players.forEach(h => { if (h !== p && h.alive) logEvent(h.id, 'skull', t('event.eliminated', { name: p.faction.name }), 'good'); });
     }
   });
 }

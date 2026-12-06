@@ -28,6 +28,7 @@ function check(cond, msg) {
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     page.on('pageerror', e => errors.push(e.message));
     console.log('offline (PWA over http)');
+    await page.addInitScript(() => localStorage.setItem('polyrealm.prefs', JSON.stringify({ lang: 'en', langChosen: true, tutorialDone: true, tips: false })));
     await page.goto(`http://localhost:${PORT}/`);
     const ready = await page.evaluate(() => navigator.serviceWorker.ready.then(r => !!r.active));
     check(ready, 'service worker is installed and active');
@@ -45,5 +46,38 @@ function check(cond, msg) {
   } finally {
     await browser.close();
     server.kill();
+  }
+
+  // Same checks from a GitHub Pages-style sub-path
+  const SUB = '/polyrealm';
+  const PORT2 = PORT + 1;
+  const server2 = spawn(process.execPath, [path.join(__dirname, '../tools/serve.js')], { env: { ...process.env, PORT: String(PORT2), BASE_PATH: SUB } });
+  await new Promise(r => server2.stdout.once('data', r));
+  const browser2 = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
+  try {
+    const context = await browser2.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', e => errors.push(e.message));
+    console.log('offline (PWA under ' + SUB + '/)');
+    await page.addInitScript(() => localStorage.setItem('polyrealm.prefs', JSON.stringify({ lang: 'en', langChosen: true, tutorialDone: true, tips: false })));
+    await page.goto(`http://localhost:${PORT2}${SUB}/`);
+    const ready = await page.evaluate(() => navigator.serviceWorker.ready.then(r => !!r.active));
+    check(ready, 'service worker is installed under the sub-path');
+    await page.reload();
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await context.setOffline(true);
+    server2.kill();
+    await page.reload();
+    await page.click('#btn-open-launcher');
+    await page.click('#btn-start-battle');
+    check(await page.evaluate(() => state.map.length > 0 && state.units.length > 0), 'a new game starts offline from the sub-path');
+    check(await page.evaluate(() => document.getElementById('app-version').textContent.startsWith('Version ')), 'version is shown in Settings from the sub-path');
+    check(errors.length === 0, 'no console errors or CSP violations under the sub-path' + (errors.length ? ': ' + errors.join(' | ') : ''));
+    console.log('\nOFFLINE SUB-PATH CHECKS PASSED');
+  } finally {
+    await browser2.close();
+    server2.kill();
   }
 })().catch(e => { console.error(e.message); process.exit(1); });

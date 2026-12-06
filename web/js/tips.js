@@ -42,6 +42,9 @@ const TIPS = [
   { id: 'cityruin', icon: 'castle', title: 'Ruined city',
     text: 'You found a ruined city. Move a unit onto it; next turn pay ' + CITY_RUIN_COST + ' gold to revive it as a level ' + CITY_RUIN_LEVEL + ' city of your realm. Rivals want them too.',
     when: () => mineNow().some(u => [-2, -1, 0, 1, 2].some(dy => [-2, -1, 0, 1, 2].some(dx => inBounds(u.x + dx, u.y + dy) && state.map[u.y + dy][u.x + dx].cityRuin))) },
+  { id: 'crown', icon: 'crown', title: 'The Crown Stone',
+    text: `Dominion: from turn ${DOMINION.opens}, keep your units on the gold-marked crown ground, with no rival units on it, for ${DOMINION.rounds} rounds in a row to win. The top bar shows who holds it.`,
+    when: () => !!state.crown },
   { id: 'battlefield', icon: 'flag', title: 'Battlefield',
     text: 'Brown mud is a battlefield. When a fight involves a unit on it, every unit standing on that patch becomes a Veteran (+5 max HP, fully healed), enemies too. Bring more of your own.',
     when: () => mineNow().some(u => [-2, -1, 0, 1, 2].some(dy => [-2, -1, 0, 1, 2].some(dx => inBounds(u.x + dx, u.y + dy) && state.map[u.y + dy][u.x + dx].battlefield))) },
@@ -74,8 +77,8 @@ function showTip(tip) {
   prefs.tipsSeen = [...(prefs.tipsSeen || []), tip.id];
   savePrefs();
   document.getElementById('tip-icon').innerHTML = icon(tip.icon);
-  document.getElementById('tip-title').textContent = tip.title;
-  document.getElementById('tip-text').textContent = tip.text;
+  document.getElementById('tip-title').textContent = t('tip.' + tip.id + '.title');
+  document.getElementById('tip-text').textContent = t('tip.' + tip.id + '.text', { cost: typeof CITY_RUIN_COST !== 'undefined' ? CITY_RUIN_COST : 5, level: typeof CITY_RUIN_LEVEL !== 'undefined' ? CITY_RUIN_LEVEL : 3, opens: typeof DOMINION !== 'undefined' ? DOMINION.opens : 10, rounds: typeof DOMINION !== 'undefined' ? DOMINION.rounds : 6 });
   const card = document.getElementById('tip-card');
   card.hidden = false;
   // Toasts move below the card while it is open, so neither hides the other

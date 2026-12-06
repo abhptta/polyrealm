@@ -1,6 +1,6 @@
 {
   "name": "polyrealm",
-  "version": "0.7.0",
+  "version": "1.0.0-rc1",
   "private": true,
   "description": "PolyRealm 2.5D - turn-based strategy game for iPhone and iPad (personal use)",
   "scripts": {
@@ -22,8 +22,11 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.2",
+    "@supabase/supabase-js": "^2.120.0",
+    "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "globals": "^15.15.0",
-    "playwright-core": "^1.65.1"
+    "playwright-core": "^1.65.1",
+    "qrcode": "^1.5.4"
   }
 }

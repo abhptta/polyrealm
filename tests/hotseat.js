@@ -25,7 +25,7 @@ function check(cond, msg) {
     page.on('pageerror', e => errors.push(e.message));
     console.log('setup options + pass-and-play (iPhone)');
     await page.goto(URL);
-    await page.evaluate(() => { localStorage.clear(); localStorage.setItem('polyrealm.prefs', JSON.stringify({ tutorialDone: true, tips: false })); });
+    await page.evaluate(() => { localStorage.clear(); localStorage.setItem('polyrealm.prefs', JSON.stringify({ tutorialDone: true, tips: false, lang: 'en', langChosen: true })); });
     await page.reload();
     await page.tap('#btn-open-launcher');
     await page.tap('.map-card[data-map=continental]');

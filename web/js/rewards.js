@@ -49,7 +49,7 @@ function offerCityReward(city) {
     return;
   }
   city.pendingRewards = [...(city.pendingRewards || []), city.level];
-  logEvent(city.owner, 'star', `${city.name} reached level ${city.level}: choose a reward`, 'good');
+  logEvent(city.owner, 'star', t('event.levelUp', { name: city.name, level: city.level }), 'good');
 }
 
 function chooseCityReward(city, id) {
@@ -121,7 +121,7 @@ function creditKill(unit) {
   unit.kills = (unit.kills || 0) + 1;
   if (unit.veteran || unit.kills < VETERAN_KILLS) return;
   promoteVeteran(unit);
-  if (unit.owner === me()) showToast(`Your ${unit.name} is now a Veteran: +${VETERAN_HP} max HP, fully healed`, 'star');
+  if (unit.owner === me()) showToast(t('toast.veteranYou', { name: unit.name, hp: VETERAN_HP }), 'star');
 }
 
 // Veteran rank, from 3 kills or from a fight on a battlefield (structures.js)
@@ -131,7 +131,7 @@ function promoteVeteran(unit, why = '', order = 0) {
   if (why) statBump(unit.owner, 'promoted');
   unit.maxHp += VETERAN_HP;
   unit.hp = unit.maxHp;
-  logEvent(unit.owner, 'star', `Your ${unit.name} became a Veteran${why}`, 'good');
+  logEvent(unit.owner, 'star', t('event.veteran', { name: unit.name, why }), 'good');
   if (typeof animatePromotion === 'function') animatePromotion(unit, order);
   return true;
 }
@@ -139,16 +139,16 @@ function promoteVeteran(unit, why = '', order = 0) {
 // ---- Ancient ruins ----
 // The first unit to step onto ruins explores them and gets one random find.
 const RUIN_FINDS = {
-  gold:    { text: '+10 gold' },
-  tech:    { text: 'a free tech' },
-  maps:    { text: 'old maps reveal the land around' },
-  recruit: { text: 'a warrior joins you' }
+  gold:    { key: 'ruin.gold' },
+  tech:    { key: 'ruin.tech' },
+  maps:    { key: 'ruin.maps' },
+  recruit: { key: 'ruin.recruit' }
 };
 
 function exploreRuins(unit) {
-  const t = state.map[unit.y][unit.x];
-  if (!t.ruins) return null;
-  t.ruins = false;
+  const tile = state.map[unit.y][unit.x];
+  if (!tile.ruins) return null;
+  tile.ruins = false;
   const pid = unit.owner, p = state.players[pid];
   const techs = Object.keys(TECHS).filter(id => techState(pid, id) === 'available').sort((a, b) => TECHS[a].tier - TECHS[b].tier);
   const spot = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]
@@ -158,12 +158,12 @@ function exploreRuins(unit) {
   if (techs.length) finds.push('tech');
   if (spot) finds.push('recruit');
   const find = finds[Math.floor(Math.random() * finds.length)];
-  let detail = RUIN_FINDS[find].text;
+  let detail = t(RUIN_FINDS[find].key);
   if (find === 'gold') p.gold += 10;
-  if (find === 'tech') { p.techs.push(techs[0]); detail = `the secrets of ${TECHS[techs[0]].name}`; }
+  if (find === 'tech') { p.techs.push(techs[0]); detail = t('ruin.techNamed', { name: TECHS[techs[0]].name }); }
   if (find === 'maps') {
     if (isHuman(pid)) {
-      if (pid === me()) for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (inBounds(t.x + dx, t.y + dy)) state.map[t.y + dy][t.x + dx].explored = true;
+      if (pid === me()) for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (inBounds(tile.x + dx, tile.y + dy)) state.map[tile.y + dy][tile.x + dx].explored = true;
     } else p.gold += 5; // rivals don't use fog, so maps are worth gold to them
   }
   if (find === 'recruit') {
@@ -171,9 +171,9 @@ function exploreRuins(unit) {
     const w = state.units[state.units.length - 1];
     w.moved = true; w.attacked = true;
   }
-  animateCapture(t.x, t.y, '#fbbf24');
+  animateCapture(tile.x, tile.y, '#fbbf24');
   if (pid === me()) {
-    showToast(`Ancient ruins: ${detail}!`, 'ruins');
+    showToast(t('toast.ruins', { detail }), 'ruins');
     sfx('ruins');
     if (typeof updateHUD === 'function' && state.players.length) updateHUD();
   }

@@ -3,6 +3,27 @@
 All notable changes to PolyRealm. Versions follow [Semantic Versioning](https://semver.org/):
 bump `package.json`, `APP_CONFIG.VERSION` in `web/js/config.js` and `CACHE` in `web/sw.js` together.
 
+## 1.0.0-rc1 (2026-12-06)
+
+First shareable release candidate: accounts and a shared leaderboard, German as the default language, a decisive Dominion mode, and a ready-to-publish GitHub Pages setup. Do not push until you have followed `docs/GO_LIVE.md`.
+
+### Added
+- **Accounts and a shared leaderboard (optional).** Email magic link or one-time code (no passwords). On first sign-in you pick a unique display name. Chronicle (all-time) and Daily Realm (per day) boards show the top 50 plus your rank. Guest play stays fully playable offline; scores queue on the device until you are signed in and online. Uses the vendored supabase-js client (`web/vendor/supabase.js`, no CDN). `config.js` keeps `SUPABASE_URL` and `SUPABASE_ANON_KEY` empty by default, so the online UI stays hidden until you fill them. Never commit a service-role key.
+- **Two languages.** German (Hochdeutsch with Swiss spelling, ss not ß) is the default. English is offered on first launch and in Settings, and is saved on the device. UI, Codex tips, tutorial, achievements, game-over and the share page go through `web/js/i18n.js`. Realm, unit and tech names stay in the board language (Gondor, Spartan, Forestry).
+- **Dominion mode (default).** A gold Crown Stone stands mid-board (the whole pass on the Great Wall). From turn 10, hold it alone for 6 rounds to win; taking every rival city still wins. Codex, tips, HUD and the AI cover it.
+- **Share page and QR.** `web/share.html` is bilingual (German first) with Add-to-Home-Screen steps. `node tools/make-qr.js [url]` writes `web/share/qr.png`, `web/share/qr-card.png`, and copies under `share/` for a print pamphlet. The committed QR uses a placeholder URL.
+- **Go-live docs and a Pages workflow.** `docs/GO_LIVE.md` is the exact checklist. `.github/workflows/pages.yml` deploys `web/` and can inject the anon key from Actions secrets via `tools/apply-online.js` (the committed config stays empty). Do not push until you are ready.
+- In-game feedback form (mailto to `FEEDBACK_TO`). The address is left empty on purpose; Send stays disabled until you set it. Players can copy the text.
+
+### Changed
+- **Smart AI retuned.** Retreat as a “smart” tactic was a net loss, so the smart bundle keeps retreat off (Normal already did; Hard and Extreme still use it). A 200-game no-retreat probe was 54–46 vs classic; the 400-game paired confirmation is 48–52 (smart K/L 1.04 vs classic 0.96). Wins are not yet at or above classic; further tactic work is the next balance pass.
+- **Weak realms.** Elves start with 7 gold. Samurai spearmen cost 1 less. Indian AI leans on swordsmen as well as spears.
+- **Seat-draw on Southwest Mountains.** The mountain seat is a coin flip between Dwarves and Mordor when the player is neither (it used to always be Mordor).
+- The PWA works from a project-pages sub-path (`scope` `./`, relative `sw.js`). The offline test also runs under `/polyrealm/`.
+
+### Fixed
+- Default mode is now Dominion, so games more often end before the turn cap. (Conquest survival tests force Conquest so they still measure the old metric.)
+
 ## 0.7.0 (2026-11-22)
 
 Improvement round 7: fair AI, a game story at the end, achievements and a Daily Realm (decisions r7u1-r7u4 in `docs/decisions.tsv`).

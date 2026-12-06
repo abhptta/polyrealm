@@ -244,6 +244,9 @@ function drawTerrain(x, y, tile, px, cy) {
     drawVillage(px, cy);
   } else if (tile.cityRuin) {
     drawCityRuin(px, cy, v);
+  } else if (tile.crownStone) {
+    if (tile.battlefield) drawBattlefield(px, cy, v);
+    drawCrownStone(px, cy);
   } else if (tile.battlefield) {
     drawBattlefield(px, cy, v);
   } else if (tile.ruins) {
@@ -251,6 +254,7 @@ function drawTerrain(x, y, tile, px, cy) {
   } else if (tile.farm) {
     drawFarm(px, cy);
   }
+  if (tile.crown && !tile.crownStone) drawCrownMark(px, cy);
 }
 
 // Territory: light tint + outline only on the border edges

@@ -50,7 +50,7 @@ async function run(browser, device, map) {
   }, Number(process.env.SMOKE_SEED || 11));
 
   await page.goto(URL);
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('polyrealm.prefs', JSON.stringify({ lang: 'en', langChosen: true })); });
   await page.reload();
   await shot('1-launcher');
   await page.tap('#btn-open-launcher');
@@ -118,14 +118,15 @@ async function run(browser, device, map) {
   // Build a farm on our own plains through the panel
   const farmTile = await page.evaluate(() => {
     state.players[0].gold = Math.max(state.players[0].gold, 2);
-    const t = state.map.flat().find(t => t.owner === 0 && t.terrain === 'plains' && !t.farm && !getCityAt(t.x, t.y) && !getUnitAt(t.x, t.y));
+    const t = state.map.flat().find(t => t.owner === 0 && !getUnitAt(t.x, t.y) && harvestKind(t) && harvestKind(t).tech === 'farming');
     state.selectedUnit = null; // a tap on a blue tile would move the selected unit instead
     if (t) selectTile(t.x, t.y);
-    return t && { x: t.x, y: t.y };
+    return t && { x: t.x, y: t.y, label: harvestKind(t).label };
   });
   if (farmTile) {
     const pop0 = await page.evaluate(() => state.cities[0].pop + state.cities[0].level * 100);
-    await page.locator('#sel-actions .act-btn', { hasText: 'Farm' }).tap();
+    await page.evaluate(() => { const el = document.getElementById('tutorial'); if (el) el.style.pointerEvents = 'none'; });
+    await page.locator('#sel-actions .act-btn', { hasText: /Farm|Bauernhof/ }).tap();
     const after = await page.evaluate(t => ({ farm: state.map[t.y][t.x].farm, pop: state.cities[0].pop + state.cities[0].level * 100 }), farmTile);
     check(after.farm && after.pop > pop0, 'Build Farm button farms the tile and grows the city');
   }
@@ -275,6 +276,7 @@ async function reducedMotion(browser) {
   console.log('\nreduced motion');
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
+  await page.addInitScript(() => localStorage.setItem('polyrealm.prefs', JSON.stringify({ lang: 'en', langChosen: true, tutorialDone: true, tips: false })));
   await page.goto(URL);
   await page.click('#btn-open-launcher');
   await page.click('#btn-start-battle');

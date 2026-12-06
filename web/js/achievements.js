@@ -16,6 +16,7 @@ const ACHIEVEMENTS = [
   { id: 'scholar', icon: 'research', name: 'Scholar', desc: 'Research every tech in one game.' },
   { id: 'conqueror', icon: 'trophy', name: 'Conqueror', desc: 'Win a Conquest game.' },
   { id: 'chronicler', icon: 'turn', name: 'Chronicler', desc: 'Win a Chronicle game.' },
+  { id: 'sovereign', icon: 'crown', name: 'Sovereign', desc: 'Win a Dominion game.' },
   { id: 'swift', icon: 'next', name: 'Swift Victory', desc: 'Win a Conquest game before turn 30.' },
   { id: 'hard', icon: 'shield', name: 'Iron Will', desc: 'Win on Hard.' },
   { id: 'extreme', icon: 'fire', name: 'Legend', desc: 'Win on Extreme.' },
@@ -38,7 +39,7 @@ function unlockAchievement(id) {
   if (got[id]) return false;
   got[id] = new Date().toISOString().slice(0, 10);
   try { localStorage.setItem(ACH_KEY(), JSON.stringify(got)); } catch (e) { return false; }
-  showToast(`Achievement: ${a.name}. ${a.desc}`, 'trophy');
+  showToast(t('ach.toast', { name: t('ach.' + a.id + '.name'), desc: t('ach.' + a.id + '.desc') }), 'trophy');
   sfx('levelup');
   return true;
 }
@@ -57,9 +58,11 @@ function checkAchievements(end) {
   if (mine.some(c => c.level >= 5)) ids.push('metropolis');
   if (Object.keys(TECHS).every(t => p.techs.includes(t))) ids.push('scholar');
   if (end && state.gameOver === 'victory') {
-    const chronicle = state.settings.mode === 'chronicle';
-    ids.push(chronicle ? 'chronicler' : 'conqueror');
-    if (!chronicle && state.turn < 30) ids.push('swift');
+    const mode = state.settings.mode;
+    if (mode === 'chronicle') ids.push('chronicler');
+    else if (mode === 'dominion') ids.push('sovereign');
+    else ids.push('conqueror');
+    if (mode === 'domination' && state.turn < 30) ids.push('swift');
     if (state.settings.difficulty === 'hard' || state.settings.difficulty === 'extreme') ids.push('hard');
     if (state.settings.difficulty === 'extreme') ids.push('extreme');
     if (state.players.length >= 10) ids.push('all');
@@ -72,10 +75,10 @@ function checkAchievements(end) {
 function openAchievements() {
   const got = achievementsUnlocked();
   const n = ACHIEVEMENTS.filter(a => got[a.id]).length;
-  document.getElementById('ach-count').textContent = `${n} / ${ACHIEVEMENTS.length}`;
+  document.getElementById('ach-count').textContent = t('ach.count', { n, total: ACHIEVEMENTS.length });
   document.getElementById('ach-body').innerHTML = ACHIEVEMENTS.map(a => `<div class="ach-row ${got[a.id] ? 'got' : 'locked'}">
     <div class="ach-icon">${icon(got[a.id] ? a.icon : 'lock')}</div>
-    <div><div class="ach-name">${a.name}</div><div class="ach-desc">${a.desc}${got[a.id] ? ` <span class="ach-date">${got[a.id]}</span>` : ''}</div></div></div>`).join('');
+    <div><div class="ach-name">${t('ach.' + a.id + '.name')}</div><div class="ach-desc">${t('ach.' + a.id + '.desc')}${got[a.id] ? ` <span class="ach-date">${got[a.id]}</span>` : ''}</div></div></div>`).join('');
   document.getElementById('ach-screen').style.display = 'flex';
 }
 document.getElementById('btn-ach-close').onclick = () => { document.getElementById('ach-screen').style.display = 'none'; };

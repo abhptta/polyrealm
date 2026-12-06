@@ -51,10 +51,13 @@ function initGame() {
   // Build Active Factions (the player and 1 to 9 rivals)
   const playerFaction = FACTIONS.find(f => f.id === selectedFactionId);
   const otherFactions = FACTIONS.filter(f => f.id !== selectedFactionId);
-  // Ensure Dwarves or Mordor are present on Southwest Mountains for mountain rivalry
+  // Southwest Mountains always has a mountain rival (Dwarves or Mordor). When none was
+  // drawn: the other one if you play a mountain realm, else a fair coin (always
+  // picking Mordor gave it about 1.5x the seats of other realms in the simulator)
   const aiPool = shuffle(otherFactions).slice(0, rivals);
   if (isSWMountains && !aiPool.some(f => f.id === 'dwarves' || f.id === 'mordor')) {
-    aiPool[0] = FACTIONS.find(f => f.id === (selectedFactionId === 'mordor' ? 'dwarves' : 'mordor'));
+    const pick = selectedFactionId === 'mordor' ? 'dwarves' : selectedFactionId === 'dwarves' ? 'mordor' : (Math.random() < 0.5 ? 'dwarves' : 'mordor');
+    aiPool[0] = FACTIONS.find(f => f.id === pick);
   }
 
   const activeFactions = [playerFaction, ...aiPool];
@@ -62,7 +65,7 @@ function initGame() {
     id: idx,
     faction: f,
     isHuman: idx < humans, // pass-and-play: the first realms after yours are the other players
-    gold: f.id === 'azure' ? 8 : f.id === 'indian' ? 6 : 5,
+    gold: f.id === 'azure' ? 8 : f.id === 'elves' ? 7 : f.id === 'indian' ? 6 : 5,
     alive: true,
     techs: [START_TECH[f.id]]
   }));
@@ -210,11 +213,12 @@ function initGame() {
   if (!premade) placeBattlefields(N);
 
   // Stats start now: the starting units were not trained
+  placeCrown(); // Dominion mode only
   state.stats = newStats(state.players.length);
   revealFog(0);
   centerCameraOnCapital();
   updateHUD();
-  showToast(`${playerFaction.name} enters the realm! ${state.settings.mode === 'chronicle' ? `Goal: the highest score at turn ${CHRONICLE_TURNS}.` : 'Goal: take every rival city.'}`, 'flag');
+  showToast(state.settings.mode === 'chronicle' ? t('toast.enterChronicle', { name: playerFaction.name, n: CHRONICLE_TURNS }) : state.settings.mode === 'dominion' ? t('toast.enterDominion', { name: playerFaction.name, opens: DOMINION.opens, rounds: DOMINION.rounds }) : t('toast.enterConquest', { name: playerFaction.name }), 'flag');
 }
 
 function findSpawnTile(faction, N, isSWMountains, usedCoords, realms = 4) {

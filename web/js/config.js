@@ -44,7 +44,7 @@ const FACTIONS = [
     dark: '#155e75',
     accent: '#a7f3d0',
     startUnit: 'archer',
-    bonus: 'Long-range Sylvan Archer; +50% defence in forests; Archers cost 1 gold less',
+    bonus: 'Long-range Sylvan Archer; +50% defence in forests; Archers cost 1 gold less; +2 starting gold',
     prefersMountains: false
   },
   {
@@ -86,7 +86,7 @@ const FACTIONS = [
     crest: 'blossom',
     city: 'tiered',
     startUnit: 'spearman',
-    bonus: 'Blade discipline: +1 damage when attacking at full health',
+    bonus: 'Blade discipline: +1 damage when attacking at full health; Spearmen cost 1 gold less',
     prefersMountains: false
   },
   {
@@ -137,7 +137,7 @@ const REALM_AI = {
   mordor:  { text: 'Endless hosts: cheap warriors and berserkers, attacks early.', units: { warrior: 1.5, berserker: 1.5 }, research: ['drill', 'smithing', 'fury'] },
   azure:   { text: 'Scholars: researches fast and saves for a Dragon.', units: { archer: 1.2, catapult: 1.3 }, research: ['riding', 'chivalry', 'farming', 'masonry', 'siegecraft', 'drill', 'smithing', 'dragonlore'] },
   samurai: { text: 'Duellists: swordsmen and archers in disciplined lines, strikes first.', units: { swordsman: 2, archer: 1.3, berserker: 1.2 }, research: ['drill', 'smithing', 'archery'] },
-  indian:  { text: 'Builders: grows its cities first and guards them with spearmen.', units: { spearman: 1.7, archer: 1.3 }, research: ['farming', 'drill', 'masonry'] },
+  indian:  { text: 'Builders: grows its cities first and guards them with spearmen and swordsmen.', units: { spearman: 1.5, swordsman: 1.4, archer: 1.2, warrior: 1.2 }, research: ['farming', 'drill', 'smithing', 'masonry'] },
   chinese: { text: 'Patient empire: archers on the walls, then siege engines.', units: { archer: 1.5, catapult: 1.6, spearman: 1.2 }, research: ['archery', 'farming', 'masonry', 'siegecraft'] },
   knights: { text: 'Holy order of cavalry: knights early and often, swordsmen behind.', units: { knight: 1.8, rider: 1.3, swordsman: 1.2 }, research: ['riding', 'chivalry', 'smithing'] }
 };
@@ -179,19 +179,19 @@ const DIFFICULTY = {
   // gather = wait near an enemy city until friends arrive; escort = catapults stay next to a guard.
   easy:   { label: 'Easy',   income: -1, budget: 1, scouts: 1, calmTurns: 25, huntHuman: false, knightChance: 0.15, defend: false, focus: false, retreat: false, plan: false, gather: false, escort: false,
     research: ['farming', 'mining', 'archery', 'drill', 'forestry', 'riding', 'masonry'] },
-  normal: { label: 'Normal', income: 0,  budget: 2, scouts: 1, calmTurns: 0,  huntHuman: false, knightChance: 0.4, defend: true, focus: true, retreat: false, plan: false, gather: true, escort: true,
+  normal: { label: 'Normal', income: 0,  budget: 2, scouts: 1, calmTurns: 0,  huntHuman: false, knightChance: 0.4, defend: true, focus: true, retreat: false, plan: false, gather: true, escort: true, focusSort: false, retreatAt: 0.25,
     research: ['mining', 'farming', 'riding', 'drill', 'archery', 'chivalry', 'smithing', 'forestry', 'bronzework', 'masonry', 'phalanx', 'fury', 'siegecraft', 'seafaring', 'dragonlore'] },
-  hard:   { label: 'Hard',   income: 2,  budget: 3, scouts: 2, calmTurns: 0,  huntHuman: true,  knightChance: 0.55, defend: true, focus: true, retreat: true, plan: true, gather: true, escort: true,
+  hard:   { label: 'Hard',   income: 2,  budget: 3, scouts: 2, calmTurns: 0,  huntHuman: true,  knightChance: 0.55, defend: true, focus: true, retreat: true, plan: true, gather: true, escort: true, focusSort: false, retreatAt: 0.25,
     research: ['riding', 'mining', 'chivalry', 'drill', 'smithing', 'bronzework', 'phalanx', 'fury', 'dragonlore', 'farming', 'masonry', 'siegecraft', 'archery', 'forestry', 'seafaring'] },
   // For pros: Hard's tactics with a bigger economy (income, a start bonus), research at
   // 70% cost and up to two techs a turn, larger armies and earlier growth spending
-  extreme: { label: 'Extreme', income: 4, budget: 4, scouts: 2, calmTurns: 0, huntHuman: true, knightChance: 0.6, defend: true, focus: true, retreat: true, plan: true, gather: true, escort: true,
+  extreme: { label: 'Extreme', income: 4, budget: 4, scouts: 2, calmTurns: 0, huntHuman: true, knightChance: 0.6, defend: true, focus: true, retreat: true, plan: true, gather: true, escort: true, focusSort: false, retreatAt: 0.25,
     startGold: 4, techDiscount: 0.3, researchPerTurn: 2, growGold: 5,
     research: ['riding', 'mining', 'chivalry', 'drill', 'smithing', 'bronzework', 'phalanx', 'fury', 'dragonlore', 'farming', 'masonry', 'siegecraft', 'archery', 'forestry', 'seafaring'] }
 };
 
 // Per-game settings stored in the save. New games start on Easy so beginners can win.
-const DEFAULT_SETTINGS = { difficulty: 'easy', mode: 'domination', opponents: 3, size: 'm', humans: 1 };
+const DEFAULT_SETTINGS = { difficulty: 'easy', mode: 'dominion', opponents: 3, size: 'm', humans: 1 };
 
 // Board size per map and size choice. Medium is the concept's size for each map
 // (Southwest Mountains 30×30); Small and Large are setup options.
@@ -209,12 +209,20 @@ const TERRAIN = {
 // BUILD SETTINGS (edit these, nothing else needed)
 // ==========================================
 const APP_CONFIG = {
-  // Where the in-game "Send feedback" button goes. A mailto: link or any
-  // form URL (e.g. a Google Form). Leave '' to hide the button.
-  FEEDBACK_URL: 'mailto:?subject=PolyRealm%20feedback',
+  // TODO: set this to the email address that should receive player feedback
+  // (your own address). Leave '' until then: the in-game form still opens, but
+  // Send stays disabled and the player can copy the text. Do not invent an address.
+  FEEDBACK_TO: '',
+  // Kept for older builds. The feedback form composes a mailto to FEEDBACK_TO.
+  FEEDBACK_URL: '',
+  // TODO: set these to your Supabase project URL and the anon (public) key after
+  // you run supabase/schema.sql. Never put the service-role key here. Leave both
+  // '' to hide sign-in and the leaderboard; guest play and offline play still work.
+  SUPABASE_URL: '',
+  SUPABASE_ANON_KEY: '',
   // Developer tools (reveal map, +gold). MUST stay false in any build you
   // give to friends: players get no debug or cheat controls.
-  VERSION: '0.7.0', // keep in step with package.json and CHANGELOG.md
+  VERSION: '1.0.0-rc1', // keep in step with package.json and CHANGELOG.md
   DEV_MODE: false,
   SAVE_KEY: 'polyrealm.save.v1'
 };

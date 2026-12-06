@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de-CH">
 <head>
   <meta charset="UTF-8" />
-  <!-- No remote code or data: everything comes from the app itself. Styles allow inline attributes (used by the UI). -->
+  <!-- No remote code or data by default. When you set SUPABASE_URL in config.js, add that origin (https://YOUR-PROJECT.supabase.co) to connect-src below. Never add the service-role key. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -16,23 +16,40 @@
 </head>
 <body>
 
+
+  <!-- First-launch language (German is the default; choice is saved on this device) -->
+  <div id="lang-screen" role="dialog" aria-modal="true" aria-labelledby="lang-title">
+    <div class="setup-container lang-card">
+      <div class="setup-title"><span id="lang-title" data-i18n="lang.title">Sprache wählen</span></div>
+      <p class="sel-meta" data-i18n="lang.sub">Du kannst das jederzeit in den Einstellungen ändern. Die Sprache bleibt auf diesem Gerät gespeichert.</p>
+      <div class="seg seg-2" role="radiogroup" aria-label="Language" id="lang-seg">
+        <button class="seg-btn selected" role="radio" aria-checked="true" data-lang="de"><b data-i18n="lang.de">Deutsch</b></button>
+        <button class="seg-btn" role="radio" aria-checked="false" data-lang="en"><b data-i18n="lang.en">English</b></button>
+      </div>
+      <button class="btn btn-primary btn-large" id="btn-lang-continue"><span data-i18n="lang.continue">Weiter</span></button>
+    </div>
+  </div>
+
   <!-- Launcher -->
   <div id="launcher-screen">
     <div class="app-card">
       <img class="app-icon" src="icon-192.png" alt="" />
       <div class="app-title">PolyRealm</div>
-      <div class="app-subtitle">2.5D realm strategy</div>
-      <div class="app-status" id="launcher-status">New campaign</div>
+      <div class="app-subtitle" data-i18n="app.subtitle">2,5D-Reichsstrategie</div>
+      <div class="app-status" id="launcher-status">Neue Kampagne</div>
       <div class="launcher-buttons">
-        <button class="btn btn-primary" id="btn-continue" style="display:none"><i data-icon="play"></i>Continue</button>
-        <button class="btn" id="btn-open-launcher">Open</button>
-        <button class="btn btn-daily" id="btn-daily"><i data-icon="map"></i><span>Daily Realm<small id="daily-sub"></small></span></button>
+        <button class="btn btn-primary" id="btn-continue" style="display:none"><i data-icon="play"></i><span data-i18n="launcher.continue">Weiter</span></button>
+        <button class="btn" id="btn-open-launcher"><span data-i18n="launcher.open">Spielen</span></button>
+        <button class="btn btn-daily" id="btn-daily"><i data-icon="map"></i><span><span data-i18n="launcher.daily">Tägliches Reich</span><small id="daily-sub"></small></span></button>
       </div>
       <div class="launcher-links">
-        <button class="btn btn-ghost btn-small" id="btn-launcher-codex"><i data-icon="codex"></i>How to play</button>
-        <button class="btn btn-ghost btn-small" id="btn-launcher-settings"><i data-icon="settings"></i>Settings</button>
-        <button class="btn btn-ghost btn-small" id="btn-launcher-ach"><i data-icon="trophy"></i>Achievements</button>
+        <button class="btn btn-ghost btn-small" id="btn-launcher-codex"><i data-icon="codex"></i><span data-i18n="launcher.howto">Spielanleitung</span></button>
+        <button class="btn btn-ghost btn-small" id="btn-launcher-settings"><i data-icon="settings"></i><span data-i18n="launcher.settings">Einstellungen</span></button>
+        <button class="btn btn-ghost btn-small" id="btn-launcher-ach"><i data-icon="trophy"></i><span data-i18n="launcher.achievements">Errungenschaften</span></button>
+        <button class="btn btn-ghost btn-small online-only" id="btn-launcher-lb" hidden><i data-icon="star"></i><span data-i18n="launcher.leaderboard">Rangliste</span></button>
+        <button class="btn btn-ghost btn-small online-only" id="btn-launcher-auth" hidden><i data-icon="crown"></i><span id="btn-launcher-auth-label" data-i18n="launcher.signin">Anmelden</span></button>
       </div>
+      <div class="app-about" id="launcher-about"></div>
     </div>
   </div>
 
@@ -40,83 +57,84 @@
   <div id="setup-screen">
     <div class="setup-container">
       <div class="setup-title">
-        <span>Campaign Setup</span>
-        <button class="btn btn-ghost btn-small" id="btn-setup-cancel" style="display:none"><i data-icon="close"></i>Back to game</button>
+        <span data-i18n="setup.title">Kampagne einrichten</span>
+        <button class="btn btn-ghost btn-small" id="btn-setup-cancel" style="display:none"><i data-icon="close"></i><span data-i18n="setup.back">Zurück zum Spiel</span></button>
       </div>
 
       <div>
-        <div class="section-label">1 · Choose your realm</div>
+        <div class="section-label" data-i18n="setup.realm">1 · Reich wählen</div>
         <div class="faction-grid" id="faction-grid"></div>
       </div>
 
       <div>
-        <div class="section-label">2 · Choose the world</div>
+        <div class="section-label" data-i18n="setup.world">2 · Welt wählen</div>
         <div class="map-grid" id="map-grid">
           <div class="map-card selected" data-map="sw_mountains">
             <div class="map-icon"><i data-icon="mountain"></i></div>
             <div>
-              <div class="map-title">Southwest Mountains <span class="chip" data-chip="sw_mountains">30×30</span></div>
-              <div class="map-sub">Pre-made realm. 50% of mountains hold gold ore. Only Mordor &amp; Dwarves spawn in mountains.</div>
+              <div class="map-title"><span data-i18n="map.sw_mountains">Südwestberge</span> <span class="chip" data-chip="sw_mountains">30×30</span></div>
+              <div class="map-sub" data-i18n="map.sw_mountains.sub">Feste Welt. Die Hälfte der Berge birgt Golderz. Nur Mordor und die Zwerge erscheinen in den Bergen.</div>
             </div>
           </div>
           <div class="map-card" data-map="continental">
             <div class="map-icon"><i data-icon="map"></i></div>
             <div>
-              <div class="map-title">Continental Pangaea <span class="chip" data-chip="continental">24×24</span></div>
-              <div class="map-sub">Low sea level, vast connected continents, landlocked Mordor spawns.</div>
+              <div class="map-title"><span data-i18n="map.continental">Kontinentales Pangäa</span> <span class="chip" data-chip="continental">24×24</span></div>
+              <div class="map-sub" data-i18n="map.continental.sub">Niedriger Meeresspiegel, weite zusammenhängende Kontinente, landgebundenes Mordor.</div>
             </div>
           </div>
           <div class="map-card" data-map="archipelago">
             <div class="map-icon"><i data-icon="anchor"></i></div>
             <div>
-              <div class="map-title">Shattered Isles <span class="chip" data-chip="archipelago">24×24</span></div>
-              <div class="map-sub">Realms start on separate islands. Research Seafaring, build harbours and cross the sea.</div>
+              <div class="map-title"><span data-i18n="map.archipelago">Zersplitterte Inseln</span> <span class="chip" data-chip="archipelago">24×24</span></div>
+              <div class="map-sub" data-i18n="map.archipelago.sub">Jedes Reich startet auf einer eigenen Insel. Erforsche Seefahrt, baue Häfen und überquere das Meer.</div>
             </div>
           </div>
         </div>
       </div>
 
       <div>
-        <div class="section-label">3 · Rivals and size</div>
+        <div class="section-label" data-i18n="setup.rivalsSize">3 · Gegner und Grösse</div>
         <div class="seg seg-5 seg-opponents" role="radiogroup" aria-label="Number of rival realms" id="opponents-seg">
-          <button class="seg-btn" role="radio" aria-checked="false" data-opponents="1"><b>1</b><small>rival</small></button>
-          <button class="seg-btn" role="radio" aria-checked="false" data-opponents="2"><b>2</b><small>rivals</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-opponents="1"><b>1</b><small data-i18n="setup.rival">Gegner</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-opponents="2"><b>2</b><small data-i18n="setup.rivals">Gegner</small></button>
           <button class="seg-btn selected" role="radio" aria-checked="true" data-opponents="3"><b>3</b><small>rivals</small></button>
           <button class="seg-btn" role="radio" aria-checked="false" data-opponents="4"><b>4</b><small>rivals</small></button>
           <button class="seg-btn" role="radio" aria-checked="false" data-opponents="5"><b>5</b><small>rivals</small></button>
           <button class="seg-btn" role="radio" aria-checked="false" data-opponents="6"><b>6</b><small>rivals</small></button>
           <button class="seg-btn" role="radio" aria-checked="false" data-opponents="7"><b>7</b><small>rivals</small></button>
           <button class="seg-btn" role="radio" aria-checked="false" data-opponents="8"><b>8</b><small>rivals</small></button>
-          <button class="seg-btn" role="radio" aria-checked="false" data-opponents="9"><b>9</b><small>all</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-opponents="9"><b>9</b><small data-i18n="setup.rivalsAll">alle</small></button>
         </div>
         <div class="seg-note" id="opponents-note" hidden></div>
         <div class="seg seg-gap" role="radiogroup" aria-label="Map size" id="size-seg">
-          <button class="seg-btn" role="radio" aria-checked="false" data-size="s"><b>Small</b><small id="size-s">18×18 · quick</small></button>
-          <button class="seg-btn selected" role="radio" aria-checked="true" data-size="m"><b>Medium</b><small id="size-m">30×30</small></button>
-          <button class="seg-btn" role="radio" aria-checked="false" data-size="l"><b>Large</b><small id="size-l">36×36 · epic</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-size="s"><b data-i18n="setup.size.s">Klein</b><small id="size-s">18×18 · kurz</small></button>
+          <button class="seg-btn selected" role="radio" aria-checked="true" data-size="m"><b data-i18n="setup.size.m">Mittel</b><small id="size-m">30×30</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-size="l"><b data-i18n="setup.size.l">Gross</b><small id="size-l">36×36 · episch</small></button>
         </div>
         <div class="seg seg-gap" role="radiogroup" aria-label="Players on this device" id="humans-seg">
-          <button class="seg-btn selected" role="radio" aria-checked="true" data-humans="1"><b>Solo</b><small>You against the AI</small></button>
-          <button class="seg-btn" role="radio" aria-checked="false" data-humans="2"><b>2 players</b><small>Pass and play</small></button>
-          <button class="seg-btn" role="radio" aria-checked="false" data-humans="3"><b>3 players</b><small>Pass and play</small></button>
+          <button class="seg-btn selected" role="radio" aria-checked="true" data-humans="1"><b data-i18n="setup.humans.1">Allein</b><small data-i18n="setup.humans.1Hint">Du gegen die KI</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-humans="2"><b data-i18n="setup.humans.2">2 Spieler</b><small data-i18n="setup.passPlay">Zug um Zug am selben Gerät</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-humans="3"><b data-i18n="setup.humans.3">3 Spieler</b><small data-i18n="setup.passPlay">Zug um Zug am selben Gerät</small></button>
         </div>
       </div>
 
       <div>
-        <div class="section-label">4 · Rules</div>
+        <div class="section-label" data-i18n="setup.rules">4 · Regeln</div>
         <div class="seg seg-4" role="radiogroup" aria-label="AI difficulty" id="difficulty-seg">
-          <button class="seg-btn selected" role="radio" aria-checked="true" data-difficulty="easy"><b>Easy</b><small>Rivals grow slowly and leave you alone at first</small></button>
-          <button class="seg-btn" role="radio" aria-checked="false" data-difficulty="normal"><b>Normal</b><small>A fair fight</small></button>
-          <button class="seg-btn" role="radio" aria-checked="false" data-difficulty="hard"><b>Hard</b><small>Richer, bigger armies that hunt you</small></button>
-          <button class="seg-btn seg-extreme" role="radio" aria-checked="false" data-difficulty="extreme"><b>Extreme</b><small>For pros: rich, fast-researching rivals that come for you</small></button>
+          <button class="seg-btn selected" role="radio" aria-checked="true" data-difficulty="easy"><b data-i18n="setup.diff.easy">Leicht</b><small data-i18n="setup.diff.easyHint">Gegner wachsen langsam und lassen dich zuerst in Ruhe</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-difficulty="normal"><b data-i18n="setup.diff.normal">Normal</b><small data-i18n="setup.diff.normalHint">Ein faires Spiel</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-difficulty="hard"><b data-i18n="setup.diff.hard">Schwer</b><small data-i18n="setup.diff.hardHint">Reichere, grössere Armeen, die dich jagen</small></button>
+          <button class="seg-btn seg-extreme" role="radio" aria-checked="false" data-difficulty="extreme"><b data-i18n="setup.diff.extreme">Extrem</b><small data-i18n="setup.diff.extremeHint">Für Profis: reiche, schnell forschende Gegner, die auf dich zukommen</small></button>
         </div>
-        <div class="seg seg-2" role="radiogroup" aria-label="Game mode" id="mode-seg">
-          <button class="seg-btn selected" role="radio" aria-checked="true" data-mode="domination"><b>Conquest</b><small>Last realm standing wins</small></button>
-          <button class="seg-btn" role="radio" aria-checked="false" data-mode="chronicle"><b>Chronicle</b><small>Best score after 30 turns</small></button>
+        <div class="seg seg-3" role="radiogroup" aria-label="Game mode" id="mode-seg">
+          <button class="seg-btn" role="radio" aria-checked="false" data-mode="domination"><b data-i18n="setup.mode.conquest">Eroberung</b><small data-i18n="setup.mode.conquestHint">Das letzte Reich gewinnt</small></button>
+          <button class="seg-btn" role="radio" aria-checked="false" data-mode="chronicle"><b data-i18n="setup.mode.chronicle">Chronik</b><small data-i18n="setup.mode.chronicleHint">Höchste Punktzahl nach 30 Zügen</small></button>
+          <button class="seg-btn selected" role="radio" aria-checked="true" data-mode="dominion"><b data-i18n="setup.mode.dominion">Herrschaft</b><small data-i18n="setup.mode.dominionHint">Halte den Kronenstein 6 Runden</small></button>
         </div>
       </div>
 
-      <button class="btn btn-primary btn-large" id="btn-start-battle"><i data-icon="flag"></i>Launch Campaign</button>
+      <button class="btn btn-primary btn-large" id="btn-start-battle"><i data-icon="flag"></i><span data-i18n="setup.launch">Kampagne starten</span></button>
     </div>
   </div>
 
@@ -131,13 +149,14 @@
       </div>
       <button class="icon-btn" id="btn-menu" aria-label="Menu"><i data-icon="menu"></i></button>
     </div>
+    <div class="crown-chip" id="hud-crown" role="status" aria-live="polite" hidden><i data-icon="crown"></i><span id="hud-crown-text"></span></div>
 
     <div class="hud-bottom">
       <div class="selection-panel" id="selection-panel" aria-live="polite">
         <div class="sel-header">
           <span class="sel-badge" id="sel-badge"></span>
           <div class="sel-heading">
-            <div id="sel-title">Tile Info</div>
+            <div id="sel-title" data-i18n="hud.tileInfo">Feldinfo</div>
             <div class="sel-coords" id="sel-coords">(0,0)</div>
           </div>
         </div>
@@ -145,10 +164,10 @@
         <div class="action-row" id="sel-actions"></div>
       </div>
       <div class="action-bar">
-        <button class="icon-btn" id="btn-research" aria-label="Research"><i data-icon="research"></i><span class="dot" id="research-dot" hidden></span></button>
+        <button class="icon-btn" id="btn-research" aria-label="Forschung" data-i18n="research.title" data-i18n-attr="aria-label"><i data-icon="research"></i><span class="dot" id="research-dot" hidden></span></button>
         <button class="icon-btn" id="btn-center" aria-label="Centre on capital"><i data-icon="target"></i></button>
         <button class="icon-btn" id="btn-next-unit" aria-label="Next unit that can act"><i data-icon="next"></i><span class="badge" id="ready-count" hidden>0</span></button>
-        <button class="end-turn-btn" id="btn-end-turn" aria-label="End turn"><span>End Turn</span><i data-icon="endTurn"></i></button>
+        <button class="end-turn-btn" id="btn-end-turn" aria-label="Zug beenden" data-i18n-attr="aria-label" data-i18n="hud.endTurnAria"><span data-i18n="hud.endTurn">Zug beenden</span><i data-icon="endTurn"></i></button>
       </div>
     </div>
   </div>
@@ -156,60 +175,65 @@
   <!-- In-game menu -->
   <div id="menu-screen" role="dialog" aria-modal="true" aria-labelledby="menu-title">
     <div class="setup-container menu-card">
-      <div class="setup-title"><span id="menu-title">Menu</span><span class="chip" id="menu-difficulty"></span></div>
+      <div class="setup-title"><span id="menu-title" data-i18n="menu.title">Menü</span><span class="chip" id="menu-difficulty"></span></div>
       <div class="menu-goal" id="menu-goal"></div>
-      <button class="btn btn-primary" id="btn-menu-resume"><i data-icon="play"></i>Resume</button>
-      <button class="btn" id="btn-realm-list"><i data-icon="menu"></i>Units and cities list</button>
-      <button class="btn" id="btn-menu-codex"><i data-icon="codex"></i>Codex</button>
-      <button class="btn" id="btn-menu-ach"><i data-icon="trophy"></i>Achievements</button>
-      <button class="btn" id="btn-menu-tutorial"><i data-icon="flag"></i>Replay tutorial</button>
-      <button class="btn" id="btn-menu-settings"><i data-icon="settings"></i>Settings</button>
-      <button class="btn" id="btn-feedback"><i data-icon="feedback"></i>Send feedback</button>
-      <button class="btn btn-ghost" id="btn-menu-new"><i data-icon="flag"></i>New campaign</button>
+      <button class="btn btn-primary" id="btn-menu-resume"><i data-icon="play"></i><span data-i18n="menu.resume">Weiterspielen</span></button>
+      <button class="btn" id="btn-realm-list"><i data-icon="menu"></i><span data-i18n="menu.list">Einheiten und Städte</span></button>
+      <button class="btn" id="btn-menu-codex"><i data-icon="codex"></i><span data-i18n="menu.codex">Kodex</span></button>
+      <button class="btn" id="btn-menu-ach"><i data-icon="trophy"></i><span data-i18n="menu.achievements">Errungenschaften</span></button>
+      <button class="btn" id="btn-menu-tutorial"><i data-icon="flag"></i><span data-i18n="menu.tutorial">Tutorial wiederholen</span></button>
+      <button class="btn" id="btn-menu-settings"><i data-icon="settings"></i><span data-i18n="menu.settings">Einstellungen</span></button>
+      <button class="btn" id="btn-feedback"><i data-icon="feedback"></i><span data-i18n="menu.feedback">Rückmeldung senden</span></button>
+      <button class="btn btn-ghost" id="btn-menu-new"><i data-icon="flag"></i><span data-i18n="menu.new">Neue Kampagne</span></button>
     </div>
   </div>
 
   <!-- Units and cities list (screen-reader friendly alternative to the map) -->
   <div id="realm-list-screen" role="dialog" aria-modal="true" aria-labelledby="list-title">
     <div class="setup-container codex-card">
-      <div class="setup-title"><span id="list-title">Units and cities</span><button class="icon-btn" id="btn-list-close" aria-label="Close list"><i data-icon="close"></i></button></div>
+      <div class="setup-title"><span id="list-title" data-i18n="list.title">Einheiten und Städte</span><button class="icon-btn" id="btn-list-close" aria-label="Liste schliessen" data-i18n-attr="aria-label" data-i18n="list.close"><i data-icon="close"></i></button></div>
       <div id="realm-list-body"></div>
     </div>
   </div>
 
   <!-- Tutorial coach card -->
   <div class="tutorial" id="tutorial" role="dialog" aria-live="polite" aria-label="Tutorial" hidden>
-    <div class="ts-head"><small id="tut-step">1 / 7</small><button class="btn btn-ghost btn-small" id="btn-tut-skip">Skip</button></div>
+    <div class="ts-head"><small id="tut-step">1 / 7</small><button class="btn btn-ghost btn-small" id="btn-tut-skip" data-i18n="tut.skip">Überspringen</button></div>
     <p id="tut-text"></p>
-    <button class="btn btn-primary btn-small" id="btn-tut-next" hidden>Got it</button>
+    <button class="btn btn-primary btn-small" id="btn-tut-next" hidden data-i18n="tut.gotIt">Verstanden</button>
   </div>
 
   <!-- One-time contextual tip -->
   <div class="tip-card" id="tip-card" role="status" aria-live="polite" hidden>
     <div class="tip-head"><span class="tip-icon" id="tip-icon" aria-hidden="true"></span><b id="tip-title"></b></div>
     <p id="tip-text"></p>
-    <div class="tip-actions"><button class="btn btn-ghost btn-small" id="btn-tip-off">No more tips</button><button class="btn btn-primary btn-small" id="btn-tip-ok">Got it</button></div>
+    <div class="tip-actions"><button class="btn btn-ghost btn-small" id="btn-tip-off" data-i18n="tip.noMore">Keine Tipps mehr</button><button class="btn btn-primary btn-small" id="btn-tip-ok" data-i18n="tip.gotIt">Verstanden</button></div>
   </div>
 
   <!-- Settings -->
   <div id="settings-screen" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="setup-container menu-card">
-      <div class="setup-title"><span id="settings-title">Settings</span><button class="icon-btn" id="btn-settings-close" aria-label="Close settings"><i data-icon="close"></i></button></div>
-      <div class="setting-row"><div><b id="lbl-cb">Colour-blind palette</b><small>Realm colours that stay distinct with red-green colour blindness</small></div>
+      <div class="setup-title"><span id="settings-title" data-i18n="settings.title">Einstellungen</span><button class="icon-btn" id="btn-settings-close" aria-label="Einstellungen schliessen" data-i18n-attr="aria-label" data-i18n="settings.close"><i data-icon="close"></i></button></div>
+      <div class="setting-row"><div><b id="lbl-cb" data-i18n="settings.colorblind">Farbenblinden-Palette</b><small data-i18n="settings.colorblindHint">Reichsfarben, die auch bei Rot-Grün-Schwäche unterscheidbar bleiben</small></div>
         <button class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-cb" id="set-colorblind"></button></div>
-      <div class="setting-row"><div><b id="lbl-tips">Tips</b><small>Short hints the first time you meet fog, boats, catapults and more</small></div>
+      <div class="setting-row"><div><b id="lbl-tips" data-i18n="settings.tips">Tipps</b><small data-i18n="settings.tipsHint">Kurze Hinweise, wenn du zum ersten Mal Nebel, Boote, Katapulte und mehr triffst</small></div>
         <button class="switch" role="switch" aria-checked="true" aria-labelledby="lbl-tips" id="set-tips"></button></div>
-      <div class="setting-row"><div><b id="lbl-sound">Sound effects</b><small>Short synthesised sounds for moves, battles and level-ups</small></div>
+      <div class="setting-row"><div><b id="lbl-sound" data-i18n="settings.sound">Töne</b><small data-i18n="settings.soundHint">Kurze, selbst erzeugte Töne für Züge, Kämpfe und Stufenaufstiege</small></div>
         <button class="switch" role="switch" aria-checked="true" aria-labelledby="lbl-sound" id="set-sound"></button></div>
-      <div class="setting-row volume-row"><label for="set-volume"><b>Volume</b></label>
-        <input type="range" id="set-volume" min="0" max="100" step="5" value="60" aria-label="Sound volume" /></div>
-      <div class="setting-row"><div><b>Text size</b><small>Menus, panels and labels</small></div></div>
-      <div class="seg" role="radiogroup" aria-label="Text size" id="textscale-seg">
-        <button class="seg-btn" role="radio" data-ts="1"><b>Standard</b></button>
-        <button class="seg-btn" role="radio" data-ts="1.15"><b>Large</b></button>
-        <button class="seg-btn" role="radio" data-ts="1.3"><b>Larger</b></button>
+      <div class="setting-row volume-row"><label for="set-volume"><b data-i18n="settings.volume">Lautstärke</b></label>
+        <input type="range" id="set-volume" min="0" max="100" step="5" value="60" aria-label="Lautstärke" data-i18n-attr="aria-label" data-i18n="settings.volumeAria" /></div>
+      <div class="setting-row"><div><b data-i18n="settings.text">Textgrösse</b><small data-i18n="settings.textHint">Menüs, Felder und Beschriftungen</small></div></div>
+      <div class="seg" role="radiogroup" aria-label="Textgrösse" data-i18n-attr="aria-label" data-i18n="settings.textAria" id="textscale-seg">
+        <button class="seg-btn" role="radio" data-ts="1"><b data-i18n="settings.text.1">Standard</b></button>
+        <button class="seg-btn" role="radio" data-ts="1.15"><b data-i18n="settings.text.115">Gross</b></button>
+        <button class="seg-btn" role="radio" data-ts="1.3"><b data-i18n="settings.text.13">Grösser</b></button>
       </div>
-      <p class="codex-note">Animations follow your device's Reduce Motion setting. PolyRealm collects no data: everything stays on this device.</p>
+      <div class="setting-row"><div><b data-i18n="lang.label">Sprache</b></div></div>
+      <div class="seg seg-2" role="radiogroup" aria-label="Language" id="settings-lang-seg">
+        <button class="seg-btn" role="radio" data-lang="de"><b data-i18n="lang.de">Deutsch</b></button>
+        <button class="seg-btn" role="radio" data-lang="en"><b data-i18n="lang.en">English</b></button>
+      </div>
+      <p class="codex-note" data-i18n="settings.privacy">Animationen folgen der Einstellung «Bewegung reduzieren» deines Geräts. PolyRealm sammelt ohne Konto keine Daten: alles bleibt auf diesem Gerät. Mit einem Konto werden nur Anzeigename und freiwillig gesendete Punkte auf dem Server gespeichert.</p>
       <p class="codex-note" id="app-version"></p>
     </div>
   </div>
@@ -217,7 +241,7 @@
   <!-- Codex -->
   <div id="codex-screen" role="dialog" aria-modal="true" aria-labelledby="codex-title">
     <div class="setup-container codex-card">
-      <div class="setup-title"><span id="codex-title">Codex</span><button class="icon-btn" id="btn-codex-close" aria-label="Close codex"><i data-icon="close"></i></button></div>
+      <div class="setup-title"><span id="codex-title" data-i18n="codex.title">Kodex</span><button class="icon-btn" id="btn-codex-close" aria-label="Kodex schliessen" data-i18n-attr="aria-label" data-i18n="codex.close"><i data-icon="close"></i></button></div>
       <div id="codex-body"></div>
     </div>
   </div>
@@ -225,7 +249,7 @@
   <!-- Achievements -->
   <div id="ach-screen" role="dialog" aria-modal="true" aria-labelledby="ach-title">
     <div class="setup-container codex-card">
-      <div class="setup-title"><span id="ach-title">Achievements</span><span class="chip" id="ach-count"></span><button class="icon-btn" id="btn-ach-close" aria-label="Close achievements"><i data-icon="close"></i></button></div>
+      <div class="setup-title"><span id="ach-title" data-i18n="ach.title">Errungenschaften</span><span class="chip" id="ach-count"></span><button class="icon-btn" id="btn-ach-close" aria-label="Errungenschaften schliessen" data-i18n-attr="aria-label" data-i18n="ach.close"><i data-icon="close"></i></button></div>
       <div id="ach-body" class="ach-list"></div>
     </div>
   </div>
@@ -240,9 +264,9 @@
   <div id="research-screen" role="dialog" aria-modal="true" aria-labelledby="research-title">
     <div class="setup-container research-card">
       <div class="setup-title">
-        <span id="research-title">Research</span>
+        <span id="research-title" data-i18n="research.title">Forschung</span>
         <span class="chip" id="research-gold"></span>
-        <button class="icon-btn" id="btn-research-close" aria-label="Close research"><i data-icon="close"></i></button>
+        <button class="icon-btn" id="btn-research-close" aria-label="Forschung schliessen" data-i18n-attr="aria-label" data-i18n="research.close"><i data-icon="close"></i></button>
       </div>
       <div class="tech-grid" id="tech-grid"></div>
       <div class="tech-detail" id="tech-detail" aria-live="polite"></div>
@@ -253,10 +277,10 @@
   <div id="handoff-screen" role="dialog" aria-modal="true" aria-labelledby="handoff-title">
     <div class="setup-container handoff-card">
       <span class="realm-crest handoff-crest" id="handoff-crest"></span>
-      <div class="handoff-kicker">Pass the device to</div>
+      <div class="handoff-kicker" data-i18n="handoff.kicker">Gib das Gerät weiter an</div>
       <div class="gameover-title" id="handoff-title">Rohan</div>
-      <div class="sel-meta" id="handoff-desc">Turn 2. The other player should look away.</div>
-      <button class="btn btn-primary btn-large" id="btn-handoff-ready"><i data-icon="play"></i>Start my turn</button>
+      <div class="sel-meta" id="handoff-desc"></div>
+      <button class="btn btn-primary btn-large" id="btn-handoff-ready"><i data-icon="play"></i><span data-i18n="handoff.ready">Meinen Zug starten</span></button>
     </div>
   </div>
 
@@ -264,29 +288,81 @@
   <div id="gameover-screen">
     <div class="setup-container gameover-card">
       <div class="gameover-emblem" id="gameover-emblem"></div>
-      <div class="gameover-title" id="gameover-title">Victory!</div>
+      <div class="gameover-title" id="gameover-title">Sieg</div>
       <div class="sel-meta" id="gameover-desc"></div>
       <div class="gameover-stats" id="gameover-stats"></div>
       <div class="gameover-details" id="gameover-details"></div>
-      <button class="btn btn-primary btn-large" id="btn-play-again"><i data-icon="flag"></i>Play Again</button>
-      <button class="btn btn-ghost" id="btn-view-map"><i data-icon="map"></i>View Map</button>
+      <button class="btn btn-primary btn-large" id="btn-play-again"><i data-icon="flag"></i><span data-i18n="go.playAgain">Nochmals spielen</span></button>
+      <button class="btn btn-ghost" id="btn-view-map"><i data-icon="map"></i><span data-i18n="go.viewMap">Karte ansehen</span></button>
     </div>
   </div>
 
-  <div id="turn-banner"><small>Turn</small><b id="turn-banner-num">1</b></div>
+  <div id="turn-banner"><small data-i18n="banner.turn">Zug</small><b id="turn-banner-num">1</b></div>
+
+  <!-- Feedback form: composes a mailto to APP_CONFIG.FEEDBACK_TO (TODO, left empty) -->
+  <div id="feedback-screen" role="dialog" aria-modal="true" aria-labelledby="fb-title">
+    <div class="setup-container codex-card">
+      <div class="setup-title"><span id="fb-title" data-i18n="fb.title">Rückmeldung</span><button class="icon-btn" id="btn-fb-close" data-i18n="fb.close" data-i18n-attr="aria-label" aria-label="Rückmeldung schliessen"><i data-icon="close"></i></button></div>
+      <p class="sel-meta" data-i18n="fb.intro">Schreib uns, was dir gefällt oder was hakt. Die Nachricht öffnet dein E-Mail-Programm; es wird nichts selbstständig gesendet.</p>
+      <label class="field-label" for="fb-msg" data-i18n="fb.msg">Nachricht</label>
+      <textarea id="fb-msg" rows="6"></textarea>
+      <p class="sel-meta" id="fb-missing" hidden data-i18n="fb.missing"></p>
+      <button class="btn btn-primary" id="btn-fb-send"><span data-i18n="fb.send">E-Mail öffnen</span></button>
+    </div>
+  </div>
+
+  <!-- Sign-in (shown only when SUPABASE_URL and the anon key are set) -->
+  <div id="auth-screen" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <div class="setup-container codex-card">
+      <div class="setup-title"><span id="auth-title" data-i18n="auth.title">Anmelden</span><button class="icon-btn" id="btn-auth-close" data-i18n="auth.close" data-i18n-attr="aria-label" aria-label="Anmeldung schliessen"><i data-icon="close"></i></button></div>
+      <div id="auth-step-email">
+        <p class="sel-meta" data-i18n="auth.intro">Melde dich per E-Mail-Link oder Code an, ohne Passwort. So erscheint dein Name auf der Rangliste. Spielen kannst du auch ohne Konto, auch offline.</p>
+        <label class="field-label" for="auth-email" data-i18n="auth.email">E-Mail</label>
+        <input id="auth-email" type="email" autocomplete="email" inputmode="email" />
+        <button class="btn btn-primary" id="btn-auth-send"><span data-i18n="auth.send">Link oder Code senden</span></button>
+        <p class="sel-meta" id="auth-sent" hidden data-i18n="auth.sent"></p>
+        <label class="field-label" for="auth-code" data-i18n="auth.code">Code aus der E-Mail</label>
+        <input id="auth-code" type="text" inputmode="numeric" autocomplete="one-time-code" />
+        <button class="btn" id="btn-auth-verify"><span data-i18n="auth.verify">Code bestätigen</span></button>
+        <p class="sel-meta" id="auth-err" hidden></p>
+      </div>
+      <div id="auth-step-name" hidden>
+        <p class="sel-meta" data-i18n="auth.nameIntro">Dieser Name erscheint auf der Rangliste und muss einzigartig sein.</p>
+        <label class="field-label" for="auth-name" data-i18n="auth.name">Anzeigename</label>
+        <input id="auth-name" type="text" maxlength="24" autocomplete="nickname" />
+        <button class="btn btn-primary" id="btn-auth-name"><span data-i18n="auth.nameSave">Name speichern</span></button>
+        <p class="sel-meta" id="auth-name-err" hidden></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard -->
+  <div id="lb-screen" role="dialog" aria-modal="true" aria-labelledby="lb-title">
+    <div class="setup-container codex-card">
+      <div class="setup-title"><span id="lb-title" data-i18n="lb.title">Rangliste</span><button class="icon-btn" id="btn-lb-close" data-i18n="lb.close" data-i18n-attr="aria-label" aria-label="Rangliste schliessen"><i data-icon="close"></i></button></div>
+      <div class="seg seg-2" role="radiogroup" id="lb-mode-seg">
+        <button class="seg-btn selected" role="radio" data-lb="chronicle"><b data-i18n="lb.chronicle">Chronik, alle Zeiten</b></button>
+        <button class="seg-btn" role="radio" data-lb="daily"><b id="lb-daily-label">Tägliches Reich</b></button>
+      </div>
+      <p class="sel-meta" id="lb-note"></p>
+      <ol class="lb-list" id="lb-list"></ol>
+    </div>
+  </div>
+
   <div id="error-screen" role="alertdialog" aria-labelledby="error-title" style="display:none">
     <div class="setup-container gameover-card">
       <div class="gameover-emblem lost"><i data-icon="shield"></i></div>
-      <div class="gameover-title" id="error-title">Something went wrong</div>
+      <div class="gameover-title" id="error-title" data-i18n="error.title">Etwas ist schiefgegangen</div>
       <div class="sel-meta">Sorry, the game hit a problem. Your progress up to the last move is saved. Reload to continue.</div>
       <div class="error-detail" id="error-detail"></div>
-      <button class="btn btn-primary btn-large" id="btn-error-reload"><i data-icon="play"></i>Reload</button>
+      <button class="btn btn-primary btn-large" id="btn-error-reload"><i data-icon="play"></i data-i18n="error.reload">Neu laden</button>
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <canvas id="gameCanvas" role="img" aria-label="Game map. Tap tiles to select; the panel below describes the selection. For a screen-reader friendly list of units, cities and moves, open Menu, then Units and cities list."></canvas>
   <script src="js/config.js"></script>
   <script src="js/prefs.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/icons.js"></script>
   <script src="js/maps.js"></script>
   <script src="js/state.js"></script>
@@ -301,6 +377,8 @@
   <script src="js/stats.js"></script>
   <script src="js/achievements.js"></script>
   <script src="js/daily.js"></script>
+  <script src="js/dominion.js"></script>
+  <script src="js/online.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/render.js"></script>
   <script src="js/soldiers.js"></script>

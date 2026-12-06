@@ -1,11 +1,12 @@
 // PolyRealm service worker: makes the home-screen web app work offline.
 // Network first (friends get updates when online), cache as the offline fallback.
 // Bump CACHE when releasing so old files are dropped.
-const CACHE = 'polyrealm-0.7.0';
+const CACHE = 'polyrealm-1.0.0-rc1';
 const SHELL = [
   './',
   'index.html',
   'manifest.json',
+  'share.html',
   'css/style.css',
   'icon.png',
   'icon-192.png',
@@ -13,6 +14,7 @@ const SHELL = [
   'apple-touch-icon.png',
   'js/config.js',
   'js/prefs.js',
+  'js/i18n.js',
   'js/icons.js',
   'js/maps.js',
   'js/state.js',
@@ -23,7 +25,7 @@ const SHELL = [
   'js/panel.js',
   'js/tech.js',
   'js/rewards.js',
-  'js/structures.js', 'js/stats.js', 'js/achievements.js', 'js/daily.js',
+  'js/structures.js', 'js/stats.js', 'js/achievements.js', 'js/daily.js', 'js/dominion.js', 'js/online.js',
   'js/ai.js',
   'js/render.js',
   'js/soldiers.js',

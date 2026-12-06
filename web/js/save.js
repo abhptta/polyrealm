@@ -25,6 +25,7 @@ function saveGame() {
     players: state.players.map(p => ({ id: p.id, factionId: p.faction.id, isHuman: p.isHuman, gold: p.gold, alive: p.alive, techs: p.techs, provoked: !!p.provoked, goldMark: p.goldMark, startBonus: !!p.startBonus })),
     stats: state.stats || null,
     tieSalt: state.tieSalt || 0,
+    crown: state.crown || null,
     current: state.current || 0,
     handoff: !!state.handoff,
     fog: state.fog || null,
@@ -34,7 +35,7 @@ function saveGame() {
   try {
     localStorage.setItem(APP_CONFIG.SAVE_KEY, JSON.stringify(data));
   } catch (e) {
-    showToast('Could not save the game (storage full?)');
+    showToast(t('toast.saveFail'));
   }
 }
 
@@ -65,7 +66,7 @@ function validateSave(d) {
     if (u.land) { u.land.skills = UNIT_TYPES[u.type].skills || []; u.skills = []; } else u.skills = UNIT_TYPES[u.type].skills || [];
   });
   if (!Array.isArray(d.cities) || d.cities.some(c => !onMap(c) || !isInt(c.level) || (c.pendingRewards && !Array.isArray(c.pendingRewards)))) problems.push('cities');
-  if (d.settings && d.settings.mode && !['domination', 'chronicle'].includes(d.settings.mode)) problems.push('settings');
+  if (d.settings && d.settings.mode && !['domination', 'chronicle', 'dominion'].includes(d.settings.mode)) problems.push('settings');
   if (!isInt(d.turn) || d.turn < 1) problems.push('turn');
   if (d.current != null && (!isInt(d.current) || !Array.isArray(d.players) || !d.players[d.current] || !d.players[d.current].isHuman)) problems.push('current');
   return problems;
@@ -116,6 +117,7 @@ function loadGame() {
     aiSeen: unpackSeen(data.aiSeen, data.gridSize),
     stats: data.stats && Array.isArray(data.stats.players) && data.stats.players.length === data.players.length && Array.isArray(data.stats.history) ? data.stats : newStats(data.players.length),
     tieSalt: Number(data.tieSalt) || 0,
+    crown: data.crown && Array.isArray(data.crown.tiles) && data.crown.tiles.length ? data.crown : null,
     winner: null,
     selectedTile: null,
     selectedUnit: null,
@@ -125,7 +127,7 @@ function loadGame() {
   updateHUD();
   renderSelectionPanel();
   if (state.handoff) showHandoff(); // never reveal a pass-and-play board before the right player is ready
-  else showToast(`Welcome back — turn ${state.turn}`);
+  else showToast(t('toast.welcomeBack', { n: state.turn }));
   return true;
 }
 

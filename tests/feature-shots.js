@@ -238,7 +238,7 @@ const seed = () => { let s = 4242; Math.random = () => ((s = (s * 1664525 + 1013
   p6.on('pageerror', e => errors.push(e.message));
   await p6.addInitScript(seed);
   await p6.addInitScript(() => {
-    localStorage.setItem('polyrealm.prefs', JSON.stringify({ tutorialDone: true, tips: false }));
+    localStorage.setItem('polyrealm.prefs', JSON.stringify({ tutorialDone: true, tips: false, lang: 'en', langChosen: true }));
   });
   await p6.goto(URL);
   await p6.waitForTimeout(1200);
