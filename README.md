@@ -2,6 +2,9 @@
 
 A turn-based 2.5D isometric strategy game (ten realms, three generated worlds and four hand-made premium maps) that runs in any browser and as an app on your own iPhone and iPad. Personal project — see `docs/GAME_CONCEPT.md` for the design.
 
+## Licence
+Copyright (c) 2026 PolyRealm. All rights reserved. The code, art and text may not be copied, modified, redistributed, hosted or reused without prior written permission. Viewing this repository on GitHub does not grant a licence. See `LICENSE`.
+
 ## Play in a browser (quickest)
 With Node installed: `npm install`, then `npm start` and open http://localhost:8080. Or, with nothing installed:
 

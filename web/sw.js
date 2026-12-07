@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 PolyRealm. All rights reserved. */
 // PolyRealm service worker: makes the home-screen web app work offline.
 // Network first (friends get updates when online), cache as the offline fallback.
 // Bump CACHE when releasing so old files are dropped.

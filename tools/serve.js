@@ -1,10 +1,10 @@
-// Serves web/ at http://localhost:8080 (PORT to change). No dependencies, local only.
+// Serves web/ (or WEB_ROOT) at http://localhost:8080 (PORT to change). No dependencies, local only.
 // Run: npm start
 // BASE_PATH=/polyrealm serves the same files under that prefix (GitHub Pages sub-path).
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const root = path.resolve(__dirname, '../web');
+const root = path.resolve(process.env.WEB_ROOT || path.join(__dirname, '../web'));
 const port = Number(process.env.PORT) || 8080;
 const base = (process.env.BASE_PATH || '').replace(/\/$/, '');
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };

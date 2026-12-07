@@ -1,7 +1,11 @@
-# Deploy the web/ folder to GitHub Pages.
+# Deploy a minified copy of web/ to GitHub Pages. Source in the repo stays readable.
 # In the repo: Settings → Pages → Source: GitHub Actions.
 # If you use Supabase, add the secrets SUPABASE_URL and SUPABASE_ANON_KEY
-# (the anon/public key only — never the service-role key).
+# (the anon/public key only — never the service-role key). Secrets are written
+# into the minified output only, not into the tree that was checked out for
+# anything other than this job.
+# Action majors checked 7 Dec 2026 against the GitHub Marketplace / official
+# releases: checkout@v7, setup-node@v7, upload-pages-artifact@v5, deploy-pages@v5.
 name: Deploy to GitHub Pages
 on:
   push:
@@ -21,16 +25,23 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Minify into dist/web
+        run: npm run build
       - name: Fill online config from secrets (optional)
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-        run: node tools/apply-online.js
+        run: node tools/apply-online.js dist/web
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
-          path: web
+          path: dist/web
       - name: Deploy
         id: deploy
         uses: actions/deploy-pages@v5

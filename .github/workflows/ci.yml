@@ -1,12 +1,14 @@
 # CI for PolyRealm. Runs on every push and pull request.
+# Action majors checked 7 Dec 2026 against the GitHub Marketplace / official
+# releases: checkout@v7, setup-node@v7, upload-artifact@v7.
 name: ci
 on: [push, pull_request]
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -21,7 +23,7 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
       - name: Player build has no dev tools
         run: grep -q "DEV_MODE: false" web/js/config.js
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: screenshots
