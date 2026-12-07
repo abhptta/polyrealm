@@ -55,3 +55,41 @@ test('apply-online.js injects secrets into the minified output without touching 
   assert.equal(fs.readFileSync(path.join(root, 'web/index.html'), 'utf8'), beforeHtml);
   fs.rmSync(tmp, { recursive: true, force: true });
 });
+
+test('apply-online.js injects a GoatCounter site code into the minified output', () => {
+  built();
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'polyrealm-goat-'));
+  fs.cpSync(dest, tmp, { recursive: true });
+  const beforeCfg = fs.readFileSync(path.join(root, 'web/js/config.js'), 'utf8');
+  const beforeIndex = fs.readFileSync(path.join(root, 'web/index.html'), 'utf8');
+  const r = spawnSync(process.execPath, [path.join(root, 'tools/apply-online.js'), tmp], {
+    encoding: 'utf8',
+    env: { ...process.env, GOATCOUNTER_CODE: 'polyrealm-test', SUPABASE_URL: '', SUPABASE_ANON_KEY: '' }
+  });
+  assert.equal(r.status, 0, r.stderr || r.stdout);
+  const cfg = fs.readFileSync(path.join(tmp, 'js/config.js'), 'utf8');
+  const html = fs.readFileSync(path.join(tmp, 'index.html'), 'utf8');
+  assert.match(cfg, /GOATCOUNTER_CODE:\s*"polyrealm-test"/);
+  assert.match(html, /script-src 'self' https:\/\/gc\.zgo\.at/);
+  assert.match(html, /connect-src 'self' https:\/\/polyrealm-test\.goatcounter\.com/);
+  assert.match(html, /img-src 'self'[^;]*polyrealm-test\.goatcounter\.com/);
+  assert.equal(fs.readFileSync(path.join(root, 'web/js/config.js'), 'utf8'), beforeCfg);
+  assert.equal(fs.readFileSync(path.join(root, 'web/index.html'), 'utf8'), beforeIndex);
+  const sw = fs.readFileSync(path.join(tmp, 'sw.js'), 'utf8');
+  assert.match(sw, /gc\.zgo\.at/);
+  assert.match(sw, /goatcounter\.com/);
+  // The official count script is not in the shell cache list.
+  assert.doesNotMatch(sw, /gc\.zgo\.at\/count/);
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+test('built output does not load GoatCounter while the code is empty', () => {
+  built();
+  for (const rel of ['index.html', 'share.html']) {
+    const text = fs.readFileSync(path.join(dest, rel), 'utf8');
+    assert.doesNotMatch(text, /data-goatcounter/);
+    assert.doesNotMatch(text, /gc\.zgo\.at/);
+  }
+  const cfg = fs.readFileSync(path.join(dest, 'js/config.js'), 'utf8');
+  assert.match(cfg, /GOATCOUNTER_CODE:\s*(?:''|"")/);
+});

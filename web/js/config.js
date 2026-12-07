@@ -11,7 +11,8 @@ function showErrorScreen(err) {
 }
 window.addEventListener('error', e => showErrorScreen(e.error || e.message));
 window.addEventListener('unhandledrejection', e => showErrorScreen(e.reason));
-document.getElementById('btn-error-reload').onclick = () => location.reload();
+const btnErrorReload = document.getElementById('btn-error-reload');
+if (btnErrorReload) btnErrorReload.onclick = () => location.reload();
 
 // ==========================================
 // 1. FACTIONS & GAME CONFIGURATION
@@ -220,6 +221,11 @@ const APP_CONFIG = {
   // '' to hide sign-in and the leaderboard; guest play and offline play still work.
   SUPABASE_URL: '',
   SUPABASE_ANON_KEY: '',
+  // Optional GoatCounter site code (e.g. 'polyrealm'), not a URL. Leave ''
+  // until you have a site; only then is their count script loaded. No cookies
+  // and no personal data. A missing script or a failed request is ignored, so
+  // offline play is unaffected.
+  GOATCOUNTER_CODE: '',
   // Developer tools (reveal map, +gold). MUST stay false in any build you
   // give to friends: players get no debug or cheat controls.
   VERSION: '1.0.0-rc1', // keep in step with package.json and CHANGELOG.md
@@ -237,3 +243,20 @@ function shuffle(arr) {
   }
   return a;
 }
+
+// Loads GoatCounter only when APP_CONFIG.GOATCOUNTER_CODE is set. Failures are
+// silent so a blocked or offline request never breaks the game.
+function loadGoatCounter(doc, code) {
+  try {
+    const c = typeof code === 'string' ? code.trim() : '';
+    if (!c || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(c)) return;
+    if (!doc || !doc.createElement) return;
+    const s = doc.createElement('script');
+    s.async = true;
+    s.src = 'https://gc.zgo.at/count.js';
+    s.setAttribute('data-goatcounter', 'https://' + c + '.goatcounter.com/count');
+    s.onerror = function () {};
+    (doc.head || doc.documentElement || doc.body).appendChild(s);
+  } catch (err) { /* visit counts must never break the game */ }
+}
+if (typeof document !== 'undefined') loadGoatCounter(document, APP_CONFIG.GOATCOUNTER_CODE);

@@ -53,7 +53,11 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  const u = new URL(e.request.url);
+  // Never cache or intercept GoatCounter: a failed or offline count must not
+  // take over the request, and analytics must not enter the game shell cache.
+  if (u.hostname === 'gc.zgo.at' || u.hostname === 'goatcounter.com' || u.hostname.endsWith('.goatcounter.com')) return;
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   e.respondWith(fetch(e.request)
     .then(res => {
       const copy = res.clone();
